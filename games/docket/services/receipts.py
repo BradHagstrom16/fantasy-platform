@@ -59,6 +59,12 @@ from games.docket.services.picks import (
     sheet_state,
 )
 from games.docket.services.reminders import outstanding
+from games.docket.services.sheets import (
+    RESULT_WORDS,
+    marks_tally,
+    record_label,
+    viewer_marks,
+)
 from models.user import User
 from utils.email_layout import items_block, tab_block
 
@@ -164,7 +170,8 @@ def compose_receipts(week, now):
         nudge = payment_nudge_for(get_enrollment(user.id), bool(user.is_admin))
         receipt = sheet_receipt_letter(
             week, sheet_state(user.id, week, now=now), _picks(user.id, week),
-            nudge, closed=closed, changed=row.sent_at is not None)
+            nudge, closed=closed, changed=row.sent_at is not None,
+            marks=viewer_marks(user.id, week, now))
         composed.append((user, receipt, row))
     return composed
 
@@ -184,16 +191,44 @@ def _own_x2(pick) -> bool:
     return pick.is_best and not pick.is_auto_best
 
 
-def _sheet_lines(picks) -> list[str]:
-    """'1. Utah Utes -3.5 (Idaho Vandals at Utah Utes)', the reserve last."""
+def _decided(mark) -> str:
+    """The suffix a decided case adds to its line: the final score (away
+    first, as the caption reads) and the verdict word. The lounge board's
+    ``SlotMark`` already applies the room's rules: the engine's result
+    behind the week grade's final gate, a reserve that shows its score but
+    never a verdict, and a thrown-out case on either slot."""
+    if mark is None:
+        return ''
+    parts = []
+    if mark.final_score is not None:
+        parts.append(f'Final {mark.final_score}')
+    if mark.result is not None:
+        parts.append(RESULT_WORDS[mark.result])
+    return ''.join(f' · {part}' for part in parts)
+
+
+def _sheet_lines(picks, marks=()) -> list[str]:
+    """'1. Utah Utes -3.5 (Idaho Vandals at Utah Utes)', the reserve last;
+    a decided case adds 'Final 10-38 · Win' (DESIGN.md 7.3: a member always
+    sees their own sides the moment a case is final)."""
+    by_slot = {m.slot: m for m in marks if m.held}
     lines = []
     for p in picks:
         game = p.game
         label = 'Reserve' if p.slot == BACKUP_SLOT else str(p.slot)
         mark = ' · x2' if _own_x2(p) else ''
         lines.append(f'{label}. {describe_pick(p)}{mark} '
-                     f'({game.away_team} at {game.home_team})')
+                     f'({game.away_team} at {game.home_team})'
+                     f'{_decided(by_slot.get(p.slot))}')
     return lines
+
+
+def _sheet_title(marks) -> str:
+    """'Your sheet', and the room's running record once a scoring side is
+    final ('Your sheet · 3-1 · 4 to play'); never a point total, which
+    waits for the week grade. No colon: the plain list adds its own."""
+    tally = marks_tally(tuple(marks))
+    return f'Your sheet · {record_label(tally)}' if tally else 'Your sheet'
 
 
 OPEN_SUPPORT = ['A case locks at its own kickoff, so a side on a locked '
@@ -205,10 +240,11 @@ CLOSED_SUPPORT = ['A side on a locked case stands. Whatever was still open '
 
 
 def sheet_receipt_letter(week, state, picks, nudge, *, closed=False,
-                         changed=False):
+                         changed=False, marks=()):
     """The receipt as a Club Letter: the sheet is the content the CTA acts
     on. ``changed`` says a receipt went before (the subject says so);
-    ``closed`` words the letter for the noon firing."""
+    ``closed`` words the letter for the noon firing; ``marks`` (the
+    member's ``sheets.viewer_marks``) carries each decided case's verdict."""
     number = week.week_number
     deadline = deadline_line(week)
     best = next((p for p in picks if _own_x2(p)), None)
@@ -220,7 +256,8 @@ def sheet_receipt_letter(week, state, picks, nudge, *, closed=False,
         ('Number', state['prediction'] if state['prediction'] is not None
          else 'Not entered'),
     ]
-    extras = [items_block(_sheet_lines(picks), title='Your sheet')]
+    extras = [items_block(_sheet_lines(picks, marks),
+                          title=_sheet_title(marks))]
     if open_items:
         extras.append(items_block(
             open_items,

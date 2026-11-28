@@ -64,6 +64,15 @@ from games.docket.services.weeks import SEASON_YEAR
 
 FINAL_RESULTS = ('win', 'loss', 'push')
 
+# The verdict words (DESIGN.md 4.2, 7.3): the room's stamp and the sheet
+# receipt read this one map, so the two can never name an outcome apart.
+RESULT_WORDS = {
+    'win': 'Win',
+    'loss': 'Loss',
+    'push': 'Mistrial',
+    'no_contest': 'No Contest',
+}
+
 
 @dataclass(frozen=True, slots=True)
 class SheetLine:

@@ -421,6 +421,80 @@ def test_a_receipt_is_its_own_letter_beside_another_games_reminder(app):
     assert run.delivered_receipts == {'docket': 1}
 
 
+# ── decided cases ──────────────────────────────────────────────────────────
+# A case final before the letter goes out carries its score and verdict, the
+# room's words through the room's gate (sheets.viewer_marks); the title
+# carries the running record. Week 13 2026: Brad's "Sheet updated" letter
+# listed the MACtion and Thanksgiving sides already decided, with no result.
+
+def _final(game, away, home):
+    game.away_score, game.home_score, game.is_final = away, home, True
+
+
+def _decided_sheet(client, member, monkeypatch):
+    """The common sitting, a received receipt, the first cases decided, then
+    one change on an undecided case: the "Sheet updated" letter."""
+    week = make_week(1)
+    games = [make_game(week, kickoff=KICK, home=f'Home {i}', away=f'Away {i}',
+                       home_spread=-3.0 if i == 2 else -3.5)
+             for i in range(10)]
+    week.tiebreaker_game_id = games[-1].id
+    db.session.commit()
+    _sitting(client, games, monkeypatch)
+    _fire(SITTING + timedelta(minutes=15))
+    _final(games[0], 17, 24)              # home -3.5 by 7: covers
+    _final(games[1], 21, 20)              # home -3.5 by -1: loss
+    _final(games[2], 17, 20)              # home -3 by 3: a mistrial
+    games[3].no_contest = True
+    _final(games[8], 10, 31)              # the reserve's case
+    db.session.commit()
+    later = SITTING + timedelta(hours=3)
+    at(monkeypatch, later.isoformat())
+    _file(client, games[7], side='away')
+    calls, _run = _fire(later + timedelta(minutes=15))
+    assert len(calls) == 1
+    assert calls[0]['subject'] == 'Sheet updated: The Docket, Week 1'
+    return calls[0]
+
+
+def test_a_decided_case_carries_its_score_and_verdict(
+        client, member, monkeypatch):
+    letter = _decided_sheet(client, member, monkeypatch)
+    plain = letter['plain']
+    assert '1. Home 0 -3.5 (Away 0 at Home 0) · Final 17-24 · Win' in plain
+    assert '2. Home 1 -3.5 (Away 1 at Home 1) · Final 21-20 · Loss' in plain
+    assert ('3. Home 2 -3 · x2 (Away 2 at Home 2) · Final 17-20 · Mistrial'
+            in plain)
+    # A case thrown out has no final score to print.
+    assert '4. Home 3 -3.5 (Away 3 at Home 3) · No Contest' in plain
+    # Undecided lines read as they always have.
+    assert '5. Home 4 -3.5 (Away 4 at Home 4)\n' in plain
+    assert '8. Away 7 +3.5 (Away 7 at Home 7)\n' in plain
+    # The reserve scores only on a substitution: its score, never a verdict.
+    assert 'Reserve. Home 8 -3.5 (Away 8 at Home 8) · Final 10-31\n' in plain
+    assert 'Final 17-24 · Win' in letter['html']
+
+
+def test_the_sheet_title_carries_the_running_record(
+        client, member, monkeypatch):
+    letter = _decided_sheet(client, member, monkeypatch)
+    # 1-1-1 over the finals and four still to play: the thrown-out case is
+    # neither (the room's tally, sheets.record_label).
+    assert 'Your sheet · 1-1-1 · 4 to play:\n' in letter['plain']
+    assert 'Your sheet · 1-1-1 · 4 to play' in letter['html']
+
+
+def test_a_sheet_with_nothing_decided_keeps_its_plain_title(
+        client, member, monkeypatch):
+    _week, games = _week_with_games()
+    _sitting(client, games, monkeypatch)
+    calls, _run = _fire(SITTING + timedelta(minutes=15))
+    plain = calls[0]['plain']
+    assert 'Your sheet:\n' in plain
+    assert 'Final ' not in plain
+    assert '1. Home 0 -3.5 (Away 0 at Home 0)\n' in plain
+
+
 # ── the CLI ────────────────────────────────────────────────────────────────
 
 def test_dry_run_prints_the_receipt_and_writes_nothing(
