@@ -484,6 +484,22 @@ def test_the_sheet_title_carries_the_running_record(
     assert 'Your sheet · 1-1-1 · 4 to play' in letter['html']
 
 
+def test_a_thrown_out_reserve_case_reads_no_contest(
+        client, member, monkeypatch):
+    """The reserve never shows a win, loss or mistrial, but a case thrown
+    out is not a verdict: it reads No Contest on the reserve too, as the
+    lounge board's slot does (sheets.viewer_marks)."""
+    _week, games = _week_with_games()
+    _sitting(client, games, monkeypatch)
+    games[8].no_contest = True
+    db.session.commit()
+    calls, _run = _fire(SITTING + timedelta(minutes=15))
+    assert 'Reserve. Home 8 -3.5 (Away 8 at Home 8) · No Contest\n' in (
+        calls[0]['plain'])
+    # No scoring side is final, so there is no record yet.
+    assert 'Your sheet:\n' in calls[0]['plain']
+
+
 def test_a_sheet_with_nothing_decided_keeps_its_plain_title(
         client, member, monkeypatch):
     _week, games = _week_with_games()
