@@ -49,7 +49,11 @@ from games.docket.services.payment import payment_nudge_for
 from games.docket.services.picks import PickError
 from games.docket.services.purse import season_purse
 from games.docket.services.season_pass import season_ledger, week_standings
-from games.docket.services.sheets import all_sheets, viewer_sheet
+from games.docket.services.sheets import (
+    RESULT_WORDS,
+    all_sheets,
+    viewer_sheet,
+)
 from games.docket.services.weeks import (
     CT,
     SEASON_YEAR,
@@ -543,14 +547,6 @@ def set_tiebreaker():
 # --------------------------------------------------------------------------
 # All Sheets
 # --------------------------------------------------------------------------
-
-RESULT_WORDS = {
-    'win': 'Win',
-    'loss': 'Loss',
-    'push': 'Mistrial',
-    'no_contest': 'No Contest',
-}
-
 
 def _posted_week_numbers() -> list[int]:
     """This season's week numbers holding at least one imported game,
