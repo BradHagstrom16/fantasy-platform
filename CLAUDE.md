@@ -152,7 +152,7 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 - **Client-IP keying:** `ProxyFix(x_for=1)` in `app.py` — **keep `x_for=1`** (raising it trusts client-supplied XFF). CF range list is CI-locked across nginx.conf, `tests/test_client_ip_keying.py`, and the runbook marker block — update all three + the live firewall together.
 - **`request.host` pinned at nginx:** `X-Forwarded-Host` → bare apex; `ProxyFix(x_host=1)`. `tests/test_forwarded_host_pin.py`.
 - **Postgres connection hygiene:** `ProductionConfig.SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True, 'pool_recycle': 280}` — DO Managed Postgres closes idle connections; without it, idle Gunicorn workers throw `OperationalError`. Do not remove.
-- **Droplet one-liners:** a hand-run CLI is always `ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask …` from `~/fantasy-platform`; a timer's job is hand-fired with `sudo systemctl start <unit>.service`, never the bare command; **never `systemctl preset-all`** (its `--dry-run` is NOT a dry run; a hook blocks it).
+- **Droplet one-liners:** a hand-run CLI is always `ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask …` from `~/fantasy-platform`; a timer's job is hand-fired with `sudo systemctl start <unit>.service`, never the bare command; **never `systemctl preset-all`** (its `--dry-run` is NOT a dry run). `.claude/hooks/guard-bash.sh` blocks it in Claude's Bash tool only; nothing guards Brad's droplet shell, where it runs.
 
 ---
 

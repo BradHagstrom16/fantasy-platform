@@ -13,7 +13,6 @@ Brad has run `./deploy.sh` on the droplet (`sudo` is his; ADR-040 says a deploy 
 ```bash
 git fetch -q origin && git log --oneline -1 origin/main
 git log --oneline -5 origin/main -- migrations/versions deploy/   # recent commits that touched a migration or a unit
-FLASK_APP=app.py venv/bin/flask db heads                          # the head the box should report
 ```
 
 Note the short SHA, and whether a commit since the last deploy carried a migration or a unit change.
@@ -29,8 +28,9 @@ systemctl is-active fantasy-platform; systemctl show fantasy-platform -p ActiveE
 for f in deploy/*.service deploy/*.timer; do diff -q "$f" "/etc/systemd/system/$(basename "$f")" >/dev/null 2>&1 || echo "DRIFT $(basename "$f")"; done; echo "drift check done"
 systemctl list-unit-files 'cfb-*.timer' 'docket-*.timer' 'scores-*.timer' 'club-*.timer' 'golf-*.timer' 'worldcup-*.timer' --no-pager | grep -E 'enabled|disabled'
 ls -t ~/backups | head -1
-ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask db current 2>/dev/null | tail -1
-sudo journalctl -u fantasy-platform --since "15 min ago" --no-pager | grep -iE "error|traceback|exception|critical" | tail -20; echo "journal scan done"
+echo "db heads: $(ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask db heads 2>/dev/null | tail -1)"; echo "db current: $(ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask db current 2>/dev/null | tail -1)"
+since=$(systemctl show fantasy-platform -p ActiveEnterTimestamp --value); echo "journal since: $since"
+j=$(sudo journalctl -u fantasy-platform --since "$since" --no-pager) && { printf '%s\n' "$j" | grep -iE "error|traceback|exception|critical" | tail -20; echo "journal scan done"; } || echo "JOURNAL READ FAILED"
 sudo systemctl --failed --no-pager
 curl -sI https://cccfantasy.com/ | head -1
 ```
@@ -43,8 +43,8 @@ curl -sI https://cccfantasy.com/ | head -1
 - No `DRIFT` line (a drifted unit means `deploy.sh`'s sync did not land).
 - Timer states match `deploy/CLAUDE.md` → Scheduled jobs: club, cfb, docket and scores timers enabled in season; every `golf-*` disabled until Phase L; every `worldcup-*` disabled. Re-check that section before quoting it.
 - A backup from today (ADR-067), unless he deployed with `SKIP_DB_BACKUP=1`.
-- `db current` equals `flask db heads` locally when the deploy carried a migration.
-- No traceback after the restart time in the journal scan.
+- `db current` equals `db heads`, both read on the box. With `HEAD` == `origin/main`, the box's heads are `origin/main`'s. A blank value means the command failed: NOT VERIFIED.
+- `journal scan done` with no traceback since the restart time it prints. `JOURNAL READ FAILED`, or a blank `journal since`, is NOT VERIFIED.
 - No failed `fantasy-platform`, `cfb-*`, `docket-*`, `club-*` or `scores-*` unit. A `failed` unit from a deadline catch-up clears with `sudo systemctl reset-failed <unit>`.
 - The site answers `HTTP/2 200`.
 

@@ -7,7 +7,7 @@ Commands are in the root CLAUDE.md. New test files take `app`/`client` from `tes
 - CI runs the suite on in-memory SQLite (`pytest`) and on Postgres 18 (`pytest-postgres`). On Postgres each xdist worker creates and owns `ccc_test_gwN`; the DB name must end in `_test`.
 - A test that needs a real Postgres (a row lock, a second connection, the timestamptz cast) carries `@pytest.mark.postgres` and runs only there; one that builds a state Postgres refuses to hold (a float in an Integer column, a dangling key) carries `@pytest.mark.sqlite_only`.
 - **Test data must fit its column** — Postgres enforces `String(n)`, types and foreign keys, SQLite none of them.
-- The fixtures build tables with `create_all()`, so the Alembic chain is covered separately: the Postgres job first runs `flask db upgrade` on an empty database, then `flask db check`. Locally: `createdb ccc_migrations_test`, then `TEST_DATABASE_URL=postgresql:///ccc_migrations_test ENVIRONMENT=testing FLASK_APP=app.py venv/bin/flask db upgrade && … flask db check`.
+- The fixtures build tables with `create_all()`, so the Alembic chain is covered separately: the Postgres job first runs `flask db upgrade` on an empty database, then `flask db check`. Locally: `createdb ccc_migrations_test`, then `TEST_DATABASE_URL=postgresql:///ccc_migrations_test ENVIRONMENT=testing FLASK_APP=app.py venv/bin/flask db upgrade && TEST_DATABASE_URL=postgresql:///ccc_migrations_test ENVIRONMENT=testing FLASK_APP=app.py venv/bin/flask db check`.
 
 ## Mocking the time seam
 

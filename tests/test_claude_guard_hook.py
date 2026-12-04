@@ -34,6 +34,14 @@ def _run(command):
     'sudo systemctl preset-all --dry-run',
     'ssh deploy@host "sudo systemctl preset-all"',
     "ssh deploy@host 'cd app && sudo systemctl preset-all'",
+    'ssh deploy@host sudo systemctl preset-all',
+    'ssh -t deploy@host sudo systemctl preset-all --dry-run',
+    '/usr/bin/systemctl preset-all',
+    'sudo /bin/systemctl preset-all',
+    'git -c core.quotePath=false add -A',
+    'git --no-pager -C x add .',
+    'bash -c "git add -A"',
+    "sh -c 'sudo systemctl preset-all'",
 ])
 def test_blocks(command):
     result = _run(command)
@@ -50,6 +58,10 @@ def test_blocks(command):
     'git commit -m "never git add -A"',
     'sudo systemctl enable --now club-remind.timer',
     "ssh deploy@host 'systemctl list-unit-files \"*.timer\"'",
+    'ssh deploy@host sudo systemctl status club-remind.timer',
+    "grep -n \"ssh deploy@host 'sudo systemctl preset-all'\" CLAUDE.md",
+    'git -c core.quotePath=false add games/cfb/CLAUDE.md',
+    'bash -c "git add tests/test_x.py"',
 ])
 def test_allows(command):
     assert _run(command).returncode == 0, command
