@@ -52,6 +52,34 @@ HIDDEN_REASON_PHRASES = {
 }
 
 
+def open_pool_teams(games, *, used_ids, cfp_out_names, current_time):
+    """The pool teams a player holding ``used_ids`` may pick this week, in
+    the board's (kickoff) order, each once.
+
+    The GET half of ``routes.make_pick``'s guards: a posted line that is not
+    a 16.5+ favorite, a game not yet kicked off, not out of the playoff, not
+    already used. The pick page passes the member's used ids; the read-only
+    slate passes none, so its Open is the pool's, not any one player's.
+    Reads ``game._aware_time`` (the route's pool-tz kickoff).
+    """
+    teams, seen = [], set()
+    for game in games:
+        if game.home_team_spread is None:
+            continue
+        if safe_is_after(current_time, getattr(game, '_aware_time', None)):
+            continue
+        for team in (game.home_team, game.away_team):
+            if team is None or team.id in used_ids or team.id in seen:
+                continue
+            if team.name in cfp_out_names:
+                continue
+            if game.get_spread_for_team(team.id) <= -SPREAD_CAP:
+                continue
+            teams.append(team)
+            seen.add(team.id)
+    return teams
+
+
 def side_state(team, spread, *, preview, used_ids, eligible_ids,
                cfp_out_names, started):
     """The state key for one side of one game.

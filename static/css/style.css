@@ -10245,6 +10245,118 @@ body.game-cfb .list-group {
   .cfb-field-team-head .cfb-field-count { grid-area: count; }
   .cfb-field-team-head .cfb-field-caret { grid-area: caret; align-self: center; }
 }
+
+/* -- The Slate (games/cfb/DESIGN.md 9.16): the open week's board, read only --
+   The pick board's vocabulary (matchup, kickoff, team name, spread, out chip)
+   with no picker: rows carry no role and no hover, and an open row is
+   marked by its edge, never by a control. Under each open pool team, who of
+   the still-standing still has it, from locked weeks only (9.9). */
+.cfb-slate-roll {
+  margin: 0 0 1.4rem;
+  padding: .85rem 1.1rem .75rem;
+  background: var(--cfb-surface);
+  border: 1px solid var(--cfb-hairline-strong);
+  border-radius: var(--radius);
+}
+.cfb-slate-roll-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: .35rem 0;
+}
+.cfb-slate-roll-row + .cfb-slate-roll-row { border-top: 1px solid var(--cfb-hairline); }
+.cfb-slate-roll-name {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.1rem;
+  color: var(--cfb-bone);
+  min-width: 0;
+  overflow-wrap: anywhere; /* a long unbroken name wraps, never under the count */
+}
+.cfb-slate-roll-count {
+  font-family: 'Teko', sans-serif;
+  font-size: .9rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--cfb-bone-muted);
+  white-space: nowrap;
+}
+.cfb-slate-roll-count strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--cfb-white);
+  margin-right: .2rem;
+}
+.cfb-slate-roll-note {
+  margin: .45rem 0 0;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: .88rem;
+  color: var(--cfb-bone-subtle);
+}
+
+.cfb-slate-side {
+  padding: .5rem .65rem;
+  border-radius: .35rem;
+}
+.cfb-slate-side + .cfb-slate-side { margin-top: .35rem; }
+.cfb-slate-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.cfb-slate-side.is-open {
+  background: var(--cfb-raised);
+  box-shadow: inset 0 0 0 1px var(--cfb-hairline-strong);
+}
+.cfb-slate-side.is-neutral { background: var(--cfb-raised); }
+.cfb-slate-side.is-out {
+  background: var(--cfb-canvas);
+  padding-block: .3rem;
+}
+.cfb-slate-side.is-out .cfb-team-name {
+  color: var(--cfb-bone-subtle);
+  font-weight: 500;
+  font-size: 1rem;
+}
+.cfb-slate-holders {
+  margin: .3rem 0 0;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: .95rem;
+  line-height: 1.45;
+  color: var(--cfb-bone);
+  overflow-wrap: anywhere;
+}
+.cfb-slate-holders.is-none,
+.cfb-slate-holders.is-all { color: var(--cfb-bone-muted); }
+.cfb-slate-spent {
+  display: block;
+  color: var(--cfb-bone-muted);
+  font-size: .9rem;
+}
+.cfb-slate-spent .cfb-field-when { margin-left: .15rem; }
+body.game-cfb .cfb-slate-game.is-started { background: var(--cfb-canvas); }
+body.game-cfb .cfb-slate-game.is-started .card-header { background: transparent; }
+body.game-cfb .cfb-slate-game.is-started .cfb-matchup { color: var(--cfb-bone-muted); }
+.cfb-slate-empty { max-width: 40rem; margin: 0 auto; }
+.cfb-slate-empty-line {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.1rem;
+  color: var(--cfb-bone);
+  margin-bottom: .4rem;
+}
+.cfb-slate-routes {
+  margin: .9rem 0 0;
+  font-family: 'Teko', sans-serif;
+  font-size: 1.05rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--cfb-bone-muted);
+}
 /* Quiet survived-green tint for the champion row (the tint-only convention;
    rgba of --cfb-survived #64DBA0, same pattern as the crimson you-row tint). */
 .cfb-archive-row-champion > td { background: rgba(100, 219, 160, 0.06); }

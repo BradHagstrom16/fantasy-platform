@@ -292,7 +292,8 @@ def test_post_rejects_pick_onto_a_started_game(app, client):
 
 
 def test_eliminated_user_redirected_from_pick(app, client):
-    """An eliminated enrollment is bounced to the index on GET and POST."""
+    """An eliminated enrollment is sent to the read-only slate (DESIGN.md
+    9.16) on GET and POST, and nothing is written."""
     week = make_week(1, deadline=FUTURE_DEADLINE)
     home, away = make_team('Home'), make_team('Away')
     make_game(week, home, away, spread=-3.0)
@@ -305,7 +306,7 @@ def test_eliminated_user_redirected_from_pick(app, client):
     post_resp = _post_pick(client, 1, home.id)
 
     assert get_resp.status_code == 302
-    assert get_resp.headers['Location'] in ('/cfb/', 'http://localhost/cfb/')
+    assert get_resp.headers['Location'] in ('/cfb/slate', 'http://localhost/cfb/slate')
     assert post_resp.status_code == 302
     assert CfbPick.query.filter_by(user_id=user.id, week_id=week.id).first() is None
 
