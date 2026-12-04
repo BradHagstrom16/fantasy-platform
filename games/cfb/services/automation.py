@@ -671,9 +671,6 @@ def run_scores(prefetched=None, notify=True, retry_open=True):
     weeks = week_reads.incomplete_weeks()
     results = []
     stuck_weeks = []
-    # A decided season opens nothing, so a week created before it was
-    # decided never gets a line: that is the stand-down working, not STUCK.
-    decided = season_decided()
 
     for week in weeks:
         deadline = make_aware(week.deadline)
@@ -685,7 +682,11 @@ def run_scores(prefetched=None, notify=True, retry_open=True):
         # DQ-2 no-pick penalty. Skip it and escalate instead (ADR-062).
         games = CfbGame.query.filter_by(week_id=week.id).all()
         if games and all(g.home_team_spread is None for g in games):
-            if decided:
+            # A decided season opens nothing, so a week created before it was
+            # decided never gets a line: that is the stand-down working, not
+            # STUCK. Read here: grading an earlier week in this run may have
+            # just decided the season.
+            if season_decided():
                 logger.info("Week %d never opened: the season is decided",
                             week.week_number)
                 continue

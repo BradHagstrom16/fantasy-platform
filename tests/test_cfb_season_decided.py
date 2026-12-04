@@ -183,6 +183,35 @@ def test_scores_neither_retries_the_open_nor_calls_an_unopened_week_stuck(app):
     assert 'STUCK' not in (run.summary or '')
 
 
+def test_scores_rereads_the_decision_after_grading_an_earlier_week(app):
+    """The run that completes Week 14 is the run that decides the season:
+    the never-opened Week 16 after it in the same loop is not STUCK."""
+    (champ,) = _field(alive=1, out=1)
+    home, away = make_team('Alabama'), make_team('Georgia')
+    week14 = make_week(14)
+    make_game(week14, home, away, spread=-3.0, winner='home')
+    make_pick(champ, week14, home, is_correct=True)   # mid-grading: not decided yet
+    week16 = make_week(16, is_playoff=True)           # past deadline, no lines
+    make_game(week16, home, away)
+    db.session.commit()
+    assert not season_decided()
+
+    def complete_week(self, week_id, events=None):
+        db.session.get(CfbWeek, week_id).is_complete = True
+        db.session.commit()
+        return {'status': 'completed', 'details': 'graded'}
+
+    with patch('games.cfb.services.automation.ScoreFetcher.auto_process_week',
+               complete_week), \
+            patch('games.cfb.services.automation.run_spread_update'), \
+            patch('games.cfb.services.automation.send_platform_email'), \
+            patch('games.cfb.services.reminders.send_weekly_recap_email', return_value=0):
+        result = _cli(app, '--mode', 'scores')
+    assert result.exit_code == 0
+    assert season_decided()
+    assert 'STUCK' not in (_run('cfb-scores').summary or '')
+
+
 def test_an_undecided_season_still_sets_up_the_next_week(app):
     """The control: two alive, the same Monday creates Week 16."""
     app.config['ODDS_API_KEY'] = 'test-key'
