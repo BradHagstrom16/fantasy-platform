@@ -99,6 +99,10 @@ class CfbTeam(db.Model):
     name = db.Column(db.String(100), nullable=False)
     conference = db.Column(db.String(50))
     national_title_odds = db.Column(db.String(16), nullable=True)
+    # The team's CFP seed (1-12) once the commissioner enters the season's
+    # field (`flask cfb cfp-field`); None for every team outside it. The
+    # field is the season's seeded rows (games/cfb/services/cfp_field.py).
+    cfp_seed = db.Column(db.SmallInteger, nullable=True)
 
     __table_args__ = (
         db.UniqueConstraint('season_year', 'name', name='uq_cfb_team_season_name'),

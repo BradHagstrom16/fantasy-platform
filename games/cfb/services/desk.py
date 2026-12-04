@@ -27,6 +27,7 @@ from games.cfb.services.reminders import (
     reminder_letter,
     reminder_recipients,
 )
+from games.cfb.services.season_state import season_decided
 from games.cfb.utils import get_week_display_name, make_aware
 from games.club_desk import PaperConsumer, ReminderConsumer, Say
 from utils.email_layout import Section, site_url
@@ -51,7 +52,10 @@ def _pick_url(week):
 # ---------------------------------------------------------------------------
 
 def _week(now):
-    """The active week, the one the legacy pass reminds for."""
+    """The active week, the one the legacy pass reminds for; none once the
+    season is decided (a champion is never nagged for a pick)."""
+    if season_decided():
+        return None
     return week_reads.active_week()
 
 
@@ -134,7 +138,10 @@ def _has_lines(week):
 
 
 def _candidate(now):
-    """The open week (active, with lines), announced or not."""
+    """The open week (active, with lines), announced or not; none once the
+    season is decided, so the Paper carries no Survivor section."""
+    if season_decided():
+        return None
     week = week_reads.active_week()
     if week is None or not _has_lines(week):
         return None

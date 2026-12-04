@@ -239,19 +239,6 @@ def is_week_playoff(week):
     return week.week_number >= 16
 
 
-def get_playoff_teams():
-    """Return the list of teams in the CFP field.
-
-    NOTE: This is currently hardcoded for the 2025 season. In a future
-    version, this should be stored in the database and admin-managed.
-    """
-    return [
-        'Ohio State', 'Georgia', 'Oregon', 'Alabama', 'Miami', 'Oklahoma',
-        'Texas A&M', 'Indiana', 'Ole Miss', 'Texas Tech', 'Tulane',
-        'James Madison',
-    ]
-
-
 def get_cfp_eliminated_teams():
     """Return team names that have been eliminated from the CFP.
 

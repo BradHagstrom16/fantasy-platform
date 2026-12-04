@@ -483,8 +483,8 @@ def test_cfb_final_week_with_several_survivors(app):
     """The season ends on the final playoff week with more than one standing:
     the official order places the survivors (ties share), then the fallen."""
     from games.cfb.models import CfbWeekOutcome
-    from games.cfb.services.lounge import final_week_number
     from games.cfb.services.records import season_finishes
+    from games.cfb.services.season_state import final_week_number
     from tests._cfb_fixtures import make_enrollment, make_week
     top, twin1, twin2, out = _user('top'), _user('twin1'), _user('twin2'), _user('out')
     make_enrollment(top, lives=2).cumulative_spread = 10.0

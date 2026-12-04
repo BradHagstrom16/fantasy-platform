@@ -19,6 +19,7 @@ from games.cfb.models import (
     CfbWeek,
     CfbWeekOutcome,
 )
+from games.cfb.services.season_state import season_decided
 from games.cfb.services.weeks import current_season, incomplete_weeks, season_teams
 from games.cfb.utils import (
     deadline_has_passed,
@@ -623,10 +624,16 @@ def get_elimination_weeks(user_ids, before_week_number, season_year=None):
 # ---------------------------------------------------------------------------
 
 def process_autopicks(week_id, season_year=None):
-    """Process auto-picks for users who missed the deadline."""
+    """Process auto-picks for users who missed the deadline.
+
+    A decided season picks nothing: a champion's auto-pick could only cost
+    them their last life (``season_state.season_decided``).
+    """
     week = db.session.get(CfbWeek, week_id)
     if not week:
         return {"processed": False, "reason": f"Week {week_id} not found"}
+    if season_decided(week.season_year):
+        return {"processed": False, "reason": "Season decided"}
 
     deadline = make_aware(week.deadline)
     if not deadline_has_passed(deadline):

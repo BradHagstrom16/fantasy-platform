@@ -30,10 +30,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
 
 from extensions import db
-from games.cfb.models import CfbEnrollment, CfbPick, CfbWeek, CfbWeekOutcome
+from games.cfb.models import CfbEnrollment, CfbWeek, CfbWeekOutcome
 from games.cfb.services.game_logic import get_official_standings
 from games.cfb.services.history import get_season_2025
-from games.cfb.services.lounge import cfb_lounge_state
+from games.cfb.services.season_state import season_concluded, week_mid_grading
 from models.records import FinishDraft, InvalidBoard, SeasonNotClosed
 from models.user import User
 from utils.identifier import normalize_identifier
@@ -60,14 +60,9 @@ def season_finishes(season_year: int) -> list[FinishDraft]:
     if season_year == ARCHIVE_YEAR:
         return _archive_2025()
     if (season_year != current_app.config['CFB_SEASON_YEAR']
-            or cfb_lounge_state() != 'post'):
+            or not season_concluded(season_year)):
         raise SeasonNotClosed(f'Survivor {season_year} has not concluded')
-    grading = db.session.scalar(
-        select(CfbWeek.week_number)
-        .join(CfbPick, CfbPick.week_id == CfbWeek.id)
-        .where(CfbWeek.season_year == season_year,
-               CfbWeek.is_complete.is_(False), CfbPick.is_correct.is_not(None))
-        .order_by(CfbWeek.week_number).limit(1))
+    grading = week_mid_grading(season_year)
     if grading is not None:
         raise SeasonNotClosed(
             f'Survivor {season_year}: Week {grading} is still being graded')

@@ -296,6 +296,9 @@ def test_run_setup_steps_over_army_navy_week(mock_get, mock_send, app):
     alabama, georgia = _prep_setup(app)
     for n in range(1, 14):
         make_game(make_week(n), alabama, georgia)
+    # A playoff week is set up only once the CFP field is entered, and
+    # imports only games inside it.
+    alabama.cfp_seed, georgia.cfp_seed = 1, 2
     db.session.commit()
     mock_get.return_value = _api_response([_setup_event()])
 
