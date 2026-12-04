@@ -154,9 +154,9 @@ def _has_field_head(html, title):
 
 def test_index_regular_headers_use_cfb_field_head(client, app):
     """Regular-season landing: each section header renders via the native
-    .cfb-field-head primitive, and the CFP notice is a crimson-identity
-    card -- not a danger-red Bootstrap alert (crimson = identity, red =
-    survivor-state; games/cfb/DESIGN.md §6.5/§7.8)."""
+    .cfb-field-head primitive, and the CFP notice is the room's own -- not
+    a Bootstrap card or a danger-red alert (crimson = identity, red =
+    survivor-state; games/cfb/DESIGN.md §6.5/§7.8, §6.14)."""
     _seed_pool()
     make_week(1, is_playoff=True, is_active=True)  # active -> current_week; playoff -> CFP notice
     make_enrollment(make_user('alice'))
@@ -169,9 +169,11 @@ def test_index_regular_headers_use_cfb_field_head(client, app):
     assert _has_field_head(html, 'Active Players')
     assert _has_field_head(html, 'Pool Rules')
     assert _has_field_head(html, 'Tiebreaker Rules')
-    assert _has_field_head(html, 'College Football Playoff')
-    # CFP notice is the crimson-identity card, not a danger-red alert.
-    assert 'card border-primary' in html
+    # The CFP notice is the room's own (the Clean Sheet card, or its one
+    # line when the field is not entered, games/cfb/DESIGN.md 6.14), never
+    # a Bootstrap card or a danger-red alert.
+    assert 'class="cfb-reset-note' in html
+    assert 'card border-primary' not in html
     # The removed generic icons / semantic alerts are gone (section-specific).
     assert 'bi-people-fill' not in html       # Active Players
     assert 'bi-journal-text' not in html      # Pool Rules

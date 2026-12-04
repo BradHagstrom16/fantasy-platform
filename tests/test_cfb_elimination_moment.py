@@ -52,7 +52,7 @@ from tests._cfb_fixtures import (
 
 ROOT = Path(__file__).resolve().parent.parent
 CSS = (ROOT / 'static/css/style.css').read_text(encoding='utf-8')
-SCRIPT = (ROOT / 'static/js/cfb-run-end.js').read_text(encoding='utf-8')
+SCRIPT = (ROOT / 'static/js/cfb-moment.js').read_text(encoding='utf-8')
 SEEN_PATH = '/cfb/moment/elimination/seen'
 SEEN_URL = f'{SEEN_PATH}?week=3'   # the card names the week it showed
 LINE = 'Your run ends at Week 3. The pool plays on.'
@@ -334,14 +334,14 @@ def test_results_plays_it_once_then_keeps_the_still_state(app, client):
         assert f'data-moment-seen="{SEEN_URL}"' in card
         assert 'cfb-run-pip' in html and 'cfb-run-was' in html
         assert FOOT in html
-        assert 'js/cfb-run-end.js?v=' in html
+        assert 'js/cfb-moment.js?v=' in html
 
         client.post(SEEN_URL)
         html = client.get('/cfb/results/3').get_data(as_text=True)
         card = _verdict(html)
         assert 'is-ended' in card and 'data-moment' not in card
         assert FOOT in html
-        for part in ('cfb-run-pip', 'cfb-run-was', 'cfb-run-end.js'):
+        for part in ('cfb-run-pip', 'cfb-run-was', 'cfb-moment.js'):
             assert part not in html
 
 
@@ -382,7 +382,7 @@ def test_the_landing_lead_carries_it_while_the_week_is_unfinished(app, client):
         assert FOOT in html
         # The card ends on the line, after the lives (a phone wraps the aside).
         assert html.index(FOOT) > html.index('cfb-week-lead-aside')
-        assert 'cfb-run-pip' in html and 'js/cfb-run-end.js?v=' in html
+        assert 'cfb-run-pip' in html and 'js/cfb-moment.js?v=' in html
 
 
 def test_the_landing_verdict_is_ended_and_drops_the_next_week(app, client):
@@ -394,7 +394,7 @@ def test_the_landing_verdict_is_ended_and_drops_the_next_week(app, client):
         html = client.get('/cfb/').get_data(as_text=True)
         card = _lead(html)
         assert 'is-lost' in card and 'is-ended' in card
-        assert 'data-moment' not in card and 'cfb-run-end.js' not in html
+        assert 'data-moment' not in card and 'cfb-moment.js' not in html
         assert 'Week 3: Eliminated.' in html
         assert FOOT in html
         assert 'opens with its lines' not in html and 'not on the board yet' not in html
@@ -467,10 +467,10 @@ def test_the_moment_moves_no_layout():
 
 
 def test_the_script_holds_offscreen_and_records_with_the_token():
-    assert "querySelector('[data-moment=\"elimination\"]')" in SCRIPT
+    assert "'elimination': 'cfb-run-'" in SCRIPT
     assert "'X-CSRFToken'" in SCRIPT and 'keepalive: true' in SCRIPT
     assert "method: 'POST'" in SCRIPT
-    assert "indexOf('cfb-run-')" in SCRIPT and 'IntersectionObserver' in SCRIPT
+    assert 'indexOf(prefix)' in SCRIPT and 'IntersectionObserver' in SCRIPT
     # A part that began before the deferred script listened still counts.
     assert "playState === 'finished'" in SCRIPT and 'getTiming().delay' in SCRIPT
     # But only while the card is seen: the record waits for a part to begin
@@ -507,7 +507,7 @@ def test_the_parts_never_wait_on_the_script():
     bare = re.sub(r'/\*.*?\*/', '', CSS, flags=re.S)
     held = [sels for sels in re.findall(
         r'([^{}]+)\{\s*animation-play-state:\s*paused;\s*\}', bare)
-        if 'data-moment-held' in sels]
+        if '[data-moment="elimination"][data-moment-held]' in sels]
     assert len(held) == 1
     selectors = [s.strip() for s in held[0].split(',')]
     assert len(selectors) == 7

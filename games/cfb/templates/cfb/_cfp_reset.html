@@ -1,0 +1,47 @@
+{# The Clean Sheet: the CFP reset card (games/cfb/DESIGN.md 6.14).
+
+   `reset_card` is games/cfb/services/moments.py::cfp_reset_card. The field
+   layer is the still state and the card's whole height. When `reset_moment`
+   is set (a member still standing, once), the member's regular-season card
+   rides over it (.cfb-reset-before, after it in the DOM and hidden from
+   assistive tech) and one crimson rule hands the card from the one to the
+   other; static/js/cfb-moment.js holds it offscreen and records the play.
+   Without script, or under reduced motion, the before layer never shows. #}
+{% set rc = reset_card %}
+{% set n = rc.restored_count %}
+<section class="cfb-reset {{ reset_classes|default('') }}" aria-labelledby="cfb-reset-title"{% if reset_moment %} data-moment="cfp-reset" data-moment-seen="{{ url_for('cfb.cfp_reset_moment_seen') }}"{% endif %}>
+    <div class="cfb-reset-field">
+        <div class="cfb-reset-head">
+            <h2 class="cfb-reset-title" id="cfb-reset-title">The board resets.</h2>
+            <span class="cfb-reset-count"><span class="cfb-reset-num">{{ rc.field|length }}</span> open</span>
+        </div>
+        <p class="cfb-reset-line">
+            {%- if rc.personal and n == 1 %}None of the twelve is spent: the one you used in the regular season is yours again.
+            {%- elif rc.personal and n %}None of the twelve is spent: the {{ n }} you used in the regular season are yours again.
+            {%- elif rc.personal %}None of the twelve is spent, and none was on your regular-season card.
+            {%- else %}Every team in the field can be picked again, whoever used it in the regular season.
+            {%- endif %} A team picked in the Playoff is spent for the rounds after.
+            {%- if rc.bye_count %} {{ rc.bye_count }} {{ 'has a first-round bye' if rc.bye_count == 1 else 'have a first-round bye' }}.{% endif %}
+        </p>
+        <ol class="cfb-reset-seeds">
+            {% for t in rc.field %}
+            <li class="cfb-reset-seed{% if t.spent %} is-restored{% endif %}"{% if t.spent %} style="--i: {{ t.order }}"{% endif %}>
+                <span class="cfb-reset-seed-no">{{ t.seed }}</span>
+                <span class="cfb-reset-seed-body"><span class="cfb-reset-seed-name">{{ t.name }}</span>{% if t.spent %}<span class="cfb-reset-seed-note">Spent {{ t.spent }}</span>{% endif %}</span>
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+    {% if reset_moment %}
+    <div class="cfb-reset-before" aria-hidden="true">
+        <div class="cfb-reset-head">
+            <p class="cfb-reset-title">Your regular season</p>
+            <span class="cfb-reset-count"><span class="cfb-reset-num">{{ rc.spent|length }}</span> spent</span>
+        </div>
+        <p class="cfb-reset-line">{{ rc.spent|length }} {{ 'call' if rc.spent|length == 1 else 'calls' }}, and every team you called is spent for the regular season.</p>
+        <ul class="cfb-reset-spent">
+            {% for s in rc.spent %}<li class="cfb-reset-spent-team"><span class="cfb-reset-seed-name">{{ s.name }}</span><span class="cfb-reset-spent-week">{{ s.label }}</span></li>{% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</section>

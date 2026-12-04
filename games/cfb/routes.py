@@ -52,8 +52,12 @@ from games.cfb.services.game_logic import (
 )
 from games.cfb.services.history import get_season_2025
 from games.cfb.services.moments import (
+    cfp_reset_card,
+    cfp_reset_moment_due,
     elimination_moment_due,
+    mark_cfp_reset_seen,
     mark_elimination_seen,
+    reset_week,
     run_end_line,
     run_end_week,
 )
@@ -403,6 +407,12 @@ def index():
             lead_card['run_end_line']
             and elimination_moment_due(viewer_enrollment, run_end=run_end))
 
+    # The Clean Sheet (6.14): the reset card while the room is in the first
+    # playoff week, which plays the reset once for a member still standing.
+    reset = reset_week()
+    reset_card = cfp_reset_card(reset, viewer_enrollment) if reset else None
+    reset_moment = bool(reset_card) and cfp_reset_moment_due(viewer_enrollment, reset)
+
     # Official standings order + competition ranks via the central helper
     # (shared with the lounge -- DESIGN.md 10.5 room/lounge consistency).
     enrollments, standings_ranks = get_official_standings(season_year)
@@ -476,6 +486,8 @@ def index():
         call_week=call_week,
         lead_week=room.lead,
         lead_card=lead_card,
+        reset_card=reset_card,
+        reset_moment=reset_moment,
         user_pick=user_pick,
         user_pick_spread=user_pick_spread,
         enrollments=enrollments,
@@ -1027,9 +1039,18 @@ def make_pick(week_number):
     # Inside the last day the strip escalates the clock by hierarchy (6.14).
     deadline_soon = make_aware(week.deadline) - current_time <= timedelta(hours=24)
 
+    # The Clean Sheet (6.14): above the first playoff round's board.
+    reset = reset_week()
+    reset_card = None
+    if reset is not None and reset.id == week.id:
+        reset_card = cfp_reset_card(week, enrollment)
+    reset_moment = bool(reset_card) and cfp_reset_moment_due(enrollment, reset)
+
     return render_template(
         'cfb/pick.html',
         week=week,
+        reset_card=reset_card,
+        reset_moment=reset_moment,
         deadline_relative=deadline_relative,
         deadline_soon=deadline_soon,
         deadline_short=format_deadline_short(week.deadline),
@@ -1066,6 +1087,16 @@ def elimination_moment_seen():
     return '', 204
 
 
+@cfb_bp.route('/moment/cfp-reset/seen', methods=['POST'])
+@login_required
+@enrollment_required('cfb')
+def cfp_reset_moment_seen():
+    """The Clean Sheet started on the member's screen (6.14): record it so
+    it never plays again. The server records it only while it is due."""
+    mark_cfp_reset_seen(get_enrollment(current_user.id))
+    return '', 204
+
+
 @cfb_bp.route('/my-picks')
 @login_required
 @enrollment_required('cfb')
@@ -1076,7 +1107,13 @@ def my_picks():
         user_id=current_user.id, season_year=season_year
     ).first()
 
-    return render_template('cfb/my_picks.html', **build_player_card(current_user.id, enrollment))
+    # The reset card, still (6.14): the moment plays on the landing or the
+    # pick page, never here.
+    reset = reset_week()
+    return render_template(
+        'cfb/my_picks.html',
+        reset_card=cfp_reset_card(reset, enrollment) if reset else None,
+        **build_player_card(current_user.id, enrollment))
 
 
 @cfb_bp.route('/player/<int:enrollment_id>')

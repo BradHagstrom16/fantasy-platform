@@ -216,7 +216,7 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 
 ### CFB Survivor: terminal moments
 
-- **A terminal moment plays once per member, recorded on the server (ADR-078).** The first is the Observer's Seat (games/cfb/DESIGN.md §6.14): `games/cfb/services/moments.py` is the one rule, and `POST /cfb/moment/elimination/seen` is the only writer (never a GET, never browser storage; the server records a week only while it is the one due). The still state is the end of the sequence; the parts run only under `@media (scripting: enabled) and (prefers-reduced-motion: no-preference)` and pause through The Door. `tests/test_cfb_elimination_moment.py`. The CFP reset and the champion reuse this shape with their own column.
+- **A terminal moment plays once per member, recorded on the server (ADR-078).** The first is the Observer's Seat (games/cfb/DESIGN.md §6.14): `games/cfb/services/moments.py` is the one rule, and `POST /cfb/moment/elimination/seen` is the only writer (never a GET, never browser storage; the server records a week only while it is the one due). The still state is the end of the sequence; the parts run only under `@media (scripting: enabled) and (prefers-reduced-motion: no-preference)` and pause through The Door. `tests/test_cfb_elimination_moment.py`. The second is the Clean Sheet, the CFP reset (ADR-081): same shape, its own flag `CfbEnrollment.cfp_reset_seen` and writer `POST /cfb/moment/cfp-reset/seen`, due only in the season's first playoff week for a member still standing; both moments share `static/js/cfb-moment.js`, keyed by `data-moment` (`tests/test_cfb_reset_moment.py`). The champion reuses this shape with its own column.
 
 ### The Docket (engineering invariants)
 
