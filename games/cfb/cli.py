@@ -13,6 +13,7 @@ Usage:
     flask cfb sync --mode status      # Print season summary
     flask cfb recalc-spreads          # Recompute every cumulative spread under the current rule
     flask cfb repair-week-dates --week N   # Re-derive a regular-season week's start/deadline from the season calendar
+    flask cfb cfp-field [NAMES x12] [--dry-run] [--force]   # Enter (or print) the season's CFP field, seed 1 first
 
 Pick reminders are the Club Desk's (``flask club desk``, games/club_desk_cli.py;
 unit deploy/club-remind.*, ADR-065 step 9): the ``remind`` mode that lived
@@ -63,7 +64,7 @@ def populate_teams_cmd():
 # The sync result's status, as the admin dashboard's run outcome. The CLI
 # exits 0 on every status (a failed open emails the admin itself), so the
 # run row is where an 'error' shows up.
-_RUN_OUTCOMES = {'error': 'error', 'skipped': 'idle'}
+_RUN_OUTCOMES = {'error': 'error', 'skipped': 'idle', 'stood_down': 'stood_down'}
 
 
 def _scores_outcome(result):
@@ -118,11 +119,14 @@ def _dispatch_mode(mode):
         result = run_scores()
     elif mode == 'autopick':
         from games.cfb.services.game_logic import check_and_process_autopicks
-        results = check_and_process_autopicks()
-        result = {
-            'status': 'processed' if results else 'skipped',
-            'details': '\n'.join(results) if results else 'No auto-picks needed',
-        }
+        from games.cfb.services.season_state import decided_stand_down
+        result = decided_stand_down()
+        if result is None:
+            results = check_and_process_autopicks()
+            result = {
+                'status': 'processed' if results else 'skipped',
+                'details': '\n'.join(results) if results else 'No auto-picks needed',
+            }
     elif mode == 'status':
         from games.cfb.services.automation import run_status
         result = run_status()
@@ -238,6 +242,62 @@ def repair_week_dates_cmd(week_number):
     db.session.commit()
     click.echo(f"\n[cfb repair-week-dates] {label}: "
                f"{'unchanged' if not changed else f'{changed} column(s) rewritten'}")
+
+
+@cfb_cli.command('cfp-field')
+@click.argument('names', nargs=-1)
+@click.option('--dry-run', is_flag=True, help='Validate and print what would change; write nothing.')
+@click.option('--force', is_flag=True,
+              help='Change the field even though a playoff week already imported its games.')
+def cfp_field_cmd(names, dry_run, force):
+    """Enter the season's CFP field: 12 team names, seed 1 first.
+
+    With no names, prints the field as it stands. Names are the FBS master
+    list's short names (the Manage Teams names; case does not matter). A
+    field team outside the pool gets a pool row so it can be picked.
+    Refuses (exit 1, no write) once a playoff week has imported its games,
+    unless --force: that import already ran under the old field and is not
+    redone.
+    """
+    from games.cfb.services.cfp_field import (
+        FieldError,
+        cfp_field,
+        playoff_week_with_games,
+        set_cfp_field,
+    )
+
+    season_year = week_reads.current_season()
+    if not names:
+        current = cfp_field(season_year)
+        if not current:
+            click.echo(f'[cfb cfp-field] no {season_year} field entered yet')
+            return
+        click.echo(f'[cfb cfp-field] the {season_year} field:')
+        for seed, name in enumerate(current, 1):
+            click.echo(f'  {seed:>2}. {name}')
+        return
+
+    imported = playoff_week_with_games(season_year)
+    if imported is not None and not force and not dry_run:
+        click.echo(f'[cfb cfp-field] Week {imported} already imported its games under '
+                   'the current field, and changing the field does not redo that '
+                   'import. Re-run with --force to change it anyway.')
+        raise SystemExit(1)
+
+    try:
+        report = set_cfp_field(list(names), season_year, dry_run=dry_run)
+    except FieldError as e:
+        click.echo(f'[cfb cfp-field] {e}')
+        raise SystemExit(1) from None
+
+    verb = 'would be' if dry_run else 'is'
+    click.echo(f'[cfb cfp-field] the {season_year} field {verb}:')
+    for seed, name in enumerate(report.field, 1):
+        click.echo(f'  {seed:>2}. {name}{"  (added to the pool)" if name in report.added else ""}')
+    if report.cleared:
+        click.echo(f"  no longer seeded: {', '.join(report.cleared)}")
+    if dry_run:
+        click.echo('\n(dry run: nothing written)')
 
 
 def register_cfb_cli(app):

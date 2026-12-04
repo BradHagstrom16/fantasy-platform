@@ -19,13 +19,13 @@ from games.cfb.models import (
     CfbWeekOutcome,
 )
 from games.cfb.services import weeks as week_reads
+from games.cfb.services.cfp_field import cfp_field
 from games.cfb.services.game_logic import get_official_standings
 from games.cfb.services.week_state import room_weeks
 from games.cfb.utils import (
     deadline_has_passed,
     get_cfp_eliminated_teams,
     get_cfp_teams_in_week,
-    get_playoff_teams,
     get_week_display_name,
     get_week_short_label,
     is_autopick,
@@ -120,7 +120,7 @@ def build_player_card(user_id, enrollment, *, revealed_only=False):
     if in_cfp:
         eliminated_names = get_cfp_eliminated_teams()
         teams_playing_this_week = get_cfp_teams_in_week(current_week)
-        playoff_team_names = set(get_playoff_teams())
+        playoff_team_names = set(cfp_field())
 
         for team in all_teams:
             if team.name not in playoff_team_names:

@@ -33,6 +33,7 @@ from games.cfb.services.game_logic import (
     get_game_for_team,
     get_official_standings,
 )
+from games.cfb.services.season_state import season_concluded
 from games.cfb.services.week_state import OVERLAP, latest_complete_week, room_weeks
 from games.cfb.services.weeks import (
     complete_weeks,
@@ -69,13 +70,6 @@ def _season_year() -> int:
 
 def _week_1_kickoff() -> date:
     return date.fromisoformat(season_schedule(_season_year())['week_1_start'])
-
-
-def final_week_number() -> int:
-    """The championship week -- the highest special week in the season's
-    calendar (week 19, CFP National Championship in 2026). Its completion
-    with >1 active player is the tiebreak-conclusion trigger for 'post'."""
-    return max(season_schedule(_season_year())['special_weeks'])
 
 
 def enrollment_deadline_utc() -> datetime:
@@ -137,20 +131,7 @@ def cfb_lounge_state() -> CfbLoungeState:
     'post' is checked first: a sole survivor in week 9 ends the season
     then, even while a week is nominally active.
     """
-    season_year = _season_year()
-    active = CfbEnrollment.query.filter_by(
-        season_year=season_year, is_eliminated=False
-    ).count()
-    eliminated = CfbEnrollment.query.filter_by(
-        season_year=season_year, is_eliminated=True
-    ).count()
-    if active == 1 and eliminated > 0:
-        return 'post'
-    final_week_complete = week_query().filter(
-        CfbWeek.week_number >= final_week_number(),
-        CfbWeek.is_complete.is_(True),
-    ).first() is not None
-    if final_week_complete and active > 1:
+    if season_concluded():
         return 'post'
     season_started = week_query().filter(
         db.or_(CfbWeek.is_active.is_(True), CfbWeek.is_complete.is_(True))

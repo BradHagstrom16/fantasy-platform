@@ -21,7 +21,9 @@ from games.cfb.constants import (
 )
 from games.cfb.models import CfbEnrollment, CfbGame, CfbPick, CfbWeek
 from games.cfb.services import weeks as week_reads
+from games.cfb.services.cfp_field import cfp_field
 from games.cfb.services.score_fetcher import ScoreFetcher
+from games.cfb.services.season_state import decided_stand_down, season_decided
 from games.cfb.utils import (
     deadline_has_passed,
     get_current_time,
@@ -220,9 +222,13 @@ def _import_games_for_week(week, start_date, end_date):
 
     # Build team lookup: the week's own season's pool
     teams_by_name = {t.name: t for t in week_reads.season_teams(week.season_year)}
+    # A playoff week holds the CFP and nothing else: a bowl game in the
+    # window would otherwise put a pickable bowl team on the board.
+    field = set(cfp_field(week.season_year)) if week.is_playoff_week else None
 
     imported = 0
     skipped_untracked = []
+    skipped_off_field = []
     for event in events:
         api_home = event.get('home_team', '')
         api_away = event.get('away_team', '')
@@ -240,6 +246,10 @@ def _import_games_for_week(week, start_date, end_date):
         # Skip if neither team is tracked
         if not home_team and not away_team:
             skipped_untracked.append(f'{away_short} @ {home_short}')
+            continue
+
+        if field is not None and not (home_short in field and away_short in field):
+            skipped_off_field.append(f'{away_short} @ {home_short}')
             continue
 
         # Skip duplicates
@@ -277,6 +287,10 @@ def _import_games_for_week(week, start_date, end_date):
         logger.info("Skipped %d event(s) with no tracked team: %s",
                     len(skipped_untracked), '; '.join(skipped_untracked))
 
+    if skipped_off_field:
+        logger.info("Skipped %d event(s) outside the CFP field: %s",
+                    len(skipped_off_field), '; '.join(skipped_off_field))
+
     if imported:
         db.session.commit()
 
@@ -287,6 +301,26 @@ def _import_games_for_week(week, start_date, end_date):
 # Main automation functions
 # ---------------------------------------------------------------------------
 
+def _no_field_error(display_name, week_number):
+    """Setup's refusal to create or import a playoff week before the CFP
+    field is entered: the import would have nothing to keep it to."""
+    details = (f'{display_name} was not created: the CFP field is not entered, '
+               'so there is no way to tell CFP games from bowl games.')
+    logger.error(details)
+    _send_admin_email(
+        f'Week setup waiting on the CFP field: {display_name}',
+        f'{details}\n\nEnter the 12 teams in seed order on the droplet:\n\n'
+        '  flask cfb cfp-field "Seed 1" "Seed 2" ... "Seed 12"\n\n'
+        'then run setup again: sudo systemctl start cfb-setup.service',
+    )
+    return {
+        'status': 'error',
+        'details': details,
+        'week_number': week_number,
+        'game_count': 0,
+    }
+
+
 def run_setup():
     """Create (or retry) the next week and import its games. Never activates.
 
@@ -296,10 +330,18 @@ def run_setup():
     lowest-numbered incomplete week with 0 games — a prior run whose import
     failed — is retried before advancing to a new week number, so a
     transient API failure can't permanently orphan a week (audit §5.2).
+    A decided season (one survivor left, ``season_state.season_decided``)
+    creates nothing: the champion is never handed a week to lose.
     Returns a status dict.
     """
+    stood_down = decided_stand_down()
+    if stood_down:
+        return stood_down
     week = _lowest_orphan_week()
     if week:
+        if week.is_playoff_week and not cfp_field(week.season_year):
+            return _no_field_error(week.round_name or f'Week {week.week_number}',
+                                   week.week_number)
         next_week_num = week.week_number
         # Stored as naive pool-tz wall clock; make_aware also tolerates the
         # aware round-trip SQLite gives back for automation-created weeks.
@@ -320,8 +362,11 @@ def run_setup():
         if next_week_num > max_week:
             return {'status': 'skipped', 'details': f'Season complete (max week {max_week})'}
 
-        start_date, deadline = _calculate_week_dates(next_week_num)
         special = _get_special_week_info(next_week_num)
+        if special and special['is_playoff'] and not cfp_field(season_year):
+            return _no_field_error(special['round_name'], next_week_num)
+
+        start_date, deadline = _calculate_week_dates(next_week_num)
         week = CfbWeek(
             season_year=season_year,
             week_number=next_week_num,
@@ -527,7 +572,14 @@ def run_spread_update(announce=True):
     ``picks_open_notified`` untouched: the Club Desk's Tuesday Paper
     (docs/designs/unified-email.md step 5) announces both games itself and
     latches after its own send. Every timer path keeps the default.
+
+    A decided season opens nothing (no odds call, no activation, no
+    letter); this one guard covers every caller: the spreads timer, the
+    Paper and the scores pass's open retry.
     """
+    stood_down = decided_stand_down()
+    if stood_down:
+        return stood_down
     week = _week_to_open()
     if not week:
         return {'status': 'skipped', 'details': 'No week to open or gap-fill'}
@@ -619,6 +671,9 @@ def run_scores(prefetched=None, notify=True, retry_open=True):
     weeks = week_reads.incomplete_weeks()
     results = []
     stuck_weeks = []
+    # A decided season opens nothing, so a week created before it was
+    # decided never gets a line: that is the stand-down working, not STUCK.
+    decided = season_decided()
 
     for week in weeks:
         deadline = make_aware(week.deadline)
@@ -630,6 +685,10 @@ def run_scores(prefetched=None, notify=True, retry_open=True):
         # DQ-2 no-pick penalty. Skip it and escalate instead (ADR-062).
         games = CfbGame.query.filter_by(week_id=week.id).all()
         if games and all(g.home_team_spread is None for g in games):
+            if decided:
+                logger.info("Week %d never opened: the season is decided",
+                            week.week_number)
+                continue
             results.append({
                 'week_number': week.week_number,
                 'status': 'never_opened',
@@ -676,7 +735,9 @@ def run_scores(prefetched=None, notify=True, retry_open=True):
     # announced week costs nothing: the opener is not even called.
     opened = False
     open_line = None
-    candidate = _week_to_open() if retry_open else None
+    # Re-read: this run's grading may have just decided the season.
+    candidate = (_week_to_open()
+                 if retry_open and not season_decided() else None)
     if candidate and (not candidate.is_active
                       or not candidate.picks_open_notified):
         try:
