@@ -10272,6 +10272,7 @@ body.game-cfb .list-group {
   font-size: 1.1rem;
   color: var(--cfb-bone);
   min-width: 0;
+  overflow-wrap: anywhere; /* a long unbroken name wraps, never under the count */
 }
 .cfb-slate-roll-count {
   font-family: 'Teko', sans-serif;
