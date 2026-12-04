@@ -166,20 +166,15 @@
             </div>
             {% endif %}
 
-            {# CFP Alert: for the week being picked, else the week the room
-               leads with. #}
+            {# The CFP reset: the Clean Sheet card in the first playoff round
+               (6.14; it plays once for a member still standing), then one
+               line for the rounds after. #}
             {% set cfp_week = call_week or lead_week %}
-            {% if cfp_week and is_week_playoff(cfp_week) %}
-            <div class="card border-primary mb-3 animate-in stagger-1">
-                <div class="card-header">
-                    <div class="cfb-field-head">
-                        <h5 class="mb-0">College Football Playoff</h5>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <p class="mb-0">All teams reset. Pick any of the 12 playoff teams, even if used in regular season.</p>
-                </div>
-            </div>
+            {% if reset_card %}
+                {% set reset_classes = 'mb-4 animate-in stagger-1' %}
+                {% include 'cfb/_cfp_reset.html' %}
+            {% elif cfp_week and is_week_playoff(cfp_week) %}
+            <p class="cfb-reset-note animate-in stagger-1">The Playoff: a team picked in one round is spent for the rounds after.</p>
             {% endif %}
 
             {# The lead panel: the reveal week while it is unfinished (LOCKED,
@@ -484,5 +479,5 @@
 {% endblock %}
 
 {% block scripts %}
-{% if lead_card and lead_card.moment %}<script src="{{ url_for('static', filename='js/cfb-run-end.js') }}?v={{ asset_version }}" defer></script>{% endif %}
+{% if (lead_card and lead_card.moment) or reset_moment %}<script src="{{ url_for('static', filename='js/cfb-moment.js') }}?v={{ asset_version }}" defer></script>{% endif %}
 {% endblock %}

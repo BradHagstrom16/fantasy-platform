@@ -8,13 +8,19 @@ ended on steps down to the observer's register. Its record is
 ``CfbEnrollment.elimination_seen_week``, scoped to the season by the
 enrollment, written only by the POST the page sends when the moment starts.
 The routes and that POST all read the one rule here.
+
+The second is the CFP reset, the Clean Sheet: the first time a member still
+standing opens the room in the season's first playoff week, the reset card
+shows their regular-season card giving way to the Playoff field, with the
+teams they spent restored. Its record is ``CfbEnrollment.cfp_reset_seen``.
 """
 from sqlalchemy import select
 
 from extensions import db
-from games.cfb.models import CfbEnrollment, CfbGame, CfbPick
+from games.cfb.models import CfbEnrollment, CfbGame, CfbPick, CfbTeam, CfbWeek
 from games.cfb.services import weeks as week_reads
 from games.cfb.services.game_logic import get_elimination_weeks
+from games.cfb.services.week_state import room_weeks
 from games.cfb.utils import deadline_has_passed, make_aware
 
 
@@ -121,3 +127,106 @@ def run_end_line(week_number):
     title (``reminders.elimination_push_copy``) so the push and the room say
     one thing."""
     return f'Your run ends at Week {week_number}. The pool plays on.'
+
+
+# ── The Clean Sheet: the CFP reset ──────────────────────────────────────────
+
+def first_playoff_week(season_year=None):
+    """The season's first playoff week, or None before setup creates it."""
+    return (week_reads.week_query(season_year)
+            .filter(CfbWeek.is_playoff_week.is_(True))
+            .order_by(CfbWeek.week_number).first())
+
+
+def reset_week():
+    """The first playoff week while the room is about it (the week open for
+    picks, else the week it leads with), or None. From the second round on
+    the reset is no longer news, and "every team open" stops being true."""
+    room = room_weeks()
+    current = room.pick or room.lead
+    first = first_playoff_week()
+    if current is None or first is None or current.id != first.id:
+        return None
+    return first
+
+
+def _field(season_year):
+    return (week_reads.team_query(season_year)
+            .filter(CfbTeam.cfp_seed.is_not(None))
+            .order_by(CfbTeam.cfp_seed).all())
+
+
+def _spent_label(week):
+    return f'Wk {week.week_number}'
+
+
+def cfp_reset_card(week, enrollment=None):
+    """What the reset card says in ``week`` (the season's first playoff
+    week), or None until the field is entered.
+
+    ``field`` is the 12 in seed order, each with ``spent`` (the week this
+    member used it in the regular season, else None) and ``order`` (its
+    place among the restored, for the warm-up's stagger). ``spent`` is the
+    member's whole regular-season card in week order, losses included: a
+    team is spent by the pick, whatever the result. Only a member still
+    standing gets the personal card (``personal``); anyone else reads the
+    field. ``bye_count`` is the field teams with no game this week.
+    """
+    field = _field(week.season_year)
+    if not field:
+        return None
+    personal = enrollment is not None and not enrollment.is_eliminated
+    spent = []
+    if personal:
+        rows = db.session.execute(
+            select(CfbPick, CfbWeek)
+            .join(CfbWeek, CfbPick.week_id == CfbWeek.id)
+            .where(CfbPick.user_id == enrollment.user_id,
+                   CfbWeek.season_year == week.season_year,
+                   CfbWeek.is_playoff_week.is_(False))
+            .order_by(CfbWeek.week_number)).all()
+        spent = [{'team_id': pick.team_id, 'name': pick.team.name,
+                  'label': _spent_label(pick_week)}
+                 for pick, pick_week in rows
+                 if deadline_has_passed(make_aware(pick_week.deadline))]
+    spent_by_team = {s['team_id']: s['label'] for s in spent}
+    field_ids = {t.id for t in field}
+    for s in spent:
+        s['in_field'] = s['team_id'] in field_ids
+
+    playing = set()
+    for game in db.session.scalars(select(CfbGame).where(CfbGame.week_id == week.id)):
+        playing.update((game.home_team_id, game.away_team_id))
+
+    rows, restored = [], 0
+    for team in field:
+        label = spent_by_team.get(team.id)
+        rows.append({'seed': team.cfp_seed, 'name': team.name,
+                     'spent': label, 'order': restored if label else None})
+        if label:
+            restored += 1
+    return {
+        'field': rows,
+        'spent': spent,
+        'personal': personal,
+        'restored_count': restored,
+        'bye_count': sum(1 for t in field if t.id not in playing) if playing else 0,
+    }
+
+
+def cfp_reset_moment_due(enrollment, week=_UNREAD):
+    """Whether the Clean Sheet plays for this member: still standing, the
+    room in the season's first playoff week with its field entered, and not
+    yet seen. A caller that already holds ``reset_week()`` passes it."""
+    if enrollment is None or enrollment.is_eliminated or enrollment.cfp_reset_seen:
+        return False
+    week = reset_week() if week is _UNREAD else week
+    return (week is not None and week.season_year == enrollment.season_year
+            and bool(_field(week.season_year)))
+
+
+def mark_cfp_reset_seen(enrollment):
+    """Record that the Clean Sheet played, only while it is due. Idempotent."""
+    if cfp_reset_moment_due(enrollment):
+        enrollment.cfp_reset_seen = True
+        db.session.commit()

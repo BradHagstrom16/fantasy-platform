@@ -9180,7 +9180,7 @@ body.game-cfb .cfb-verdict.animate-in .cfb-verdict-chip {
    the word changes, the rule hands lost-red to ash left to right as the
    card steps down, and the closing line lands. The parts run only with script and no
    reduced-motion preference, hold while The Door is still running, and
-   static/js/cfb-run-end.js holds them offscreen and records the play
+   static/js/cfb-moment.js holds them offscreen and records the play
    (games/cfb/services/moments.py). Locked by
    tests/test_cfb_elimination_moment.py. */
 body.game-cfb {
@@ -9313,7 +9313,7 @@ body.game-cfb {
   }
 }
 
-/* The script's offscreen hold (cfb-run-end.js): a pause, never
+/* The script's offscreen hold (cfb-moment.js): a pause, never
    animation: none, so a half-visible held card shows the turn's first frame
    rather than a card half turned. Only the script sets the attribute, so a
    page without it never waits. */
@@ -9324,6 +9324,265 @@ body.game-cfb {
 [data-moment="elimination"][data-moment-held] .cfb-run-end-text,
 [data-moment="elimination"][data-moment-held].is-ended::before,
 [data-moment="elimination"][data-moment-held].is-ended::after {
+  animation-play-state: paused;
+}
+
+/* -- The Clean Sheet (games/cfb/DESIGN.md 6.14): the CFP reset -------------
+   The reset card in the season's first playoff round: the Playoff field in
+   seed order, the teams this member spent in the regular season restored
+   and marked "Spent Wk N". Landing, pick page, and Your Card (still there).
+   Its still state is the end of the moment. The first time a member still
+   standing opens it, [data-moment="cfp-reset"] plays the turn once: their
+   regular-season card (.cfb-reset-before) is on the sheet, one crimson rule
+   crosses it left to right, the card gives way behind the rule as the field
+   is uncovered in front of it, the restored teams warm from ash to bone in
+   seed order, and the count lands. The parts run only with script and no
+   reduced-motion preference, hold while The Door is still running, and
+   static/js/cfb-moment.js holds them offscreen and records the play
+   (games/cfb/services/moments.py). Locked by tests/test_cfb_reset_moment.py. */
+body.game-cfb {
+  --cfb-reset-start: .65s;  /* the card's entrance, its stagger, a beat */
+  --cfb-reset-wipe: 900ms;  /* the rule crosses; the sheet turns under it */
+  --cfb-reset-warm: 400ms;  /* one restored team comes back */
+  --cfb-reset-land: 300ms;  /* the count */
+}
+.cfb-reset {
+  position: relative;
+  overflow: hidden;
+  background: var(--cfb-raised);
+  border: 1px solid var(--cfb-hairline-strong);
+  border-top: 2px solid var(--cfb-crimson);
+  border-radius: var(--radius-lg);
+}
+.cfb-reset-field,
+.cfb-reset-before { padding: 1.25rem 1.5rem 1.4rem; }
+/* The regular-season card rides over the field, so the card is always the
+   field's height; only the moment shows it. */
+.cfb-reset-before {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cfb-reset-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+}
+.cfb-reset-title {
+  margin: 0;
+  font-family: 'Teko', sans-serif;
+  font-weight: 600;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--cfb-white);
+  text-wrap: balance;
+}
+.cfb-reset-before .cfb-reset-title { color: var(--cfb-bone-muted); }
+.cfb-reset-count {
+  display: inline-block;
+  font-family: 'Teko', sans-serif;
+  font-size: 1rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cfb-bone-muted);
+}
+.cfb-reset-num {
+  font-weight: 600;
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cfb-white);
+  margin-right: .1rem;
+}
+.cfb-reset-before .cfb-reset-num { color: var(--cfb-bone-muted); }
+.cfb-reset-line {
+  margin: .55rem 0 1.1rem;
+  max-width: 62ch;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: .96rem;
+  line-height: 1.5;
+  color: var(--cfb-bone-muted);
+}
+.cfb-reset-seeds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cfb-reset-seed {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: .35rem;
+  padding: .4rem .55rem;
+  font-family: 'Teko', sans-serif;
+  background: var(--cfb-surface);
+  border: 1px solid var(--cfb-hairline);
+  border-radius: .3rem;
+}
+.cfb-reset-seed-no {
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--cfb-bone-subtle);
+}
+/* Name and mark share a line while it holds both; the mark drops under the
+   name before the name breaks. */
+.cfb-reset-seed-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 .5rem;
+  min-width: 0;
+}
+.cfb-reset-seed-name {
+  font-size: 1.1rem;
+  line-height: 1.15;
+  color: var(--cfb-bone);
+  overflow-wrap: anywhere;
+}
+.cfb-reset-seed-note {
+  flex-shrink: 0;
+  font-size: .74rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cfb-bone-subtle);
+}
+/* The member's regular-season card, as the sheet held it: the field's grid,
+   every team spent, in ash, with its week. */
+.cfb-reset-spent {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cfb-reset-spent-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 .4rem;
+  padding: .4rem .55rem;
+  font-family: 'Teko', sans-serif;
+  background: var(--cfb-canvas);
+  border: 1px solid var(--cfb-hairline);
+  border-radius: .3rem;
+}
+.cfb-reset-spent-team .cfb-reset-seed-name { color: var(--cfb-bone-subtle); }
+.cfb-reset-spent-week {
+  flex-shrink: 0;
+  font-size: .76rem;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cfb-bone-subtle);
+}
+/* The rounds after the first: one line, no card. */
+.cfb-reset-note {
+  margin: 0 0 1.5rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--cfb-hairline-strong);
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: .96rem;
+  color: var(--cfb-bone-muted);
+}
+/* Wide enough for a name and its mark on one line. */
+@media (min-width: 768px) {
+  .cfb-reset-seeds,
+  .cfb-reset-spent { grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); }
+}
+@media (max-width: 575px) {
+  .cfb-reset-field,
+  .cfb-reset-before { padding: 1rem 1.1rem 1.15rem; }
+  .cfb-reset-title { font-size: 1.65rem; }
+}
+
+@keyframes cfb-reset-sweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+@keyframes cfb-reset-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cfb-reset-uncover {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+@keyframes cfb-reset-cover {
+  from { clip-path: inset(0 0 0 0); }
+  to   { clip-path: inset(0 0 0 100%); }
+}
+@keyframes cfb-reset-warm {
+  from { color: var(--cfb-bone-subtle); }
+  to   { color: var(--cfb-bone); }
+}
+@keyframes cfb-reset-count {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* The reduced-motion confirmation: fade-in under its own name, so the
+   script can tell the moment started. */
+@keyframes cfb-reset-settle { from { opacity: 0; } to { opacity: 1; } }
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* In order: the sheet, the rule, the restored teams, the count. The rule
+     is the right edge of a card-wide box slid in from the left, so its
+     position and the two clips are one percentage on one curve. */
+  [data-moment="cfp-reset"] .cfb-reset-before { display: block; }
+  .cfb-reset[data-moment="cfp-reset"]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-right: 2px solid var(--cfb-crimson);
+    pointer-events: none;
+    animation:
+      cfb-reset-sweep var(--cfb-reset-wipe) var(--ease-moment) calc(var(--cfb-reset-start) + 250ms) both,
+      cfb-reset-fade 200ms var(--ease-out) calc(var(--cfb-reset-start) + 250ms + var(--cfb-reset-wipe) - 120ms) both;
+  }
+  [data-moment="cfp-reset"] .cfb-reset-field {
+    animation: cfb-reset-uncover var(--cfb-reset-wipe) var(--ease-moment) calc(var(--cfb-reset-start) + 250ms) both;
+  }
+  [data-moment="cfp-reset"] .cfb-reset-before {
+    animation: cfb-reset-cover var(--cfb-reset-wipe) var(--ease-moment) calc(var(--cfb-reset-start) + 250ms) both;
+  }
+  [data-moment="cfp-reset"] .cfb-reset-seed.is-restored .cfb-reset-seed-name {
+    animation: cfb-reset-warm var(--cfb-reset-warm) var(--ease-out) calc(var(--cfb-reset-start) + 250ms + var(--cfb-reset-wipe) + var(--i) * 90ms) both;
+  }
+  [data-moment="cfp-reset"] .cfb-reset-field .cfb-reset-count {
+    animation: cfb-reset-count var(--cfb-reset-land) var(--ease-out) calc(var(--cfb-reset-start) + 250ms + var(--cfb-reset-wipe) + 450ms) both;
+  }
+  /* The Door is still walking the member in from the lounge: the moment
+     waits for it to land. */
+  html:active-view-transition .cfb-reset[data-moment="cfp-reset"]::after,
+  html:active-view-transition [data-moment="cfp-reset"] .cfb-reset-field,
+  html:active-view-transition [data-moment="cfp-reset"] .cfb-reset-before,
+  html:active-view-transition [data-moment="cfp-reset"] .cfb-reset-seed-name,
+  html:active-view-transition [data-moment="cfp-reset"] .cfb-reset-count {
+    animation-play-state: paused;
+  }
+}
+
+/* Reduced motion: no turn. The card arrives in its still state and the count
+   and the restored marks confirm it with the fade. */
+@media (scripting: enabled) and (prefers-reduced-motion: reduce) {
+  [data-moment="cfp-reset"] .cfb-reset-field .cfb-reset-count,
+  [data-moment="cfp-reset"] .cfb-reset-seed-note {
+    animation: cfb-reset-settle var(--motion-feedback) var(--ease-out) both;
+  }
+}
+
+/* The script's offscreen hold (cfb-moment.js): a pause, never
+   animation: none, so a half-visible held card shows the sheet rather than
+   a card half turned. */
+.cfb-reset[data-moment="cfp-reset"][data-moment-held]::after,
+[data-moment="cfp-reset"][data-moment-held] .cfb-reset-field,
+[data-moment="cfp-reset"][data-moment-held] .cfb-reset-before,
+[data-moment="cfp-reset"][data-moment-held] .cfb-reset-seed-name,
+[data-moment="cfp-reset"][data-moment-held] .cfb-reset-count {
   animation-play-state: paused;
 }
 

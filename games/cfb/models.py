@@ -59,6 +59,11 @@ class CfbEnrollment(db.Model):
     # Observer's Seat, games/cfb/services/moments.py, ADR-078): a week, not a
     # flag, so a revival or a re-grade that undoes it lets a later one play.
     elimination_seen_week = db.Column(db.Integer, nullable=True)
+    # Whether this member has watched the CFP reset clear their card (the
+    # Clean Sheet, games/cfb/services/moments.py). A flag: the enrollment is
+    # the season's, and the reset comes once a season.
+    cfp_reset_seen = db.Column(db.Boolean, nullable=False, default=False,
+                               server_default=db.false())
 
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
 

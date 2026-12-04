@@ -113,6 +113,13 @@
         </div>
         {% endif %}
 
+        {# The CFP reset (6.14): the first playoff round's board opens under
+           the Clean Sheet, which plays once for the member. #}
+        {% if reset_card %}
+            {% set reset_classes = 'mb-4' %}
+            {% include 'cfb/_cfp_reset.html' %}
+        {% endif %}
+
         {% if lines_pending %}
         {# Pre-spread-lock slate: the full board, read-only (the on_slate
            rows carry no picker hooks). Full-contrast resting rows, deliberately
@@ -336,4 +343,5 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+{% if reset_moment %}<script src="{{ url_for('static', filename='js/cfb-moment.js') }}?v={{ asset_version }}" defer></script>{% endif %}
 {% endblock %}
