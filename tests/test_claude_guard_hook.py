@@ -1,0 +1,61 @@
+"""The Bash guard hook (.claude/hooks/guard-bash.sh) blocks what CLAUDE.md forbids.
+
+`git add -A` / `--all` / `.` (PR #140 swept a co-tenant's files) and `systemctl preset-all`
+(its --dry-run enabled 15 timers on 2026-08-13), and nothing else: ordinary staging,
+greps for the phrase and explicit-name systemctl calls must pass.
+"""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HOOK = Path(__file__).resolve().parent.parent / '.claude' / 'hooks' / 'guard-bash.sh'
+SETTINGS = Path(__file__).resolve().parent.parent / '.claude' / 'settings.json'
+
+pytestmark = pytest.mark.skipif(shutil.which('jq') is None, reason='the hook needs jq')
+
+
+def _run(command):
+    payload = json.dumps({'tool_name': 'Bash', 'tool_input': {'command': command}})
+    return subprocess.run(['bash', str(HOOK)], input=payload, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize('command', [
+    'git add -A',
+    'git add .',
+    'git add --all',
+    'git add -Av',
+    'git -C .claude/worktrees/x add -A',
+    'cd /repo && git add . && git commit -m x',
+    'git add -u . ',
+    'systemctl preset-all',
+    'sudo systemctl preset-all --dry-run',
+    'ssh deploy@host "sudo systemctl preset-all"',
+    "ssh deploy@host 'cd app && sudo systemctl preset-all'",
+])
+def test_blocks(command):
+    result = _run(command)
+    assert result.returncode == 2, command
+    assert 'BLOCKED' in result.stderr
+
+
+@pytest.mark.parametrize('command', [
+    'git add CLAUDE.md games/cfb/CLAUDE.md',
+    'git add .claude/settings.json',
+    'git add ./tests/test_x.py',
+    'git status --short',
+    'grep -n "systemctl preset-all" CLAUDE.md',
+    'git commit -m "never git add -A"',
+    'sudo systemctl enable --now club-remind.timer',
+    "ssh deploy@host 'systemctl list-unit-files \"*.timer\"'",
+])
+def test_allows(command):
+    assert _run(command).returncode == 0, command
+
+
+def test_wired_into_project_settings():
+    hooks = json.loads(SETTINGS.read_text())['hooks']['PreToolUse']
+    commands = [h['command'] for entry in hooks if entry['matcher'] == 'Bash' for h in entry['hooks']]
+    assert any('guard-bash.sh' in c for c in commands)
