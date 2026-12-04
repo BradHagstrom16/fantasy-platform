@@ -61,6 +61,7 @@ from games.cfb.services.payment import payment_nudge_for
 from games.cfb.services.receipts import send_pick_receipt
 from games.cfb.services.reminders import push_survivor_verdicts
 from games.cfb.services.score_fetcher import ScoreFetcher
+from games.cfb.services.slate import build_slate
 from games.cfb.services.week_state import (
     LOCKED,
     OVERLAP,
@@ -142,6 +143,9 @@ def inject_cfb_globals():
     cfb_pick_target = None
     if cfb_enrollment and not cfb_enrollment.is_eliminated:
         cfb_pick_target = pick_week()
+    # Everyone else (a visitor, a member out of the pool, a non-member) gets
+    # the read-only slate in the same slot (DESIGN.md 9.16), never both.
+    cfb_slate_target = None if cfb_pick_target else pick_week()
 
     helpers = get_display_helpers()
 
@@ -157,6 +161,7 @@ def inject_cfb_globals():
             cfb_enrollment, getattr(current_user, 'is_admin', False)),
         'cfb_current_time': get_current_time(),
         'cfb_pick_target': cfb_pick_target,
+        'cfb_slate_target': cfb_slate_target,
         **helpers,
         'format_deadline': format_deadline,
         'to_pool_time': to_pool_time,
@@ -786,6 +791,19 @@ def field():
                            viewer_team_ids=viewer_team_ids)
 
 
+@cfb_bp.route('/slate')
+def slate():
+    """The Slate (DESIGN.md 9.16): the open week's board, read only. Public,
+    like The Field. Holdings read weeks past their deadline only (9.9); with
+    no open week the page says so. Everything is built in services/slate.py."""
+    week = pick_week()
+    board = build_slate(week, get_current_time()) if week else None
+    return render_template(
+        'cfb/slate.html', slate=board,
+        deadline_short=format_deadline_short(week.deadline) if week else None,
+        state_labels=board_service.STATE_LABELS)
+
+
 # ============================================================================
 # Authenticated Routes
 # ============================================================================
@@ -803,8 +821,8 @@ def make_pick(week_number):
     ).first()
 
     if not enrollment or enrollment.is_eliminated:
-        flash('Sorry, you have been eliminated from the pool.', 'error')
-        return redirect(url_for('cfb.index'))
+        flash('Your season ended. Here is this week\'s slate, read only.', 'info')
+        return redirect(url_for('cfb.slate'))
 
     week = week_reads.week_by_number(week_number, season_year)
     if week is None:
@@ -940,28 +958,10 @@ def make_pick(week_number):
 
     used_team_ids = get_used_team_ids(current_user.id, week)
 
-    eligible_teams = []
-    teams_added = set()
-
-    for game in games:
-        if game.home_team and game.home_team.id not in used_team_ids and game.home_team.id not in teams_added:
-            if is_week_playoff(week) and game.home_team.name in cfp_eliminated_names:
-                continue
-            if game.home_team_spread is not None and game.home_team_spread > -16.5:
-                can_pick = not safe_is_after(current_time, game._aware_time)
-                if can_pick:
-                    eligible_teams.append(game.home_team)
-                    teams_added.add(game.home_team.id)
-
-        if game.away_team and game.away_team.id not in used_team_ids and game.away_team.id not in teams_added:
-            if is_week_playoff(week) and game.away_team.name in cfp_eliminated_names:
-                continue
-            away_spread = -game.home_team_spread if game.home_team_spread is not None else None
-            if away_spread is not None and away_spread > -16.5:
-                can_pick = not safe_is_after(current_time, game._aware_time)
-                if can_pick:
-                    eligible_teams.append(game.away_team)
-                    teams_added.add(game.away_team.id)
+    # One rule, shared with the read-only slate (services/board.py).
+    eligible_teams = board_service.open_pool_teams(
+        games, used_ids=used_team_ids,
+        cfp_out_names=cfp_eliminated_names, current_time=current_time)
 
     # Build team->spread lookup
     team_spreads = {}

@@ -210,6 +210,10 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 
 - **`/cfb/field` (public, `games/cfb/services/field.py`, DESIGN.md §9.15) reads picks only from weeks past their deadline** (`deadline_has_passed`, the §9.9 rule the player card shares). No rank movement, no sparklines, no inventory strength (§1.7, §10.13; Brad 2026-09-24: CFB's ban stands). `tests/test_cfb_field.py`.
 
+### CFB Survivor: The Slate
+
+- **`/cfb/slate` (public, `games/cfb/services/slate.py`, DESIGN.md §9.16, ADR-080) is the open week's board, read only,** for anyone who cannot pick it; an eliminated pick URL redirects there. Pool eligibility is `games/cfb/services/board.py::open_pool_teams`, the one rule the pick page also calls; holdings read locked weeks only, in the week's phase. No picker hooks, no countdown. `tests/test_cfb_slate.py`.
+
 ### CFB Survivor: terminal moments
 
 - **A terminal moment plays once per member, recorded on the server (ADR-078).** The first is the Observer's Seat (games/cfb/DESIGN.md §6.14): `games/cfb/services/moments.py` is the one rule, and `POST /cfb/moment/elimination/seen` is the only writer (never a GET, never browser storage; the server records a week only while it is the one due). The still state is the end of the sequence; the parts run only under `@media (scripting: enabled) and (prefers-reduced-motion: no-preference)` and pause through The Door. `tests/test_cfb_elimination_moment.py`. The CFP reset and the champion reuse this shape with their own column.

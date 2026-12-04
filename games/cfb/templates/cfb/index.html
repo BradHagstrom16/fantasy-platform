@@ -246,7 +246,7 @@
 
                         {% if current_user.is_authenticated and cfb_enrollment %}
                             {% if cfb_enrollment.is_eliminated %}
-                                <p class="cfb-eliminated-note">Your season ended. The pool plays on.</p>
+                                <p class="cfb-eliminated-note">Your season ended. The pool plays on. <a class="cfb-name-link" href="{{ url_for('cfb.slate') }}">See this week's slate</a>.</p>
                             {% else %}
                                 <div class="cfb-status-row">
                                     <span class="cfb-status-item">
