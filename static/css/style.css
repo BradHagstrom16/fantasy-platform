@@ -10477,6 +10477,10 @@ body.game-worldcup {
   color: var(--text-secondary);
 }
 
+/* The sealed card's heading is an h2 (the outline under the page's h1 must not
+   skip a level) drawn at the h5 size it always had (Bootstrap 5.3's h5 step). */
+.player-picks-sealed h2 { font-size: 1.25rem; }
+
 /* Rules page sits on white .card bodies (the bone substrate), so the default
    bone-mute eyebrow (calibrated for navy) reads as pale yellow-on-white and
    fails AA. Lift to --text-secondary (~6.9:1), same light-surface treatment as
