@@ -4,7 +4,77 @@
       "border-accent-on-rounded"
     ],
     "ignoreFiles": [],
-    "ignoreValues": []
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "&#39",
+        "createdAt": "2026-12-04T22:06:15.581Z",
+        "reason": "Claude triage: HTML-escaped quote in letter.j2's font-family (&#39;Newsreader&#39;) parsed as a font name; Newsreader is in DESIGN.md"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "tests/golden/club_desk_step3/cfb-picks-open.html"
+        ],
+        "createdAt": "2026-12-04T22:06:15.594Z",
+        "reason": "Claude triage: golden fixture of letter.j2; #F3EFE6 is DESIGN.md's Pressroom Bone, the mandated page substrate"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "tests/golden/club_desk_step3/cfb-reminder-final.html"
+        ],
+        "createdAt": "2026-12-04T22:06:15.606Z",
+        "reason": "Claude triage: golden fixture of letter.j2; #F3EFE6 is DESIGN.md's Pressroom Bone, the mandated page substrate"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "tests/golden/club_desk_step3/cfb-reminder-warning.html"
+        ],
+        "createdAt": "2026-12-04T22:06:15.618Z",
+        "reason": "Claude triage: golden fixture of letter.j2; #F3EFE6 is DESIGN.md's Pressroom Bone, the mandated page substrate"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "tests/golden/club_desk_step3/docket-picks-open.html"
+        ],
+        "createdAt": "2026-12-04T22:06:15.631Z",
+        "reason": "Claude triage: golden fixture of letter.j2; #F3EFE6 is DESIGN.md's Pressroom Bone, the mandated page substrate"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "tests/golden/club_desk_step3/docket-reminder-24h.html"
+        ],
+        "createdAt": "2026-12-04T22:06:15.643Z",
+        "reason": "Claude triage: golden fixture of letter.j2; #F3EFE6 is DESIGN.md's Pressroom Bone, the mandated page substrate"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "tests/golden/club_desk_step3/docket-reminder-2h.html"
+        ],
+        "createdAt": "2026-12-04T22:06:15.655Z",
+        "reason": "Claude triage: golden fixture of letter.j2; #F3EFE6 is DESIGN.md's Pressroom Bone, the mandated page substrate"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "tests/golden/club_desk_step3/docket-reminder-48h.html"
+        ],
+        "createdAt": "2026-12-04T22:06:15.668Z",
+        "reason": "Claude triage: golden fixture of letter.j2; #F3EFE6 is DESIGN.md's Pressroom Bone, the mandated page substrate"
+      }
+    ]
   },
   "hook": {
     "enabled": true,
