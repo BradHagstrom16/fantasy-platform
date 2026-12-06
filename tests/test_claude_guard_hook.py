@@ -59,6 +59,10 @@ def _run(command):
     'ssh deploy@host \\"sudo systemctl preset-all\\"',
     'sudo -u root systemctl preset-all',
     'sudo -u deploy git add -A',
+    'sudo -n systemctl preset-all',
+    'sudo -nu root systemctl preset-all',
+    'sudo --user root systemctl preset-all',
+    'sudo -E -u deploy git add -A',
 ])
 def test_blocks(command):
     result = _run(command)
@@ -88,6 +92,8 @@ def test_blocks(command):
     'ssh deploy@host \'grep -n "systemctl preset-all" CLAUDE.md\'',
     "ssh deploy@host 'sudo -u root systemctl status club-remind.timer'",
     'sudo -u deploy git add tests/test_x.py',
+    # -n takes no value, so `echo` is the command and the phrase is only printed.
+    'sudo -n echo systemctl preset-all',
 ])
 def test_allows(command):
     assert _run(command).returncode == 0, command

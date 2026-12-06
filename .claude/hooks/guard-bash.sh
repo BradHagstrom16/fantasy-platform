@@ -19,8 +19,10 @@ cmd=$(jq -r '.tool_input.command // ""') || { echo 'BLOCKED: jq is required by .
 
 q="'"
 word='[^[:space:];&|]'
-# sudo, its flags, and a flag's value (`-u root`).
-sudo_="(sudo([[:space:]]+-${word}*([[:space:]]+[^-[:space:];&|]${word}*)?)*[[:space:]]+)?"
+# sudo and its options. One that takes a value (`-u root`, `--user root`) takes the next word; a
+# flag-only one (`-n`) does not, so `sudo -n echo …` is read as running echo.
+sudoval="(-[a-zA-Z]*[CDRTUghprtu]|--(chdir|chroot|close-from|command-timeout|group|host|other-user|prompt|role|type|user))[[:space:]]+${word}+"
+sudo_="(sudo([[:space:]]+(${sudoval}|-${word}*))*[[:space:]]+)?"
 # A shell -c argument; its opening quote may be escaped (nested inside another quoted string).
 wrap="((ba|z)?sh[[:space:]]+(-[a-zA-Z]+[[:space:]]+)*-[a-zA-Z]*c[[:space:]]+(\\\\*[\"${q}])?[[:space:]]*)?"
 # ssh: its arguments are unquoted text and whole quoted strings, never an unquoted separator. The
