@@ -12,7 +12,6 @@ from sqlalchemy.orm import contains_eager, joinedload
 from extensions import db
 from games.cfb.constants import TEAM_CONFERENCES
 from games.cfb.models import (
-    CfbEnrollment,
     CfbGame,
     CfbPick,
     CfbWeek,
@@ -21,6 +20,7 @@ from games.cfb.models import (
 from games.cfb.services import weeks as week_reads
 from games.cfb.services.cfp_field import cfp_field
 from games.cfb.services.game_logic import get_official_standings
+from games.cfb.services.season_state import champion_decided
 from games.cfb.services.week_state import room_weeks
 from games.cfb.utils import (
     deadline_has_passed,
@@ -352,12 +352,11 @@ def build_season_ledger(enrollment, card):
     active, ranks = get_official_standings(enrollment.season_year)
     rank = ranks.get(enrollment.id)
     field_size = len(active)
-    eliminated_count = db.session.scalar(
-        select(db.func.count()).select_from(CfbEnrollment).filter_by(
-            season_year=enrollment.season_year, is_eliminated=True
-        )
-    )
-    is_champion = field_size == 1 and eliminated_count > 0 and rank is not None
+    # Champion only once the week has settled: until then the whole-pool
+    # revival can still bring the field back. field_size keeps the rank
+    # read above honest: a grading commit can land between the reads.
+    is_champion = (rank is not None and field_size == 1
+                   and champion_decided(enrollment.season_year))
 
     # The record counts weeks, not picks: a missed-pick penalty is a life
     # lost (PR #235's rule on The Field), a No Contest is a survived week.

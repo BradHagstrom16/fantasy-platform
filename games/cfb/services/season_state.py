@@ -1,19 +1,22 @@
 """Whether the Survivor season is over: one rule, every reader.
 
-``season_concluded`` is the lounge's 'post' rule (C1 spec section 2.1): a
+``season_concluded`` is the shape of an ending (C1 spec section 2.1): a
 sole survivor (one active enrollment with at least one eliminated), or the
 final week complete with more than one still alive (the season ended by
-the cumulative-spread tiebreak). The lounge and the room read it as soon
-as it is true.
+the cumulative-spread tiebreak). It is true the moment the live flags say
+so, which is too early to act on: nothing reads it alone.
 
-``season_decided`` adds the settle check the record already applied: no
-week is mid-grading. Per-game grading marks a loser eliminated the moment
-their game goes final, but the week's outcome rows (and the whole-pool
-revival rule) wait for the week to complete, so a Saturday-night sole
-survivor can be revived away by Monday night. The jobs stand down on
-``season_decided`` only: setup creates no week, the opener (every caller,
-the Paper's included) opens nothing, auto-picks pick nothing and the Club
-Desk reminds nobody, so a champion is never handed a week to lose.
+``season_decided`` adds the settle check: no week is mid-grading. Per-game
+grading marks a loser eliminated the moment their game goes final, but the
+week's outcome rows (and the whole-pool revival rule) wait for the week to
+complete, so a Saturday-night sole survivor can be revived away by Monday
+night. Every reader waits for it. The lounge says 'post' and the record
+closes on ``season_decided``; the room's championship page and the player
+card's champion standing read ``champion_decided``, the sole-survivor half
+of the same rule. The jobs stand down on it: setup creates no week, the
+opener (every caller, the Paper's included) opens nothing, auto-picks pick
+nothing and the Club Desk reminds nobody, so a champion is never handed a
+week to lose.
 """
 import logging
 
@@ -46,8 +49,8 @@ def sole_survivor(season_year=None) -> bool:
 
 
 def season_concluded(season_year=None) -> bool:
-    """The lounge's 'post' rule: a sole survivor, or the final week complete
-    with more than one alive."""
+    """A sole survivor, or the final week complete with more than one alive,
+    by the live flags. Not yet final: see ``season_decided``."""
     year = week_reads.current_season() if season_year is None else season_year
     if sole_survivor(year):
         return True
@@ -72,8 +75,16 @@ def week_mid_grading(season_year=None) -> int | None:
 
 
 def season_decided(season_year=None) -> bool:
-    """Concluded, and no week left to settle: the jobs' stand-down rule."""
+    """Concluded, and no week left to settle: the lounge's 'post' rule and
+    the jobs' stand-down rule."""
     return season_concluded(season_year) and week_mid_grading(season_year) is None
+
+
+def champion_decided(season_year=None) -> bool:
+    """A sole survivor, and no week left to settle: the gate of the room's
+    championship page and the player card's champion standing. A tiebreak
+    finish (several alive after the final week) is decided without one."""
+    return sole_survivor(season_year) and week_mid_grading(season_year) is None
 
 
 def decided_stand_down() -> dict | None:

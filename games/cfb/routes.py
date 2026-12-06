@@ -65,6 +65,7 @@ from games.cfb.services.payment import payment_nudge_for
 from games.cfb.services.receipts import send_pick_receipt
 from games.cfb.services.reminders import push_survivor_verdicts
 from games.cfb.services.score_fetcher import ScoreFetcher
+from games.cfb.services.season_state import champion_decided
 from games.cfb.services.slate import build_slate
 from games.cfb.services.week_state import (
     LOCKED,
@@ -435,12 +436,16 @@ def index():
                 current_user_rank = standings_ranks[e.id]
                 break
 
-    # Championship detection
+    # The championship page: a sole survivor, once the week has settled
+    # (until then the whole-pool revival can still bring the field back).
+    # The page names enrollments[0], so the standings read above must hold
+    # that one survivor too: a grading commit can land between the reads.
+    is_champion_page = len(enrollments) == 1 and champion_decided(season_year)
     champion_picks = []
     champion_correct = 0
     weeks_played = 0
 
-    if len(enrollments) == 1 and len(eliminated_enrollments) > 0:
+    if is_champion_page:
         champion = enrollments[0]
         champion_picks = (
             CfbPick.query.filter_by(user_id=champion.user_id)
@@ -498,6 +503,7 @@ def index():
         show_picks=show_picks,
         reveal_week=reveal_week,
         reveal_note=reveal_note,
+        is_champion_page=is_champion_page,
         champion_picks=champion_picks,
         champion_correct=champion_correct,
         weeks_played=weeks_played,

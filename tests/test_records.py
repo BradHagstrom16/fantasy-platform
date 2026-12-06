@@ -451,8 +451,8 @@ def test_cfb_refuses_an_open_season(app):
 
 
 def test_cfb_refuses_a_sole_survivor_while_the_week_is_still_grading(app):
-    """Saturday night: B's game went final and left A alone, so the lounge
-    says 'post', but the week has not completed. A's own game could still
+    """Saturday night: B's game went final and left A alone, but the week
+    has not completed, so the lounge stays 'live'. A's own game could still
     lose and revive the pool, and B has no outcome row yet."""
     from games.cfb.services.lounge import cfb_lounge_state
     from games.cfb.services.records import season_finishes
@@ -465,7 +465,7 @@ def test_cfb_refuses_a_sole_survivor_while_the_week_is_still_grading(app):
     make_pick(a, week, make_team('Army'))
     make_pick(b, week, make_team('Navy'), is_correct=False)
     db.session.commit()
-    assert cfb_lounge_state() == 'post'
+    assert cfb_lounge_state() == 'live'
     with pytest.raises(SeasonNotClosed, match='Week 5 is still being graded'):
         season_finishes(2026)
 

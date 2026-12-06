@@ -200,7 +200,8 @@ def test_state_live_with_eliminations_but_multiple_active(app):
 
 
 def test_state_post_on_sole_survivor(app):
-    """A sole survivor ends the season immediately, even mid-week."""
+    """A sole survivor ends the season then, even while the next week is
+    open (no week mid-grading: tests/test_cfb_champion_settle.py)."""
     from games.cfb.services.lounge import cfb_lounge_state
     with app.app_context():
         _make_week(number=9, active=True)
