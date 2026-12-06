@@ -50,6 +50,15 @@ def _run(command):
     'ssh deploy@host sudo /usr/bin/systemctl preset-all',
     'ssh -o "StrictHostKeyChecking=no" deploy@host \'sudo systemctl preset-all\'',
     'ssh deploy@host "sudo bash -c \'systemctl preset-all\'"',
+    # Inside an ssh remote command the check fails closed: any launcher, any quoting depth.
+    'ssh deploy@host "sudo bash -c \\"systemctl preset-all\\""',
+    "ssh deploy@host 'sudo -u root systemctl preset-all'",
+    'ssh deploy@host sudo -u root systemctl preset-all',
+    "ssh deploy@host 'env SYSTEMD_PAGER= systemctl preset-all'",
+    'ssh deploy@host "if true; then systemctl preset-all; fi"',
+    'ssh deploy@host \\"sudo systemctl preset-all\\"',
+    'sudo -u root systemctl preset-all',
+    'sudo -u deploy git add -A',
 ])
 def test_blocks(command):
     result = _run(command)
@@ -77,6 +86,8 @@ def test_blocks(command):
     "ssh deploy@host 'uptime'; echo systemctl preset-all",
     'ssh deploy@host uptime | grep preset-all',
     'ssh deploy@host \'grep -n "systemctl preset-all" CLAUDE.md\'',
+    "ssh deploy@host 'sudo -u root systemctl status club-remind.timer'",
+    'sudo -u deploy git add tests/test_x.py',
 ])
 def test_allows(command):
     assert _run(command).returncode == 0, command
