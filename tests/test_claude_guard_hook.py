@@ -42,6 +42,14 @@ def _run(command):
     'git --no-pager -C x add .',
     'bash -c "git add -A"',
     "sh -c 'sudo systemctl preset-all'",
+    '/usr/bin/git add -A',
+    '/opt/homebrew/bin/git -C x add .',
+    'sudo git add -A',
+    'sudo bash -c "systemctl preset-all"',
+    "ssh deploy@host 'uptime; systemctl preset-all'",
+    'ssh deploy@host sudo /usr/bin/systemctl preset-all',
+    'ssh -o "StrictHostKeyChecking=no" deploy@host \'sudo systemctl preset-all\'',
+    'ssh deploy@host "sudo bash -c \'systemctl preset-all\'"',
 ])
 def test_blocks(command):
     result = _run(command)
@@ -62,6 +70,13 @@ def test_blocks(command):
     "grep -n \"ssh deploy@host 'sudo systemctl preset-all'\" CLAUDE.md",
     'git -c core.quotePath=false add games/cfb/CLAUDE.md',
     'bash -c "git add tests/test_x.py"',
+    '/usr/bin/git add tests/test_x.py',
+    'sudo git add tests/test_x.py',
+    # The ssh arm reads only the remote command: a pipe or a local command after it is not one.
+    "ssh deploy@host 'systemctl list-unit-files | grep preset-all'",
+    "ssh deploy@host 'uptime'; echo systemctl preset-all",
+    'ssh deploy@host uptime | grep preset-all',
+    'ssh deploy@host \'grep -n "systemctl preset-all" CLAUDE.md\'',
 ])
 def test_allows(command):
     assert _run(command).returncode == 0, command

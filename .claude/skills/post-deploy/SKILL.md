@@ -30,7 +30,7 @@ systemctl list-unit-files 'cfb-*.timer' 'docket-*.timer' 'scores-*.timer' 'club-
 ls -t ~/backups | head -1
 echo "db heads: $(ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask db heads 2>/dev/null | tail -1)"; echo "db current: $(ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask db current 2>/dev/null | tail -1)"
 since=$(systemctl show fantasy-platform -p ActiveEnterTimestamp --value); echo "journal since: $since"
-j=$(sudo journalctl -u fantasy-platform --since "$since" --no-pager) && { printf '%s\n' "$j" | grep -iE "error|traceback|exception|critical" | tail -20; echo "journal scan done"; } || echo "JOURNAL READ FAILED"
+j=$(sudo journalctl -u fantasy-platform --since "$since" --no-pager) && { m=$(printf '%s\n' "$j" | grep -iE "error|traceback|exception|critical"); echo "journal: $(printf '%s' "$m" | grep -ci traceback) tracebacks, $(printf '%s' "$m" | grep -c .) matching lines (last 20 below)"; [ -n "$m" ] && printf '%s\n' "$m" | tail -20; echo "journal scan done"; } || echo "JOURNAL READ FAILED"
 sudo systemctl --failed --no-pager
 curl -sI https://cccfantasy.com/ | head -1
 ```
@@ -44,7 +44,7 @@ curl -sI https://cccfantasy.com/ | head -1
 - Timer states match `deploy/CLAUDE.md` → Scheduled jobs: club, cfb, docket and scores timers enabled in season; every `golf-*` disabled until Phase L; every `worldcup-*` disabled. Re-check that section before quoting it.
 - A backup from today (ADR-067), unless he deployed with `SKIP_DB_BACKUP=1`.
 - `db current` equals `db heads`, both read on the box. With `HEAD` == `origin/main`, the box's heads are `origin/main`'s. A blank value means the command failed: NOT VERIFIED.
-- `journal scan done` with no traceback since the restart time it prints. `JOURNAL READ FAILED`, or a blank `journal since`, is NOT VERIFIED.
+- `journal: 0 tracebacks` and `journal scan done`, since the restart time it prints. The two counts are taken over the whole scan before the list is cut to 20 lines, so a traceback that scrolled off still counts: a traceback count above 0 is NOT VERIFIED, and more than 20 matching lines means the list is cut (ask for the scan without `| tail -20` before calling it). `JOURNAL READ FAILED`, or a blank `journal since`, is NOT VERIFIED.
 - No failed `fantasy-platform`, `cfb-*`, `docket-*`, `club-*` or `scores-*` unit. A `failed` unit from a deadline catch-up clears with `sudo systemctl reset-failed <unit>`.
 - The site answers `HTTP/2 200`.
 
