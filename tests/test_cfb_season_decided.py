@@ -1,12 +1,12 @@
 """A decided Survivor season stops the machinery (games/cfb/services/season_state.py).
 
-The rule is the lounge's 'post' rule (a sole survivor, or the final week
-complete with more than one alive) plus the record's settle check (no week
-mid-grading). On it, every job stands down with a recorded, exit-0
-``stood_down`` run: setup creates no week, the opener (every caller, the
-Paper's included) opens nothing, auto-picks pick nothing, the scores pass
-neither retries the open nor calls a never-opened week STUCK, and the Club
-Desk reminds nobody. A champion is never handed a week to lose.
+The rule is the lounge's 'post' rule: a sole survivor, or the final week
+complete with more than one alive, and no week mid-grading. On it, every
+job stands down with a recorded, exit-0 ``stood_down`` run: setup creates
+no week, the opener (every caller, the Paper's included) opens nothing,
+auto-picks pick nothing, the scores pass neither retries the open nor calls
+a never-opened week STUCK, and the Club Desk reminds nobody. A champion is
+never handed a week to lose.
 """
 from unittest.mock import patch
 
@@ -87,15 +87,15 @@ def test_everyone_out_is_not_decided(app):
 
 def test_a_sole_survivor_mid_grading_is_concluded_but_not_decided(app):
     """Saturday's loser is out the moment their game goes final, but the
-    week's revival rule waits for it to complete: the lounge may say 'post',
-    the jobs may not stand down yet."""
+    week's revival rule waits for it to complete: the lounge stays 'live'
+    and the jobs do not stand down yet."""
     (champ,) = _field(alive=1, out=1)
     team = make_team('Alabama')
-    week = make_week(14)
+    week = make_week(14, is_active=True)
     make_pick(champ, week, team, is_correct=True)
     db.session.commit()
-    assert season_concluded() and cfb_lounge_state() == 'post'
-    assert not season_decided()
+    assert season_concluded() and not season_decided()
+    assert cfb_lounge_state() == 'live'
 
 
 def test_the_final_week_complete_with_two_alive_is_decided(app):

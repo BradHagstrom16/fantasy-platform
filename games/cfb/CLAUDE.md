@@ -19,7 +19,7 @@ FLASK_APP=app.py venv/bin/flask cfb cfp-field --dry-run "Seed1" … "Seed12"   #
 ```
 
 - **Pick reminders are the Club Desk's** (`games/CLAUDE.md`): windows T-26h35m..24h25m (day-before) and T-2h35m..25m (final) each span two hourly firings, the second an outage retry; de-duped on `CfbWeek.last_reminder_type`; the final's copy says the time actually left (`tests/test_cfb_reminders.py`). There is no `--mode remind` since ADR-065 step 9.
-- A decided season (one survivor left) stands every Survivor job down (`services/season_state.season_decided`).
+- A decided season (one survivor left, and no week mid-grading) stands every Survivor job down (`services/season_state.season_decided`). **Every champion surface waits for the same settle check:** the lounge's 'post' state reads `season_decided`, the room's championship page and the player card read `champion_decided`. Never gate one on the live `is_eliminated` count alone: per-game grading puts a loser out before the week's revival rule has run (`tests/test_cfb_champion_settle.py`).
 
 ## Invariants
 

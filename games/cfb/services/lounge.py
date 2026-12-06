@@ -33,7 +33,7 @@ from games.cfb.services.game_logic import (
     get_game_for_team,
     get_official_standings,
 )
-from games.cfb.services.season_state import season_concluded
+from games.cfb.services.season_state import season_decided
 from games.cfb.services.week_state import OVERLAP, latest_complete_week, room_weeks
 from games.cfb.services.weeks import (
     complete_weeks,
@@ -122,16 +122,19 @@ def cfb_lounge_state() -> CfbLoungeState:
             instant, Tue Sep 1 6:00 AM CT, has not arrived — picks are not
             open, so standings and Who's Left stay off the lounge)
     live -- any week active or completed AND the season-live instant
-            reached, season not concluded
-    post -- a sole survivor exists (the room's championship gate: one
-            active enrollment with at least one eliminated), OR the final
-            playoff week is complete with more than one active player
-            (season concluded by cumulative-spread tiebreak)
+            reached, season not decided
+    post -- the season is decided (``season_state.season_decided``): a
+            sole survivor (one active enrollment with at least one
+            eliminated), OR the final playoff week complete with more than
+            one active player (the cumulative-spread tiebreak), AND no week
+            mid-grading. Per-game grading puts a loser out before the
+            week's revival rule has run, so one member left on a Saturday
+            night is still 'live' until that week completes.
 
     'post' is checked first: a sole survivor in week 9 ends the season
-    then, even while a week is nominally active.
+    then, even while the next week is nominally active.
     """
-    if season_concluded():
+    if season_decided():
         return 'post'
     season_started = week_query().filter(
         db.or_(CfbWeek.is_active.is_(True), CfbWeek.is_complete.is_(True))
