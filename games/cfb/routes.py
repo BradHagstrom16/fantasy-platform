@@ -438,7 +438,9 @@ def index():
 
     # The championship page: a sole survivor, once the week has settled
     # (until then the whole-pool revival can still bring the field back).
-    is_champion_page = champion_decided(season_year)
+    # The page names enrollments[0], so the standings read above must hold
+    # that one survivor too: a grading commit can land between the reads.
+    is_champion_page = len(enrollments) == 1 and champion_decided(season_year)
     champion_picks = []
     champion_correct = 0
     weeks_played = 0

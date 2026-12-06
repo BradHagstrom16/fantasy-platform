@@ -353,8 +353,10 @@ def build_season_ledger(enrollment, card):
     rank = ranks.get(enrollment.id)
     field_size = len(active)
     # Champion only once the week has settled: until then the whole-pool
-    # revival can still bring the field back.
-    is_champion = rank is not None and champion_decided(enrollment.season_year)
+    # revival can still bring the field back. field_size keeps the rank
+    # read above honest: a grading commit can land between the reads.
+    is_champion = (rank is not None and field_size == 1
+                   and champion_decided(enrollment.season_year))
 
     # The record counts weeks, not picks: a missed-pick penalty is a life
     # lost (PR #235's rule on The Field), a No Contest is a survived week.
