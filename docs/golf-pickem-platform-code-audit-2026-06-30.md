@@ -4,6 +4,8 @@ Date: 2026-06-30
 
 Scope: Read-only pre-launch audit of `games/golf/` in `fantasy-platform` against the standalone reference app at `/Users/bhagstrom/Golf_Pick_Em`.
 
+> Note (2026-12-07): the reference app has since moved to the private, archived GitHub repo `BradHagstrom16/Golf_Pick_Em` (`main` at `e8caef4`); the path above no longer exists on this machine. The audit text is unchanged.
+
 No files were modified during the audit itself.
 
 ## 1. Game Logic Parity - Pick Resolution
