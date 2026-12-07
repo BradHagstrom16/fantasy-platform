@@ -35,8 +35,8 @@ colors:
 > Back Office) and U7 (the record, the champion, the lounge) on 2026-10-06, the champion fold and the
 > lounge panels taking §8.19 to §8.24, the back office its marks in §7.15 and its invariants in §9.
 > Phase U is complete; the file now describes a built room. Later work extends this file rather than
-> re-deriving it. The legacy "Greenside Ledger" (`~/Golf_Pick_Em/DESIGN.md`) is reference, not
-> doctrine.
+> re-deriving it. The legacy "Greenside Ledger" (`DESIGN.md` in the private, archived GitHub repo
+> `BradHagstrom16/Golf_Pick_Em`) is reference, not doctrine.
 
 ---
 

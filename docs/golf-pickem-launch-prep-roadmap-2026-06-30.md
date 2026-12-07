@@ -3,7 +3,8 @@
 ## Context
 
 Golf Pick 'Em (`games/golf/`, registry `status='coming_soon'`, `launch_label='2027'`) is a port of the
-standalone reference app at `/Users/bhagstrom/Golf_Pick_Em`. A read-only pre-launch audit
+standalone reference app, now the private, archived GitHub repo `BradHagstrom16/Golf_Pick_Em` (`main`
+at `e8caef4`; no local copy since 2026-12-07). A read-only pre-launch audit
 (`docs/golf-pickem-platform-code-audit-2026-06-30.md`) found ~40 findings — 13 must-fix — where the
 platform port silently diverged from the battle-tested standalone or violated platform conventions.
 Left unfixed, Golf would launch with wrong Zurich scoring, no cut/DQ penalty pot, Zurich picks skipped
@@ -280,8 +281,9 @@ matches, flag the one username collision for Brad; joining 2027 stays self-serve
 FREE SlashGolf tier and keep the legacy cadence (three live reads a day during play); **(4)** Phase U
 starts ~mid-Sep 2026 once CFB/Docket launch week settles.
 
-- [x] Legacy DB archived: `~/Golf_Pick_Em/archive/golf_pickem_2026_final.db` (+ a gitignored copy in
-      `instance/`), sha256 `09f397c6eafa5989f3130b6f4f59e15f93621a6ce195f59608fa4ec584199864`, matching
+- [x] Legacy DB archived: `instance/golf_pickem_2026_final.db` (gitignored; copies in `/home/deploy/` on
+      prod and the private repo `BradHagstrom16/Golf_Pick_Em_2026_data`), sha256
+      `09f397c6eafa5989f3130b6f4f59e15f93621a6ce195f59608fa4ec584199864`, matching
       the PythonAnywhere original; `env_config.sh` (the API key) beside it, 0400. Scheduled-task
       cadence recorded; web app left to expire.
 - [x] Audit bugs fixed: "team events half" copy (ADR-033), the un-season-scoped reminder lookup, the
@@ -412,7 +414,7 @@ Ordered by user impact.
 - [ ] Flip `games/registry.py` golf `status` `'coming_soon'` → `'open'` (+ `launch_label`). For
       pre-launch local testing use `git update-index --skip-worktree games/registry.py` (never commit
       the flip); tests use `set_status`.
-- [ ] Prod `.env`: `SLASHGOLF_API_KEY` (from the archived `env_config.sh`), `SYNC_MODE=free`,
+- [ ] Prod `.env`: `SLASHGOLF_API_KEY` (from `instance/env_config.sh`), `SYNC_MODE=free`,
       `SEASON_YEAR=2027` (set at Phase I). `flask golf seed-schedule` for 2027 on prod.
 - [ ] Enable + start the six `golf-*` timers (`systemd-analyze calendar` each); confirm the monthly
       call estimate stays ≤ 250 against the U6 meter.
@@ -546,9 +548,13 @@ Ordered by user impact.
 ## Key reference sources
 
 - Audit: `docs/golf-pickem-platform-code-audit-2026-06-30.md` (+ its 2026-08-24 addendum)
-- Legacy 2026 season data (the parity-oracle answer key): `~/Golf_Pick_Em/archive/golf_pickem_2026_final.db`
-  (read-only, gitignored; copy in `instance/`); sha256 `09f397c6…9864`
-- Standalone port sources (read-only reference, retired 2026-08-24): `/Users/bhagstrom/Golf_Pick_Em/{models.py, sync_api.py, app.py, send_reminders.py, import_tournaments.py, force_schedule_sync.py, stats.py, static/js/season-replay.js, static/js/burn-list.js}`
+- Legacy 2026 season data (the parity-oracle answer key): `instance/golf_pickem_2026_final.db`
+  (read-only, gitignored); copies in `/home/deploy/` on prod and the private repo
+  `BradHagstrom16/Golf_Pick_Em_2026_data`; sha256 `09f397c6…9864`
+- Standalone port sources (read-only reference, retired 2026-08-24): the private, archived GitHub repo
+  `BradHagstrom16/Golf_Pick_Em` (`main` at `e8caef4`), files `{models.py, sync_api.py, app.py, send_reminders.py, import_tournaments.py, force_schedule_sync.py, stats.py, static/js/season-replay.js, static/js/burn-list.js}`.
+  No local copy since 2026-12-07: to consult it, `gh repo clone BradHagstrom16/Golf_Pick_Em <temp folder>`;
+  never recreate the local folder.
 - Platform exemplars to mirror: `games/worldcup/services/notifications.py` (enrollment-scoped mail),
   `games/worldcup/templates/worldcup/leaderboard.html` (avatars), `deploy/cfb-*.{timer,service}`,
   `config.py` (`ODDS_API_KEY`/`FOOTBALL_DATA_API_KEY` pattern), `tests/test_cfb_automation.py`.
