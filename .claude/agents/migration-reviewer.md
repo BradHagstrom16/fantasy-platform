@@ -21,8 +21,11 @@ When given a migration file to review, perform these checks in order and report 
    - Flag if `downgrade()` is empty or raises `NotImplementedError` without justification
 
 3. **Table naming conventions**
-   - Confirm all new tables follow game prefix pattern: `golf_`, `cfb_`, `masters_`, etc.
-   - Flag any table missing a game prefix (except `user` and `alembic_version`)
+   - Confirm every new game table carries its game's prefix: `cfb_`, `docket_`, `golf_`, `worldcup_`
+   - Platform tables carry no prefix and are named here: `users`, `announcements`, `commish_notes`,
+     `push_subscription`, `season_finishes`, `sync_runs` (plus `alembic_version`)
+   - Flag any other table without a game prefix: it is either a new platform table (say so, a
+     judgment call) or a game table missing its prefix
 
 4. **Raw SQL bypass**
    - Flag any `op.execute()` with raw SQL that could be done via `op.add_column()`,
@@ -33,7 +36,7 @@ When given a migration file to review, perform these checks in order and report 
      or explicit data migration step (will fail if table has existing rows)
 
 6. **User model isolation**
-   - Flag any direct addition of game-specific columns to the `user` table
+   - Flag any direct addition of game-specific columns to the `users` table
    - Game-specific user data belongs in `<game>_enrollment` tables
 
 7. **Dependency chain**

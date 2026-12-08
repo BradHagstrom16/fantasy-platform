@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Decisions: `ARCHITECTURE_DECISION_LOG.md` — one row per ADR (options, choice, rationale); every `(ADR-0xx)` resolves there.
 - Design doctrine: `DESIGN.md` (platform + lounge) and `games/<slug>/DESIGN.md` (each active room, golf's included); product spine `PRODUCT.md`; the split rule in `docs/per-game-design-doc-convention.md`.
-- **Area rules live in nested CLAUDE.md files**, which Claude Code loads when a file under that directory is read: `games/` (cross-game jobs: Club Desk, the Paper, game-day scores), `games/cfb/`, `games/docket/`, `games/golf/`, `games/worldcup/` (each game's CLI, invariants, locks), `core/` (letters, announce, Tribune, The Wire, The Record), `deploy/` (timers, deploy, production ops), `tests/` (fixtures, Postgres markers, test patterns). **Working an area from the shell alone (a CLI run, an ops question, a droplet command)? Read that area's CLAUDE.md first.** A rule lives with its area; this file keeps what crosses areas.
+- **Area rules live in nested CLAUDE.md files**, which Claude Code loads when a file under that directory is read: `games/` (cross-game jobs: Club Desk, the Paper, game-day scores; the blueprint pattern for a new game), `games/cfb/`, `games/docket/`, `games/golf/`, `games/worldcup/` (each game's CLI, invariants, locks), `core/` (letters, announce, Tribune, The Wire, The Record), `deploy/` (timers, deploy, production ops), `tests/` (fixtures, Postgres markers, test patterns). **Working an area from the shell alone (a CLI run, an ops question, a droplet command)? Read that area's CLAUDE.md first.** A rule lives with its area; this file keeps what crosses areas.
 - A rule followed by a `tests/…` path is test-locked — change the test with the rule, never around it. **Re-verify any number a doc quotes before acting on it.**
 
 ---
@@ -14,10 +14,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A unified fantasy sports platform consolidating multiple games under one domain, one login, and one codebase. Flask modular monolith using blueprints. Each game lives in `games/<game>/` with its own models, routes, services, templates, and CLI commands.
 
 **Games** (status lives in `games/registry.py`):
-- `games/cfb/` — CFB Survivor Pool — **active focus**; registry `open` + featured; co-headlines the lounge with The Docket (ADR-049). Self-serve joining closes at the shared enrollment deadline (ADR-050). Doctrine `games/cfb/DESIGN.md`.
+- `games/cfb/` — CFB Survivor Pool — **active focus**; registry `open` + featured; co-headlines the lounge with The Docket (ADR-049). Self-serve joining closes at the shared enrollment deadline (ADR-050). Doctrine `games/cfb/DESIGN.md`. **2026 is decided** (a sole survivor in Week 14, on the record since 2026-12-06): every Survivor job stands down and no CFP week runs this season.
 - `games/docket/` — The Docket (NFL+CFB weekly pick'em) — **active focus**; registry `open`, co-headlines the lounge (ADR-049), same joining deadline (ADR-050). Light court-paper room (`games/docket/DESIGN.md`). The tiebreaker is rule-derived (ADR-054).
 - `games/worldcup/` — World Cup Fantasy Pool — **archived** (2026 tournament concluded 2026-07-19; permanent post-state; registry `'completed'`). Frozen.
-- `games/golf/` — The Pay Sheet (Golf One & Done, ADR-072; `short_name='Golf'` string-locked) — `coming_soon` (launches ~Jan 2027). **Phase L flips `status` + `is_featured` and the lounge seats golf as the third headliner (`.hl-duo--trio`)**. Two leagues inside the one game (ADR-075). **Runs SlashGolf on the FREE tier (250 calls/mo): the `golf-*` timer cadence IS the budget gate** (`tests/test_golf_timers.py`).
+- `games/golf/`: The Pay Sheet (Golf One & Done, ADR-072; `short_name='Golf'` string-locked), `coming_soon` (launches ~Jan 2027), two leagues inside the one game (ADR-075). Phase L, the leagues and the SlashGolf free-tier budget gate (**the `golf-*` timer cadence**): `games/golf/CLAUDE.md`.
 
 **Engineering backlog: none.** Deferred by date: **Python 3.14 pass** (December 2026; bump droplet venv, `test.yml` `python-version`, and `ruff.toml` `target-version` together). **The Wire** (installable app + web push) is live since 2026-09-14; its design record `docs/designs/installable-app-push.md` carries the dated deferrals in its NOT-in-scope list.
 
@@ -40,6 +40,7 @@ FLASK_APP=app.py FLASK_DEBUG=1 venv/bin/flask run --port 5099
 # Database
 FLASK_APP=app.py venv/bin/flask db upgrade          # Apply migrations
 FLASK_APP=app.py venv/bin/flask db migrate -m "..."  # Generate new migration — review the file in migrations/versions/ before upgrading
+FLASK_APP=app.py venv/bin/flask db current          # After pulling a migration, compare with `flask db heads`: a local DB left behind crashes `flask cfb` / `flask club` with UndefinedColumn until it is upgraded
 FLASK_APP=app.py venv/bin/flask create-admin        # Create platform admin user
 
 # Game CLIs: `flask cfb|docket|golf|worldcup …` — see each game's CLAUDE.md.
@@ -51,7 +52,7 @@ ENVIRONMENT=testing venv/bin/python -m pytest tests/
 # The SAME suite on Postgres, production's engine (ADR-064). One-time: `createdb ccc_test`. The name MUST end in `_test` — the
 # fixtures truncate and drop every table, and tests/conftest.py refuses anything else. Never point it at ccc_local.
 TEST_DATABASE_URL=postgresql:///ccc_test ENVIRONMENT=testing venv/bin/python -m pytest tests/
-# Either run takes `-n auto --dist loadfile` (pytest-xdist; what CI uses): ~40 s SQLite / ~60 s Postgres vs ~4-5 min serial.
+# Either run takes `-n auto --dist loadfile` (pytest-xdist; what CI uses): 1 to 3 min each on this Mac, depending on what else is running (2026-12-08: 68 s and 172 s SQLite, 110 s and 203 s Postgres); serial takes far longer.
 # Keep `--dist loadfile` — module-scoped fixtures need a file kept on one worker. Single test by name:
 ENVIRONMENT=testing venv/bin/python -m pytest tests/test_worldcup_scoring.py::test_points_for_pick_on_match_parity_with_compute_team_score_events -q
 # deploy.sh has its own bash harness (invisible to pytest). Run it after ANY deploy.sh edit; on the droplet add USE_REAL_FLOCK=1:
@@ -110,10 +111,10 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 - **Emails:** all outbound via `utils/email.py` → `send_platform_email()`; From-name "Corrupt Commish Club"; game content in `games/<game>/services/reminders.py`, receipts in `games/<game>/services/receipts.py`. Admin/ops alerts stay plain text. **Sending never gates a write.**
   - **Every member email is a Club Letter (ADR-058):** build a `utils.email_layout.Letter` (content only) and call `render_letter()` (generates plain + HTML from the same fields); `templates/email/letter.j2` is the only shell, deadlines go through `utils.time.format_deadline_short`, and a second `role="presentation"`/`<!DOCTYPE html>` anywhere outside those two files fails `tests/test_email_letter.py`.
   - **Config-plumbing gotcha:** any env var read via `current_app.config.get()` needs a matching `os.environ.get()` line in `config.py`'s base `Config` or it's silently `None`.
-- **The Wire** (web push): the member-facing name is **The Wire**, always explained as the Club's push notifications; the one verb is "Turn on The Wire"; "buzz" never reaches a rendered surface (`tests/test_push.py`). Pushes ride the games' existing passes; there are no push timers. **Blank `VAPID_PRIVATE_KEY` or `VAPID_SUBJECT` = a silent no-op. Never rotate the VAPID private key** (orphans every subscription) and never print it.
+- **The Wire** (web push): the member-facing name is **The Wire**, always explained as the Club's push notifications; the one verb is "Turn on The Wire"; "buzz" never reaches a rendered surface (`tests/test_push.py`). Pushes ride the games' existing passes; there are no push timers. The VAPID keys are under Environment Variables; the rest is in `core/CLAUDE.md`.
 - **Display names (ADR-057): one per member, platform-wide.** Normalize via `utils/display_name.normalize_display_name(raw, exclude_user_id=…)`; soft case-folded uniqueness (no DB index, by decision). `username` stays immutable, never on standings. Join pages state the name and collect nothing (`tests/test_display_name.py`).
 - **Avatars:** `User.get_avatar()` on every standings surface (required integration point). Two reserved glyphs enforced inside it: crown for `is_admin`, trophy for every reigning champion (ADR-068: derived from the record, never a declared name; cached on `g`, one query per request). Always `'\U…'` escapes in `.py`, never literal non-BMP chars (`tests/test_auth_avatar_phone.py`).
-- **The club's permanent record (ADR-068):** `models/records.py::SeasonFinish`, written only by `flask records close` through each game's `services/records.py`; `/records` is the public page over it. Rules in `core/CLAUDE.md`.
+- **The club's permanent record (ADR-068):** written only by `flask records close`; the rules are in `core/CLAUDE.md`.
 - **Payment rails ("Settle the Tab", ADR-056):** `utils/payment.py` builds Venmo links; each game's `services/payment.py::payment_nudge_for()` gates display (enrolled ∧ unpaid ∧ not admin). Room surfaces only (never join pages or lounge); picks-open emails carry the same nudge. **`has_paid` stays admin-confirmed — never add a member self-mark.** Blank `PAYMENT_VENMO_HANDLE`/`PAYMENT_ZELLE_PHONE` hides every nudge. `tests/test_payment_rails.py`, `tests/test_{cfb,docket}_payment_nudge.py` (golf's league variant: `games/golf/CLAUDE.md`).
 - **Phone (optional contact):** `User.phone` nullable String(20), collected at signup, editable on `/profile`. Every phone input MUST normalize through `utils/phone.normalize_us_phone(raw) -> (normalized, error)` (NANP only, stored as `(212) 555-0123`; blank ⇒ `(None, None)`, non-blank invalid ⇒ rejected) — don't re-validate inline.
 - **Competition rank, never dense rank** — `rank = 1 + (count scoring strictly higher)`, ties share and gap (`1, 1, 3, 4`); the convention for any tied-score leaderboard. Jinja idiom: `namespace(rank=0, prev_score=None)` + `{% if e.total_score != ns.prev_score %}{% set ns.rank = loop.index %}{% endif %}`.
@@ -121,15 +122,16 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 ### Code conventions (time, ORM, templates, schema, security)
 
 - **Timestamps:** `datetime.now(UTC)` (`from datetime import UTC`; Ruff UP017) — never `utcnow()`.
-- **Time test seam:** every game exposes a canonical "now" reader honoring `<GAME>_FAKE_NOW` when `ENVIRONMENT` is `development`/`testing` — CFB `games/cfb/utils.get_current_time()` (`tests/test_cfb_time_seam.py`); WC `games/worldcup/services/state.now_utc()`; Golf `games/golf/utils.get_current_time()` (`tests/test_golf_time_seam.py`); the Docket's `DOCKET_FAKE_NOW`. Never call `datetime.now()` directly in game paths (exception: SQLAlchemy `default=` audit timestamps). Patching the seam in tests: `tests/CLAUDE.md`.
+- **Time test seam:** every game exposes a canonical "now" reader honoring `<GAME>_FAKE_NOW` when `ENVIRONMENT` is `development`/`testing`; each game's CLAUDE.md names its reader and its lock. Never call `datetime.now()` directly in game paths (exception: SQLAlchemy `default=` audit timestamps). Patching the seam in tests: `tests/CLAUDE.md`.
 - **Timezones:** `zoneinfo.ZoneInfo` — `.replace(tzinfo=tz)`, never pytz.
-- **ORM:** SQLAlchemy 2.0 style — `db.session.get(Model, id)`, `db.get_or_404()`, `db.session.scalar(select(...))` — for **new/changed code only**. Never mass-migrate the ~550 legacy `Model.query` lines (fully supported; `.delete()`/`.count()`/`scalar↔scalars` transforms carry uneven semantic risk — ADR-039). Fix only `.query` lines already in the current diff.
+- **ORM:** SQLAlchemy 2.0 style — `db.session.get(Model, id)`, `db.get_or_404()`, `db.session.scalar(select(...))` — for **new/changed code only**. Never mass-migrate the ~350 legacy `Model.query` lines in app code (about 600 with tests) (fully supported; `.delete()`/`.count()`/`scalar↔scalars` transforms carry uneven semantic risk — ADR-039). Fix only `.query` lines already in the current diff.
 - **ORM safety:** never mutate ORM attributes for display — use transient attributes.
 - **Relationships:** no `lazy='dynamic'` anywhere (legacy `AppenderQuery`).
 - **No defensive code for states that can't happen:** internal helpers fed literals from the same file, `nullable=False` columns, lookups into an SSoT dict — no fallback, no re-validation, no try/except around an already-descriptive error. A silent default masks data corruption; let it fail loudly. Validate at real boundaries only (user input, external APIs).
 - **Jinja2 sorting:** never `sort(attribute='method_name')` — Jinja2 retrieves the bound method, not its return value. Sort in the route.
 - **Jinja macros that read context-processor vars must be imported `with context`:** e.g. `_flag.html`'s `flag()` uses `asset_version` — a plain `import` leaves it undefined inside the macro (silent). Corollary: template-source tests checking the "first rendered element" must strip `{% ... %}` tags, not just comments.
 - **Template restyling:** audit all `querySelector`/`querySelectorAll`/`getElementById` calls first; add CSS classes alongside JS-critical ones — never rename or remove them.
+- **Change files with Edit or Write, never a Bash rewrite** (a python heredoc, `sed -i`, `cat >`): the ruff and `create_app` hooks, the `.env` guard, impeccable's UI check and the nested CLAUDE.md files all key on Edit/Write and see nothing a shell command writes.
 - **Schema changes:** Flask-Migrate (Alembic) only — never raw SQL.
 - **Season scoping (ADR-069):** a season is a column, never an archive-and-reseed. Survivor and the Docket each read weeks only through one module (rules in each game's CLAUDE.md); both calendars carry the shared enrollment cutoff and live instant, equality-locked per season (`tests/test_season_scoping.py`).
 - **CSRF:** all POST forms include the CSRF token; AJAX sends `X-CSRFToken`. Prod sets `WTF_CSRF_SSL_STRICT = False` (disables only the referrer sub-check behind Cloudflare; signed-token check stays on — `tests/test_csrf_ssl_strict.py`). Don't re-enable it.
@@ -149,7 +151,7 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 ### App-level production invariants (deploy, timers and ops: `deploy/CLAUDE.md`)
 
 - **`ENVIRONMENT=production`** is set in three places (`.env`, units, `deploy.sh`) — keep in sync. A stray `development` silently migrates against SQLite.
-- **Client-IP keying:** `ProxyFix(x_for=1)` in `app.py` — **keep `x_for=1`** (raising it trusts client-supplied XFF). CF range list is CI-locked across nginx.conf, `tests/test_client_ip_keying.py`, and the runbook marker block — update all three + the live firewall together.
+- **Client-IP keying:** `ProxyFix(x_for=1)` in `app.py`: **keep `x_for=1`** (raising it trusts client-supplied XFF). The CI-locked Cloudflare range list is in `deploy/CLAUDE.md`.
 - **`request.host` pinned at nginx:** `X-Forwarded-Host` → bare apex; `ProxyFix(x_host=1)`. `tests/test_forwarded_host_pin.py`.
 - **Postgres connection hygiene:** `ProductionConfig.SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True, 'pool_recycle': 280}` — DO Managed Postgres closes idle connections; without it, idle Gunicorn workers throw `OperationalError`. Do not remove.
 - **Droplet one-liners:** a hand-run CLI is always `ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask …` from `~/fantasy-platform`; a timer's job is hand-fired with `sudo systemctl start <unit>.service`, never the bare command; **never `systemctl preset-all`** (its `--dry-run` is NOT a dry run). `.claude/hooks/guard-bash.sh` blocks it in Claude's Bash tool only; nothing guards Brad's droplet shell, where it runs.
@@ -158,19 +160,11 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 
 ## Blueprint Pattern (required for all games)
 
-- Blueprint in `games/<game>/` with `<game>_` table prefix on all models
-- `<Game>Enrollment` model for game-specific user data, FK to shared `User`
-- `@<game>_admin_required` decorator — two-tier: platform admin override first, then enrollment-scoped admin
-- Templates extend `templates/base.html`, rendered under `<game>/` prefix
-- Body class: game blueprints inject `body_class` via context processor (e.g. `'game-golf'`); chrome templates override via `{% block body_class %}` (e.g. `auth-page`); `base.html` resolves both via `<body class="{% block body_class %}{{ body_class|default('') }}{% endblock %}">`.
-- Add a game switcher `<li class="nav-item">` to the navbar in `base.html`, plus a `{% elif request.blueprint == '<game>' %}` branch in the game sub-nav block with `.game-subnav .subnav-<game>` div, game label, and pill links
-- CLI commands under `flask <game> *` namespace using `AppGroup`
-- Context processor on the blueprint for game-specific template variables
-- `before_request` hook for auto-refresh logic
-- `games/<game>/services/enrollment.py` exposing `get_enrollment(user_id)` + `admin_enroll(user_id)` (idempotent), wired into `games/registry.py` as a new `GameRegistryEntry`
-- `/<game>/join` route + `games/<game>/templates/<game>/join.html` following the established join-page shape (`page-hero` + how-it-works card + form + `btn-game`; `games/cfb/templates/cfb/join.html` is the newest reference). The form collects **no name** — it states `current_user.get_display_name()` under `id="join-current-name"` and links `/profile` (ADR-057). Decorated with `@game_must_be_open('<game>')`
-- `@enrollment_required('<game>')` on every interior pick/mutation route (not on leaderboards or public standings)
-- A `games/<game>/CLAUDE.md` for the game's CLI, invariants and locks
+The full checklist (blueprint, `<game>_` table prefix, `<Game>Enrollment`, the two-tier admin decorator, sub-nav, CLI group, enrollment service, join page) is in `games/CLAUDE.md`. Read it before adding a game or a game-level piece.
+
+## Claude Code setup
+
+Tracked in `.claude/` (this repo is public): the `settings.json` hooks (on Edit/Write: the `.env` guard, `ruff check` on every `.py`, a `create_app('testing')` smoke after `routes.py` / `models.py` / `app.py`; on Bash: `.claude/hooks/guard-bash.sh`, locked by `tests/test_claude_guard_hook.py`), the `migration-reviewer` agent (run it on a new file in `migrations/versions/` before any `flask db upgrade`), and the user-typed `/post-deploy` skill. Personal toggles (skill overrides, MCP denials, allow rules) stay in the gitignored `.claude/settings.local.json`.
 
 ---
 
@@ -178,16 +172,16 @@ The [gstack](https://github.com/garrytan/gstack) skill suite is installed global
 
 ```
 app.py wsgi.py config.py extensions.py   # factory / Gunicorn entry (`wsgi:application`) / config classes / db,migrate,login_manager,csrf,limiter
-models/          # shared User (user.py), PushSubscription (push.py), content.py, records.py; __init__.py re-exports every model for Alembic
-utils/           # display_name.py, email.py (send_platform_email), email_layout.py (Letter, render_letter), identifier.py, odds_api.py, payment.py, phone.py (normalize_us_phone), push.py (send_push), reminders.py (tier_already_sent), time.py
-core/            # auth/ (no URL prefix — /login, /profile; tokens.py), admin/, main/ (lounge), push/ (The Wire), records/ (The Record), tribune/ (the Club Letter archive), context.py (nav context processor)
+models/          # shared User (user.py), PushSubscription (push.py), content.py, records.py, sync_run.py; __init__.py re-exports every model for Alembic
+utils/           # display_name.py, email.py (send_platform_email), email_layout.py (Letter, render_letter), identifier.py, odds_api.py, payment.py, phone.py (normalize_us_phone), push.py (send_push), reminders.py (tier_already_sent), time.py, letter_markup.py, job_alert.py, sync_runs.py (record_run), observability.py (Sentry), backup_target.py
+core/            # auth/ (no URL prefix — /login, /profile; tokens.py), admin/, main/ (lounge), push/ (The Wire), records/ (The Record), tribune/ (the Club Letter archive), context.py (nav context processor), audiences.py (announce audiences)
 games/           # registry.py, common.py, gameday.py + gameday_cli.py (cross-game scores pass), club_desk.py + club_desk_cli.py (the Club Desk, ADR-065), then one dir per game: cfb/ docket/ golf/ worldcup/
 templates/       # base.html, email/ (letter.j2 only), letters/ (page.j2, the Tribune's page shell), errors/
 static/css/      # tokens.css loads BEFORE style.css
 migrations/      # Alembic history
 deploy/          # nginx.conf (manual install), *.service + *.timer + *.preset (synced by deploy.sh)
 deploy.sh        # one-command deploy, runs on the server
-scripts/         # utility scripts (logo rasters, 2025 history export, WC scoring audit, Docket manual unenroll)
+scripts/         # utility scripts (logo rasters, 2025 history export, WC scoring audit, Docket manual unenroll, the NFL margin refit)
 tests/           # pytest suite (+ tests/test-deploy-guards.sh, a bash harness)
 docs/            # rulings, roadmaps, designs/, superpowers/{plans,specs}, archive/
 .github/workflows/  # test.yml (pytest + pytest-postgres), lint.yml (ruff) — job names are the required checks
@@ -220,7 +214,7 @@ DOCKET_PODIUM_SPLIT=...  # Default 65,25,10 — must sum to 100 (the purse, ADR-
 SEASON_YEAR=...          # GOLF's season (bare name — golf owns the unprefixed keys; also scopes /admin/announce's golf list). Golf's fees and penalty live on each `golf_league` row (`flask golf league set`), not in env
 PAYMENT_VENMO_HANDLE=... # Blank (with PAYMENT_ZELLE_PHONE) hides every "Settle the Tab" nudge
 VAPID_PUBLIC_KEY=...     # `vapid --applicationServerKey` output, 87 chars
-VAPID_PRIVATE_KEY=...    # Raw base64url private scalar, 43 chars, single line (never the PEM). A SECRET_KEY-grade secret: never print, never rotate
+VAPID_PRIVATE_KEY=...    # Raw base64url private scalar, 43 chars, single line (never the PEM). A SECRET_KEY-grade secret: never print, never rotate (rotating orphans every subscription). Blank, or a blank VAPID_SUBJECT, makes push a silent no-op
 VAPID_SUBJECT=...        # mailto:commish@cccfantasy.com
 SENTRY_DSN=...           # Errors only, no PII, no request bodies (utils/observability.py). Blank = Sentry never initialized
 HEALTHCHECKS_PING_KEY=... # healthchecks.io ping key for the job dead-man (utils/job_alert.py). Blank = no pings; failure mail still goes
