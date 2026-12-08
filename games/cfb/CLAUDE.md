@@ -3,6 +3,7 @@
 Doctrine: `games/cfb/DESIGN.md`. WC→CFB transition + CFB launch runbook (read before transition-adjacent work): `docs/superpowers/plans/2026-07-20-cfb-era-transition-plan.md`. Mechanics: ADR-061/062/071.
 
 - Season starts Thu Sep 3. **The lounge flips pre→live at `season_live_utc()`** (Tue Sep 1 06:00 CT, from the season calendar `games/cfb/constants.py::SEASON_SCHEDULES`, read in `games/cfb/services/lounge.py`) — equality-locked to the Docket's Week-1 boundary; an activated week alone never means live. Self-serve joining closes Sat Sep 5 11:00 AM CT (ADR-050).
+- **2026 is decided:** a sole survivor in Week 14 (championship weekend), on the record since 2026-12-06. Setup stands down, so there is no CFP field, no Week 16 and no Clean Sheet this season; the CFP path has still never run in prod.
 
 ## CLI
 
@@ -15,7 +16,7 @@ FLASK_APP=app.py venv/bin/flask cfb sync --mode status      # Print season summa
 FLASK_APP=app.py venv/bin/flask cfb recalc-spreads          # Recompute every cumulative spread under the current rule (idempotent; a pick counts only after its week deadline, higher is better)
 FLASK_APP=app.py venv/bin/flask cfb populate-teams          # One-shot seed of the configured season's 49-team CfbTeam pool; refuses a season that already has teams (later corrections go through the admin desk)
 FLASK_APP=app.py venv/bin/flask cfb repair-week-dates --week N   # Re-derive a regular-season week's start_date/deadline from the season calendar (the 2026-09-07 GMT-cast repair; refuses playoff/named/complete weeks)
-FLASK_APP=app.py venv/bin/flask cfb cfp-field --dry-run "Seed1" … "Seed12"   # Enter the CFP field (CfbTeam.cfp_seed); setup refuses a playoff week until it exists
+FLASK_APP=app.py venv/bin/flask cfb cfp-field [--dry-run] [--force] "Seed1" … "Seed12"   # Enter the CFP field (CfbTeam.cfp_seed), --dry-run first (it writes nothing); setup refuses a playoff week until it exists. No names prints the field as it stands. Once a playoff week has imported its games a write needs --force, which changes the seeds (adding any missing pool row) and nothing else: that week's stored games keep the old field, the import is not redone
 ```
 
 - **Pick reminders are the Club Desk's** (`games/CLAUDE.md`): windows T-26h35m..24h25m (day-before) and T-2h35m..25m (final) each span two hourly firings, the second an outage retry; de-duped on `CfbWeek.last_reminder_type`; the final's copy says the time actually left (`tests/test_cfb_reminders.py`). There is no `--mode remind` since ADR-065 step 9.

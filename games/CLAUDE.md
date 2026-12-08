@@ -1,6 +1,6 @@
 # games/ — cross-game jobs
 
-Rules for code shared across games: the Club Desk (member mail), the Tuesday Paper, and the game-day scores pass. Each game's own rules are in `games/<slug>/CLAUDE.md`; the registry, enrollment and blueprint rules are in the root CLAUDE.md.
+Rules for code shared across games: the Club Desk (member mail), the Tuesday Paper, and the game-day scores pass. Each game's own rules are in `games/<slug>/CLAUDE.md`; the registry and enrollment rules are in the root CLAUDE.md, and the blueprint checklist for a new game is at the end of this file.
 
 ## Club Desk (ADR-065)
 
@@ -24,10 +24,26 @@ FLASK_APP=app.py venv/bin/flask club paper --dry-run [--now ISO]
 
 ## Game-day scores pass (ADR-063)
 
-Logic `games/gameday.py`, CLI group `games/gameday_cli.py`, unit `deploy/scores-gameday.*` (hourly :30 through game hours).
+Logic `games/gameday.py`, CLI group `games/gameday_cli.py`, unit `deploy/scores-gameday.*` (at :30 from 13:30 to 00:30 CT: every hour January to November, every two hours in December).
 
 ```bash
 FLASK_APP=app.py venv/bin/flask scores game-day [--scheduled]
 ```
 
 ONE `/scores` call per sport (2 credits) only when a tracked unsettled game kicked off 3-12 h ago, fanned to CFB and the Docket. Idle or floor exit 0; any fetch or game error exits 1 after both games ran. Stands down below 100 remaining credits. Sends NO mail; the daily units keep the admin summary, STUCK and the ADR-062 open retry. CFB never wants a game before its week deadline (`tests/test_gameday_pass.py`, `tests/test_scores_timers.py`).
+
+## Blueprint Pattern (required for all games)
+
+- Blueprint in `games/<game>/` with `<game>_` table prefix on all models
+- `<Game>Enrollment` model for game-specific user data, FK to shared `User`
+- `@<game>_admin_required` decorator — two-tier: platform admin override first, then enrollment-scoped admin
+- Templates extend `templates/base.html`, rendered under `<game>/` prefix
+- Body class: game blueprints inject `body_class` via context processor (e.g. `'game-golf'`); chrome templates override via `{% block body_class %}` (e.g. `auth-page`); `base.html` resolves both via `<body class="{% block body_class %}{{ body_class|default('') }}{% endblock %}">`.
+- Add a game switcher `<li class="nav-item">` to the navbar in `base.html`, plus a `{% elif request.blueprint == '<game>' %}` branch in the game sub-nav block with `.game-subnav .subnav-<game>` div, game label, and pill links
+- CLI commands under `flask <game> *` namespace using `AppGroup`
+- Context processor on the blueprint for game-specific template variables
+- `before_request` hook for auto-refresh logic
+- `games/<game>/services/enrollment.py` exposing `get_enrollment(user_id)` + `admin_enroll(user_id)` (idempotent), wired into `games/registry.py` as a new `GameRegistryEntry`
+- `/<game>/join` route + `games/<game>/templates/<game>/join.html` following the established join-page shape (`page-hero` + how-it-works card + form + `btn-game`; `games/cfb/templates/cfb/join.html` is the newest reference). The form collects **no name** — it states `current_user.get_display_name()` under `id="join-current-name"` and links `/profile` (ADR-057). Decorated with `@game_must_be_open('<game>')`
+- `@enrollment_required('<game>')` on every interior pick/mutation route (not on leaderboards or public standings)
+- A `games/<game>/CLAUDE.md` for the game's CLI, invariants and locks

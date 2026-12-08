@@ -17,10 +17,10 @@ Renamed from Golf Pick 'Em 2026-10-06 (ADR-072); **`short_name='Golf'` is string
 
 ## CLI (full surface in `games/golf/cli.py`)
 
-Commands: `seed-schedule`, `force-schedule-sync`, `sync-run --mode {schedule,field,live,live-with-wd,withdrawals,results,earnings,remind,all}`, `refresh-live-penalties`, `import-legacy PATH [--league handicap] --dry-run [--link L=P] [--rename L=N] [--force]`, `verify-legacy [PATH] [--league handicap]`, `league list`, `league set SLUG [--name N] [--entry-fee N] [--penalty N]` (the prod 2026 import runs with `--league handicap`).
+Commands: `seed-schedule`, `force-schedule-sync`, `sync-run --mode {schedule,field,live,live-with-wd,withdrawals,results,earnings,remind,all}`, `refresh-live-penalties`, `import-legacy PATH [--league handicap] --dry-run [--link L=P] [--rename L=N] [--force]`, `verify-legacy [PATH] [--league handicap]`, `league list`, `league set SLUG [--name N] [--entry-fee N] [--penalty N]` (the prod 2026 import runs with `--league handicap`). `import-legacy` and `verify-legacy` also take `--season` (default 2026), and `import-legacy` takes `--no-verify`. The single-step commands `sync-schedule`, `sync-field`, `sync-results`, `sync-earnings`, `check-wd` and `remind` still exist beside `sync-run`.
 
 - **Never `seed-schedule` AFTER `import-legacy`:** 3 name mismatches → duplicate tournaments. Seed BEFORE or not at all.
-- Hand-firing reminders on the droplet: `sudo systemctl start golf-remind.service`, never `flask golf … --mode remind` (see `games/CLAUDE.md`).
+- Hand-firing reminders on the droplet: `sudo systemctl start golf-remind.service`, never `flask golf … --mode remind` or the bare `flask golf remind` (see `games/CLAUDE.md`).
 
 ## Invariants
 
