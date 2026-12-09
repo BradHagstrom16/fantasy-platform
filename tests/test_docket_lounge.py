@@ -5,6 +5,7 @@ tables — every foreign test that renders `/`, and prod before the Week-1
 import — can never break a lounge render. The context builder is read-only
 and summary-cheap by contract: no game loads, no season_ledger, no writers.
 """
+import re
 from datetime import datetime
 
 from extensions import db
@@ -603,8 +604,8 @@ def test_context_post_minimal(app, monkeypatch):
 # --- The standings board (Brad, 2026-09-12) --------------------------------
 
 def test_leaderboard_weekly_once_three_have_a_final(app, monkeypatch):
-    """The board goes weekly once >=3 members have a final this week, ranked by
-    live record (marks only, never a point before the week grades)."""
+    """The board goes weekly once >=3 members have a final this week, ranked
+    by points so far (Brad, 2026-12-09; it was the record, no points)."""
     at(monkeypatch, IN_WEEK1_OPEN)
     with app.app_context():
         week = make_week(1)
@@ -624,7 +625,66 @@ def test_leaderboard_weekly_once_three_have_a_final(app, monkeypatch):
     lb = ctx['leaderboard']
     assert lb['mode'] == 'weekly' and lb['title'] == 'This week'
     top = lb['rows'][0]
-    assert top['rank'] == 1 and 'record' in top and 'points' not in top
+    assert top['rank'] == 1 and top['record'] == '1-0' and top['points'] == 1.0
+    assert top['record_spoken'] == '1 win, 0 losses'
+
+
+def test_weekly_board_ranks_as_all_sheets_does(app, client, monkeypatch):
+    """Points so far lead, not the record: an x2 win and a loss (2.0, 1-1)
+    outranks a single win (1.0, 1-0), which the old record order reversed.
+    The lounge and All Sheets name the same leader in the same order."""
+    at(monkeypatch, IN_WEEK1_OPEN)
+    with app.app_context():
+        week = make_week(1)
+        won = make_game(week, kickoff=datetime(2026, 9, 1, 23, 30))
+        _final(won, 31, 17)
+        lost = make_game(week, kickoff=datetime(2026, 9, 1, 23, 30))
+        _final(lost, 17, 31)
+        viewer = make_user('viewer')
+        make_enrollment(viewer, display_name='Viewer')
+        _hold(viewer, week, lost)                  # 0.0, 0-1
+        amy = make_user('amy')
+        make_enrollment(amy, display_name='Amy')
+        _hold(amy, week, won, is_best=True)        # x2 win: 2.0
+        _hold(amy, week, lost, slot=2)             # 2.0, 1-1
+        bob = make_user('bob')
+        make_enrollment(bob, display_name='Bob')
+        _hold(bob, week, won)                      # 1.0, 1-0
+        db.session.commit()
+        ctx = lounge.build_lounge_context(viewer, 'live')
+        auth_id = viewer.auth_id
+    rows = ctx['leaderboard']['rows']
+    assert [(r['name'], r['rank'], r['points']) for r in rows] == [
+        ('Amy', 1, 2.0), ('Bob', 2, 1.0), ('Viewer', 3, 0.0)]
+    with client.session_transaction() as sess:
+        sess['_user_id'] = auth_id
+        sess['_fresh'] = True
+    html = client.get('/docket/sheets').get_data(as_text=True)
+    rows = html[html.index('docket-sheet-head'):]     # past the navbar's name
+    assert rows.index('>Amy<') < rows.index('>Bob<') < rows.index('>Viewer<')
+
+
+def test_board_points_take_the_line_under_the_name_when_narrow():
+    """On a phone and in a three-headliner column the figure moves under the
+    name (the Pay Sheet's rule), so no name breaks beside it."""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / 'static' / 'css'
+           / 'style.css').read_text()
+    for scope in ('.home-shell .hl-panel--docket',
+                  '.home-shell .hl-duo--trio .hl-panel--docket'):
+        assert (f'{scope} .roll-row {{ grid-template-columns: 36px 1fr; '
+                'row-gap: .15rem; }') in css
+        assert f'{scope} .roll-pts {{ grid-column: 2; justify-self: start; }}' in css
+
+
+def test_board_record_loss_takes_the_small_text_red():
+    """The tagline record is .95rem body text: --live-red is ~4:1 on the row,
+    so the loss takes the lounge's small-text red (6.8:1+), PR #292 review."""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / 'static' / 'css'
+           / 'style.css').read_text()
+    assert '.home-shell .roll-record .l { color: #FF8089; }' in css
+    assert '.roll-record .l { color: var(--live-red)' not in css
 
 
 def test_leaderboard_top_three_plus_you_row(app, monkeypatch):
@@ -767,7 +827,10 @@ def test_lounge_renders_the_standings_board(app, client, monkeypatch):
     assert 'class="roll-row roll-row--you"' in docket
     assert 'class="roll-you-chip">You<' in docket
     assert 'Full standings' in docket
-    assert 'class="roll-record"' in docket
+    # Points so far lead the row; the two-tone record rides the tagline.
+    assert re.search(r'class="roll-pts">1\.0<span class="u">pts so far</span>', docket)
+    assert re.search(r'class="roll-tagline">\s*<span class="roll-record" role="img" '
+                     r'aria-label="1 win, 0 losses">', docket)
     assert 'docket-sheet' not in docket and '--game-accent' not in docket
 
 

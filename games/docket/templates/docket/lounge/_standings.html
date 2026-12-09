@@ -1,10 +1,14 @@
 {# The Docket lounge standings board (Brad, 2026-09-12): the field on the
    club door, the survivor section's shape. The context builder decides the
-   board: the weekly live record while a week is in play and >=3 members have
+   board: the week's live board while a week is in play and >=3 members have
    a final, else the season ledger. Top-3 plus a you-row when the viewer ranks
    below the cut. Firewall-clean: only .hl-*/.roll-* classes, no room class,
    var, or hex; the panel's --hl-accent carries "yours" (§6.5, garnet). The
-   full ledger is always one tap away in the room. #}
+   full ledger is always one tap away in the room.
+   Both boards lead with the figure they rank by (2026-12-09): the season's
+   points, or the week's points so far ("pts so far", ranked as All Sheets
+   ranks them). The tagline carries the rest: season wins, or the week's
+   two-tone record and what is left to play. #}
 {% macro standings(lb) -%}
 <div class="hl-standings">
   <div class="sec-head">
@@ -20,19 +24,19 @@
         <div class="roll-name">{{ row.avatar }}<a class="roll-name-link" href="{{ url_for('docket.member', enrollment_id=row.enrollment_id) }}">{{ row.name }}</a>{% if row.is_you %}<span class="roll-you-chip">You</span>{% endif %}</div>
         <div class="roll-tagline">
           {%- if lb.mode == 'weekly' -%}
-          {% if row.pending %}{{ row.pending }} to play{% elif not row.held %}Nothing held yet{% else %}All played{% endif %}
+          {%- if row.record_spoken -%}
+          <span class="roll-record" role="img" aria-label="{{ row.record_spoken }}"><span class="w" aria-hidden="true">{{ row.wins }}</span><span class="sep" aria-hidden="true">-</span><span class="l" aria-hidden="true">{{ row.losses }}</span>{% if row.pushes %}<span class="sep" aria-hidden="true">-</span><span class="m" aria-hidden="true">{{ row.pushes }}</span>{% endif %}</span> &middot; {% if row.pending %}{{ row.pending }} to play{% else %}All played{% endif %}
+          {%- elif row.held -%}
+          {{ row.pending }} to play
+          {%- else -%}
+          Nothing held yet
+          {%- endif -%}
           {%- else -%}
           {{ row.wins }} win{{ '' if row.wins == 1 else 's' }}
           {%- endif -%}
         </div>
       </div>
-      {%- if lb.mode == 'weekly' -%}
-      <div class="roll-record" role="img" aria-label="{{ row.record or (row.wins ~ '-' ~ row.losses) }}">
-        <span class="w" aria-hidden="true">{{ row.wins }}</span><span class="sep" aria-hidden="true">-</span><span class="l" aria-hidden="true">{{ row.losses }}</span>{% if row.pushes %}<span class="sep" aria-hidden="true">-</span><span class="m" aria-hidden="true">{{ row.pushes }}</span>{% endif %}
-      </div>
-      {%- else -%}
-      <div class="roll-pts">{{ '%.1f'|format(row.points) }}<span class="u">pts</span></div>
-      {%- endif -%}
+      <div class="roll-pts">{{ '%.1f'|format(row.points) }}<span class="u">{% if lb.mode == 'weekly' %}pts so far{% else %}pts{% endif %}</span></div>
     </div>
     {%- endfor -%}
   </div>

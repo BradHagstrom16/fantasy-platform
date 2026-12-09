@@ -255,6 +255,15 @@ def _sheet_progress(user_id: int, week, now) -> dict:
     }
 
 
+def _spoken_record(tally) -> str:
+    """The record in words for a screen reader: "3 wins, 1 loss, 1 mistrial"."""
+    text = (f'{tally.wins} win{"" if tally.wins == 1 else "s"}, '
+            f'{tally.losses} loss{"" if tally.losses == 1 else "es"}')
+    if tally.pushes:
+        text += f', {tally.pushes} mistrial{"" if tally.pushes == 1 else "s"}'
+    return text
+
+
 def _board_label(marks, tally) -> str:
     """The board's text equivalent (role="img"): the record once a case is
     final, the held count before; then the x2 slot and the reserve."""
@@ -262,10 +271,7 @@ def _board_label(marks, tally) -> str:
     if tally is None:
         parts = [f'{held} of {SCORING_SLOTS} sides held']
     else:
-        parts = [f'{tally.wins} win{"" if tally.wins == 1 else "s"}, '
-                 f'{tally.losses} loss{"" if tally.losses == 1 else "es"}']
-        if tally.pushes:
-            parts[0] += f', {tally.pushes} mistrial{"" if tally.pushes == 1 else "s"}'
+        parts = [_spoken_record(tally)]
         if tally.pending:
             parts.append(f'{tally.pending} to play')
     in_play = sum(1 for m in marks if m.in_play and not m.is_reserve)
@@ -319,37 +325,32 @@ def _leaderboard(user, beat, week, now) -> dict | None:
 
 
 def _weekly_leaderboard(user, week, now) -> dict | None:
-    """This week's live record board, or None until >=3 members have a final.
+    """This week's live board, or None until >=3 members have a final.
 
-    Ranked by live record (wins, then fewer losses, then more sides held),
-    stable over the all_sheets name order so equal records read alphabetically
-    — the same key the room's All Sheets record sort uses. Marks only, never a
-    point: no points post before the week grades (§7.13)."""
+    Ranked exactly as All Sheets ranks the week (Brad, 2026-12-09): points
+    so far from the revealed finals, then wins (``MemberSheet.live_key``),
+    competition rank, printed by ``live_order`` and stable over the
+    all_sheets name order, so the lounge and the room never name a different
+    leader. The board only runs on an ungraded week (an adjourned week reads
+    the season ledger), so its points are always "so far" (§7.13)."""
     board = all_sheets(week, now)
     if sum(1 for m in board.members if m.tally is not None) < WEEKLY_MIN_SCORED:
         return None
 
-    def key(m):
-        t = m.tally
-        return (-(t.wins if t else 0), t.losses if t else 0, -m.held_count)
-
-    ordered = sorted(board.members, key=key)
+    ordered = sorted(board.members, key=lambda m: m.live_order(), reverse=True)
     entries = []
-    prev_key = None
-    rank = 0
-    for i, m in enumerate(ordered):
-        this_key = key(m)
-        if this_key != prev_key:
-            rank = i + 1
-            prev_key = this_key
+    for m in ordered:
         t = m.tally
         entries.append({
-            'rank': rank,
+            'rank': 1 + sum(1 for other in board.members
+                            if other.live_key() > m.live_key()),
+            'points': m.points_so_far or 0.0,
             'user_id': m.user_id,
             'enrollment_id': m.enrollment.id,
             'name': m.enrollment.get_display_name(),
             'avatar': m.enrollment.user.get_avatar(),
             'record': record_label(t) if t is not None else None,
+            'record_spoken': _spoken_record(t) if t is not None else None,
             'wins': t.wins if t is not None else 0,
             'losses': t.losses if t is not None else 0,
             'pushes': t.pushes if t is not None else 0,

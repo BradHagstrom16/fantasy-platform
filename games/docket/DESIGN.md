@@ -287,16 +287,25 @@ viewer's own line the panel now prints a standings board (`lounge/_standings.htm
 survivor `.rolls` shape reused): top-3 plus a you-row when the viewer ranks below the cut,
 with a "Full standings ›" link always one tap to the room. The builder
 (`lounge.py::_leaderboard`) decides the board and the panel only prints it: the **weekly**
-live record (`sheets.all_sheets`, marks only, never a point before the week grades §7.13)
+board (`sheets.all_sheets`, ranked exactly as All Sheets ranks the week: points so far, then
+wins, `MemberSheet.live_key`, §7.13; Brad 2026-12-09, it was the record, never a point)
 once the week is in play and **>=3 members have a final**, and the **season ledger**
 (`season_pass.season_ledger`) otherwise (under the threshold, between weeks/adjourned, and
 post-season, per Brad's Q1). None when neither can be ranked yet (early Week 1). Both reads
 are pure; the module contract still bars the *writer* services. Firewall-clean: only
 `.hl-*`/`.roll-*` classes, no `.docket-*`, no room var or hex; "yours" wears the panel
-`--hl-accent` (garnet, §6.5), not the survivor gold, so each headliner stays cohesive. The
-weekly value is the compact two-tone `.roll-record` (the lounge `--live-green`/`--live-red`
-at row scale), the season value the `.roll-pts` figure. It shows to a member only; a
-non-member sees the sell, never a you-less board. Locked by `tests/test_docket_lounge.py`.
+`--hl-accent` (garnet, §6.5), not the survivor gold, so each headliner stays cohesive.
+**Both boards lead with the `.roll-pts` figure they rank by:** the season's points ("pts"),
+or the week's points so far ("pts so far"; the board only runs on an ungraded week, so every
+weekly figure is provisional). The weekly tagline carries the compact two-tone `.roll-record`
+(the lounge `--live-green`, upright Teko 0.95rem inside the italic line; the loss in the
+lounge's small-text red `#FF8089`, the `.ledger-line .lk--red` value, since `--live-red` is
+~4:1 on the row and colors text only at the 2.7rem record above) and
+what is left to play. Before the change the board ranked on the record while All Sheets
+ranked on points, so an x2 win could put a different member on top of each. On a phone, and
+in a three-headliner column, the figure takes the line under the name (the Pay Sheet's rule):
+beside a 36px rank it left a name ~110px. It shows to a member only; a non-member sees the
+sell, never a you-less board. Locked by `tests/test_docket_lounge.py`.
 
 Two 2026-08-18 design-review amendments (ADR-051). The pre panel opens with the club's
 decree seal band — "By Decree of the Commish No 003 · The Docket '26" — the platform
@@ -614,8 +623,11 @@ The decision primitive, escalating with commitment (pick-surface doctrine shared
   carries a verdict (it scores only on a substitution): its case shows the score, never a
   win or loss. The verdict lands the moment its case is final, before the week grades, because
   a member always sees their own sides; the running record builds the same way, side by side with
-  the verdicts as each scoring side finals, while only the ledger points still wait for the
-  week grade (§7.13, "no points before the week grades"). Data is `sheets.viewer_sheet`, the
+  the verdicts as each scoring side finals. **The filed card carries the week's points beside
+  the record (Brad, 2026-12-09):** the `.docket-sheet-points` figure All Sheets prints on the
+  same member's row, "pts so far" from their final sides until the week grades, then the
+  grade's official figure, plain "pts" (`routes._viewer_week_points`). Only the ledger's
+  season points still wait for the week grade (§8.3). Data is `sheets.viewer_sheet`, the
   viewer's own picks joined to their games through the same engine gate All Sheets uses.
 - **No line** (`.is-no-line`): the market group renders once, disabled, "No line posted."
 
@@ -874,7 +886,10 @@ ruling: **once a pick locks it releases visibility for everyone.**
 - **Shape.** One stacked composition at every width: each member is a collapsible drawer
   (`<details class="docket-sheet">`, default closed — the 2026-09-08 override of the original
   always-open article; the roster grew and a wall of open sheets buried the reader's own row
-  and the person they came to check). The summary reuses the ledger drawer's grammar
+  and the person they came to check). **On a wide screen the page is one column (2026-12-09):**
+  the week nav, the note, find, sort and the list cap at 46rem, flush left under the hero's
+  H1 (`.docket-sheets-page > :not(.docket-empty)`), because at the full container a member's
+  record and points sat ~730px from their name at 1280. The summary reuses the ledger drawer's grammar
   (`.docket-sheet-head` as `<summary>`, suppressed marker, the drawn `.docket-entry-caret`
   that rotates on `[open]`, a 44px target, the garnet focus ring) and the ledger's head row:
   avatar, name, "You" tag and the record (the `docket/_record.html` macro since 2026-09-12,
@@ -934,8 +949,10 @@ ruling: **once a pick locks it releases visibility for everyone.**
   resolve there. The week grade is the official number and replaces it. The ranked note
   says so: "Points so far count finished cases … The week's official points post when it
   grades." Before any side is final there is no leaderboard: no rank, no points
-  (`WeekSheets.any_final`). The ledger's live board, the lounge and My Sheet keep the
-  record-only rule; this ruling is All Sheets' alone.
+  (`WeekSheets.any_final`). **The same figure reaches the lounge's weekly board (§3) and My
+  Sheet's filed card (§7.3) since 2026-12-09**, so no two surfaces name a different week
+  leader. **The ledger's live board keeps the record only (§8.3):** its "this week" column sits
+  beside the official season points, and a provisional figure there invites adding the two.
 - **A side the clerk filed** keeps the dashed treatment (a dashed rule on the line plus the
   Auto tag); an assigned x2 is the hollow chip.
 - **Empty states, each with its reason:** no week ("Court convenes September 1"), no cases
@@ -1034,7 +1051,9 @@ board (§8.11) and a drill-down into one surface:
 
 - **The "this week" column.** Each line carries its record in the open week so far (the live
   `Tally` from `all_sheets`, e.g. `3-1 · 4 to play`), **marks only, never a side and never a
-  point** (no points before the week grades, §7.13). The season keys (Points · Wins · Off by)
+  point** (the ledger's own rule, kept when All Sheets, the lounge and My Sheet took points so
+  far on 2026-12-09: beside the season Points column a provisional week figure reads as
+  addable, §7.13). The season keys (Points · Wins · Off by)
   keep the official ranking; the record is a supplementary column, not a ranking key. Since
   the 2026-09-12 bolder pass the cell is the shared record figure plus mark strip (§7.13,
   `docket/_record.html`) on the desktop board (`.dbc-week`, widened to 9.5rem) and the phone
