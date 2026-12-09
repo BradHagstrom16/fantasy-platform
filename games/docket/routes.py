@@ -610,15 +610,16 @@ def _sheets_order(members, sort_key, direction, points_key):
             sort_key, direction)
 
 
-def _sheets_sort_links(sort_key, direction, find_query):
-    """Per sort key: the link and its aria-sort state."""
+def _sheets_sort_links(sort_key, direction, find_query, week_param):
+    """Per sort key: the link and its aria-sort state. ``week_param`` keeps
+    an addressed week (?week=N) on the link; None reads this week."""
     links = {}
     for key, (_label, _fn, default_direction) in SHEETS_SORTS.items():
         active = key == sort_key
         next_direction = _FLIP[direction] if active else default_direction
         links[key] = {
-            'href': url_for('docket.sheets', sort=key, dir=next_direction,
-                            q=find_query or None),
+            'href': url_for('docket.sheets', week=week_param, sort=key,
+                            dir=next_direction, q=find_query or None),
             'aria': _ARIA_SORT[direction] if active else None,
             'active': active,
         }
@@ -683,10 +684,15 @@ def sheets():
     # ?week=N addresses any posted week (a finished week reads fully revealed;
     # a future imported week reads as a preview). An absent or unposted week
     # falls back to this week rather than 404ing the reader out of the room.
+    # The page's own controls (sort, find, their resets) carry the addressed
+    # week as week_param, so a past week's leaderboard sorts and finds in
+    # place; None leaves them on this week.
     requested = request.args.get('week', type=int)
+    week_param = None
     if requested is not None and requested in posted:
         week = _week_by_number(requested)
         preview = week is not None and picks_service.now_naive() < week.start_at
+        week_param = requested
     else:
         week, preview = default_week, default_preview
 
@@ -760,7 +766,8 @@ def sheets():
             find_total = len(matches)
             members = matches if your_member is None else (
                 [your_member] + [m for m in matches if m is not your_member])
-        sort_links = _sheets_sort_links(sort_key, sort_dir, find_query)
+        sort_links = _sheets_sort_links(sort_key, sort_dir, find_query,
+                                        week_param)
         sort_label = SHEETS_SORTS[sort_key][0] if sort_key else None
     return render_template(
         'docket/sheets.html',
@@ -782,6 +789,7 @@ def sheets():
         sort_label=sort_label,
         sort_explicit=sort_explicit,
         sort_links=sort_links,
+        week_param=week_param,
         standing_by_user=standing_by_user,
     )
 

@@ -1035,6 +1035,47 @@ def test_sheets_points_sort_reverses(monkeypatch, client, member):
     assert html.index('Rank </span>2<') < html.index('Rank </span>1<')
 
 
+def _sort_href(html, label):
+    m = re.search(r'class="docket-sheets-sort-link[^"]*"\s+href="([^"]+)"[^>]*>'
+                  + label, html)
+    return m.group(1).replace('&amp;', '&')
+
+
+def test_sheets_controls_keep_an_addressed_week(monkeypatch, client, member):
+    """From ?week=1 during Week 2, every sort link, the find form and both
+    resets stay on Week 1 (CodeRabbit on #291: they fell to this week)."""
+    for n in (1, 2):
+        _week_with_game(n)
+    _member('alice', display_name='Alice Adams')
+    db.session.commit()
+    at(monkeypatch, WEEK2_CLOCK)                   # this week is Week 2
+    html = client.get('/docket/sheets?week=1').data.decode()
+    for label in ('Points', 'Record', 'Name'):
+        href = _sort_href(html, label)
+        assert 'week=1' in href, href
+        assert 'The Week 1 Sheets' in client.get(href).data.decode()
+    assert 'name="week" value="1"' in html         # the find form
+    found = client.get(
+        '/docket/sheets?week=1&sort=name&dir=desc&q=adams').data.decode()
+    assert 'The Week 1 Sheets' in found
+    all_sheets = re.search(r'href="([^"]+)">All sheets', found).group(1)
+    default = re.search(r'href="([^"]+)">Default order', found).group(1)
+    assert 'week=1' in all_sheets and 'week=1' in default
+
+
+def test_sheets_controls_stay_unpinned_on_this_week(
+        monkeypatch, client, member):
+    """With no ?week, the controls read this week and never pin a number."""
+    for n in (1, 2):
+        _week_with_game(n)
+    db.session.commit()
+    at(monkeypatch, WEEK2_CLOCK)
+    html = _page(client)
+    for label in ('Points', 'Record', 'Name'):
+        assert 'week=' not in _sort_href(html, label)
+    assert 'name="week"' not in html
+
+
 def test_sheets_sort_and_find_compose(monkeypatch, client, member):
     week = make_week(1)
     make_game(week, kickoff=KICK_THU)

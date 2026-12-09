@@ -142,6 +142,7 @@ the finish review and DESIGN.md 7.13.
        below and is carried through the form so the two compose. #}
     {% if roster_total %}
     <form role="search" method="get" action="{{ url_for('docket.sheets') }}" class="docket-find docket-sheets-find">
+        {% if week_param %}<input type="hidden" name="week" value="{{ week_param }}"/>{% endif %}
         {% if sort_key %}<input type="hidden" name="sort" value="{{ sort_key }}"/><input type="hidden" name="dir" value="{{ sort_dir }}"/>{% endif %}
         <label class="docket-find-label" for="sheets-find-q">Find a sheet</label>
         <input type="search" class="form-control" id="sheets-find-q" name="q"
@@ -150,7 +151,7 @@ the finish review and DESIGN.md 7.13.
         <button type="submit" class="docket-find-btn">Find</button>
     </form>
     {% if find_query %}
-    {% set all_sheets_href = url_for('docket.sheets', sort=sort_key, dir=sort_dir) %}
+    {% set all_sheets_href = url_for('docket.sheets', week=week_param, sort=sort_key, dir=sort_dir) %}
     <div class="docket-find-head docket-sheets-find-head">
         {% if find_total %}
         <h2 class="docket-section-head docket-sheets-find-title">Matching sheets</h2>
@@ -178,7 +179,7 @@ the finish review and DESIGN.md 7.13.
     {# Only for a member-chosen sort: the default is already points (Brad,
        2026-12-09), so "Default order" would reset to the same order. #}
     {% if sort_explicit %}
-    <p class="docket-caption docket-sheets-sorted">Sorted by {{ sort_label }}, {{ 'ascending' if sort_dir == 'asc' else 'descending' }}. <a href="{{ url_for('docket.sheets', q=find_query or None) }}">Default order &rsaquo;</a></p>
+    <p class="docket-caption docket-sheets-sorted">Sorted by {{ sort_label }}, {{ 'ascending' if sort_dir == 'asc' else 'descending' }}. <a href="{{ url_for('docket.sheets', week=week_param, q=find_query or None) }}">Default order &rsaquo;</a></p>
     {% endif %}
     {% endif %}
 
