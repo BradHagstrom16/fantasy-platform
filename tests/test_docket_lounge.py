@@ -677,6 +677,16 @@ def test_board_points_take_the_line_under_the_name_when_narrow():
         assert f'{scope} .roll-pts {{ grid-column: 2; justify-self: start; }}' in css
 
 
+def test_board_record_loss_takes_the_small_text_red():
+    """The tagline record is .95rem body text: --live-red is ~4:1 on the row,
+    so the loss takes the lounge's small-text red (6.8:1+), PR #292 review."""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / 'static' / 'css'
+           / 'style.css').read_text()
+    assert '.home-shell .roll-record .l { color: #FF8089; }' in css
+    assert '.roll-record .l { color: var(--live-red)' not in css
+
+
 def test_leaderboard_top_three_plus_you_row(app, monkeypatch):
     """Below the cut, the viewer's own line rides a separator (survivor shape)."""
     at(monkeypatch, IN_WEEK1_OPEN)

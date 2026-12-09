@@ -32,9 +32,11 @@
        the same figure and mark strip All Sheets and the ledger print (7.13),
        so "how am I doing" is answered here before the facts. Beside it, the
        week's points (Brad, 2026-12-09): the figure All Sheets prints on this
-       member's row, "pts so far" until the week grades, then the official. #}
-    {% if viewer_record and viewer_record.tally %}
-    <div class="docket-filed-record">{{ record(viewer_record) }}
+       member's row, "pts so far" until the week grades, then the official.
+       A graded week can carry points with no record (every side a No
+       Contest), so the official figure stands on its own. #}
+    {% if (viewer_record and viewer_record.tally) or viewer_points %}
+    <div class="docket-filed-record">{% if viewer_record and viewer_record.tally %}{{ record(viewer_record) }}{% endif %}
       {%- if viewer_points %}
       <span class="docket-sheet-points{% if viewer_points.provisional %} is-provisional{% endif %}"><b class="docket-sheet-points-fig">{{ '%.1f'|format(viewer_points.points) }}</b> <span class="docket-sheet-points-unit"><span aria-hidden="true">{% if viewer_points.provisional %}pts so far{% else %}pts{% endif %}</span><span class="visually-hidden">{% if viewer_points.provisional %}points so far{% else %}points{% endif %}</span></span></span>
       {%- endif %}

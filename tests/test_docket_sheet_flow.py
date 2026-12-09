@@ -580,6 +580,50 @@ def test_the_filed_card_reads_the_official_points_once_graded(
     assert _filed_points(client.get('/docket/').data.decode()) == ('2.5', 'pts')
 
 
+def test_the_filed_card_reads_the_official_points_without_a_record(
+        monkeypatch, client, member):
+    """Every scoring side a No Contest: the grade awards points but no side
+    is final, so there is no record. The official figure still stands, the
+    same one All Sheets prints (PR #292 review)."""
+    week = make_week(1)
+    games = [make_game(week, kickoff=KICK_SAT) for _ in range(8)]
+    week.tiebreaker_game_id = games[7].id
+    db.session.commit()
+    at(monkeypatch, IN_WEEK1)
+    _file_eight_with_x2_and_number(client, week, games)
+    for g in games:
+        g.no_contest = True
+    week.default_error_tenths = 0
+    db.session.add(DocketWeekResult(
+        user_id=member.id, week_id=week.id, points=4.5, wins=0,
+        error_tenths=0, graded_at=datetime(2026, 9, 8, 4, 0)))
+    db.session.commit()
+    at(monkeypatch, '2026-09-06T18:00:00')
+    html = client.get('/docket/').data.decode()
+    assert _filed_points(html) == ('4.5', 'pts')
+    assert 'docket-record-w' not in html[html.index('docket-filed-record'):
+                                         html.index('docket-filed-facts')]
+
+
+def test_the_filed_card_survives_a_graded_week_with_no_standings(
+        monkeypatch, client, member):
+    """A week graded on an empty roster has no standings; a member whose
+    sides then go final still gets My Sheet, the figure read live."""
+    week = make_week(1)
+    games = [make_game(week, kickoff=KICK_SAT) for _ in range(8)]
+    week.tiebreaker_game_id = games[7].id
+    db.session.commit()
+    at(monkeypatch, IN_WEEK1)
+    _file_eight_with_x2_and_number(client, week, games)
+    _final(games[0], home=30, away=20)      # x2 win: 2.0
+    week.default_error_tenths = 0           # graded, no result rows
+    db.session.commit()
+    at(monkeypatch, '2026-09-06T18:00:00')
+    resp = client.get('/docket/')
+    assert resp.status_code == 200
+    assert _filed_points(resp.data.decode()) == ('2.0', 'pts so far')
+
+
 def test_verdict_lands_case_by_case_before_the_deadline(
         monkeypatch, client, member):
     """As games are decided the sheet updates: a Thursday case that has gone

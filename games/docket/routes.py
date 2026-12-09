@@ -423,15 +423,20 @@ def _viewer_week_points(week, viewer_record):
     """The viewer's points for the week on My Sheet's filed card (Brad,
     2026-12-09): the week grade's official figure once it posts, else the
     points so far from their final sides, the number All Sheets prints on
-    the same member's row. None before any side of theirs is final."""
-    if viewer_record is None or viewer_record.tally is None:
-        return None
+    the same member's row. None before any side of theirs is final.
+
+    The official figure is read first: a week whose every scoring side is a
+    No Contest grades with points but leaves no live tally. ``week_standings``
+    is None for a graded week with no rollup (an empty roster at grade)."""
     if week.default_error_tenths is not None:          # graded
         standings = week_standings(week.week_number)
-        row = next((r for r in standings.rows
-                    if r.enrollment.user_id == current_user.id), None)
+        row = None if standings is None else next(
+            (r for r in standings.rows
+             if r.enrollment.user_id == current_user.id), None)
         if row is not None:
             return {'points': row.points, 'provisional': False}
+    if viewer_record is None or viewer_record.tally is None:
+        return None
     return {'points': viewer_record.points_so_far or 0.0, 'provisional': True}
 
 

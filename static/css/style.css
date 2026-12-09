@@ -5604,7 +5604,10 @@ html:active-view-transition-type(door-out)::view-transition-new(root) {
   .home-shell .hl-duo--trio .hl-panel--docket .roll-pts { grid-column: 2; justify-self: start; }
 }
 .home-shell .roll-record .w { color: var(--live-green); }
-.home-shell .roll-record .l { color: var(--live-red); }
+/* At .95rem the record is body-size text: --live-red reads ~4:1 on the
+   Docket row, so the loss takes the lounge's small-text red (6.8:1+),
+   matching .ledger-line .lk--red. */
+.home-shell .roll-record .l { color: #FF8089; }
 .home-shell .roll-record .m { color: var(--bone-dim); }
 .home-shell .roll-record .sep { color: var(--bone-mute); padding: 0 .04em; }
 .home-shell .hl-panel--docket .roll-row--you {

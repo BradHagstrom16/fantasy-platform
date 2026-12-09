@@ -298,7 +298,9 @@ are pure; the module contract still bars the *writer* services. Firewall-clean: 
 **Both boards lead with the `.roll-pts` figure they rank by:** the season's points ("pts"),
 or the week's points so far ("pts so far"; the board only runs on an ungraded week, so every
 weekly figure is provisional). The weekly tagline carries the compact two-tone `.roll-record`
-(the lounge `--live-green`/`--live-red`, upright Teko 0.95rem inside the italic line) and
+(the lounge `--live-green`, upright Teko 0.95rem inside the italic line; the loss in the
+lounge's small-text red `#FF8089`, the `.ledger-line .lk--red` value, since `--live-red` is
+~4:1 on the row and colors text only at the 2.7rem record above) and
 what is left to play. Before the change the board ranked on the record while All Sheets
 ranked on points, so an x2 win could put a different member on top of each. On a phone, and
 in a three-headliner column, the figure takes the line under the name (the Pay Sheet's rule):
