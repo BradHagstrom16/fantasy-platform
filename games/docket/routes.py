@@ -576,10 +576,14 @@ def _sheets_week_nav(week, posted, current_week):
     }
 
 
-# The All Sheets sort keys (Brad, 2026-09-08): name and record. Sorting
-# reorders members; it never invents a ranking — this page has no rank
-# column, and the natural order is alphabetical by name.
+# The All Sheets sort keys (Brad, 2026-09-08; points added 2026-12-09):
+# points, record and name. Points is the default on every week — the graded
+# standing once the week grades, the points so far before it — and its key
+# needs the request's standings, so the route supplies it (``points_key``);
+# None here marks that. Sorting never re-derives a rank: the rank shown is
+# the standing's, in every order.
 SHEETS_SORTS = {
+    'points': ('points', None, 'desc'),
     'name': ('name', lambda m: m.enrollment.get_display_name().casefold(), 'asc'),
     # Record is a composite read under one direction flag (like the ledger's
     # single-value keys): wins, then fewer losses, then more sides held. The
@@ -594,11 +598,12 @@ SHEETS_SORTS = {
 }
 
 
-def _sheets_order(members, sort_key, direction):
+def _sheets_order(members, sort_key, direction, points_key):
     """Members in the requested order, stably over the default name order."""
     if sort_key not in SHEETS_SORTS:
         return list(members), None, None
     _label, key_fn, default_direction = SHEETS_SORTS[sort_key]
+    key_fn = key_fn or points_key
     if direction not in _FLIP:
         direction = default_direction
     return (sorted(members, key=key_fn, reverse=direction == 'desc'),
@@ -618,6 +623,42 @@ def _sheets_sort_links(sort_key, direction, find_query):
             'active': active,
         }
     return links
+
+
+def _sheets_standings(members, standings, any_final):
+    """Each member's row on the week's leaderboard, keyed by user id:
+    ``{rank, tied, points, provisional, absent}`` plus the sort ``key``.
+
+    A graded week reads the season pass's standing (points, wins, off by;
+    the official rank). An ungraded week with a final side ranks by the
+    points so far, then wins (Brad, 2026-12-09) — competition rank, ties
+    share and gap; off by waits for the grade. Before any side is final
+    there is no leaderboard yet: an empty map, and the rows show no rank and
+    no points. Ranked over the whole roster, before find narrows the list."""
+    if standings is not None:
+        counts = Counter(r.rank for r in standings.rows)
+        return {r.enrollment.user_id: {
+            'rank': r.rank, 'tied': counts[r.rank] > 1, 'points': r.points,
+            'provisional': False, 'absent': not r.submitted,
+            'key': (r.points, r.wins, -r.error_tenths),
+        } for r in standings.rows}
+    if not any_final:
+        return {}
+    keys = {m.user_id: (m.points_so_far or 0.0,
+                        m.tally.wins if m.tally else 0) for m in members}
+    rows = {}
+    for m in members:
+        key = keys[m.user_id]
+        rank = 1 + sum(1 for other in keys.values() if other > key)
+        rows[m.user_id] = {
+            'rank': rank, 'points': m.points_so_far or 0.0,
+            'provisional': True, 'absent': False,
+            'key': key + (-(m.tally.losses if m.tally else 0),),
+        }
+    counts = Counter(row['rank'] for row in rows.values())
+    for row in rows.values():
+        row['tied'] = counts[row['rank']] > 1
+    return rows
 
 
 @docket_bp.route('/sheets')
@@ -669,16 +710,24 @@ def sheets():
         # (ADR-048): say so rather than leave them looking for their row.
         joined_late = (board.deadline_passed and current_user.id
                        not in {m.user_id for m in board.members})
-        # The week's standings, but only once it grades — no points before
-        # the week grades (7.13); an ungraded week returns None here.
+        # The week's official standings, once it grades; an ungraded week
+        # returns None here and ranks by the points so far (7.13).
         standings = week_standings(week.week_number)
         members = list(board.members)
         roster_total = len(members)
 
-    shared_ranks = ()
-    if standings is not None:
-        counts = Counter(row.rank for row in standings.rows)
-        shared_ranks = {rank for rank, n in counts.items() if n > 1}
+    # The week's leaderboard (Brad, 2026-12-09): the page is the week's
+    # standings, so every drawer carries its rank and points — the graded
+    # standing once the week grades (folded in 2026-09-09), the points so far
+    # before it, nothing before any side is final.
+    standing_by_user = _sheets_standings(
+        members, standings, board is not None and board.any_final)
+
+    def points_key(m):
+        # No standing (a roster member missing from the graded rows, or no
+        # final side anywhere yet) sorts last in the natural order.
+        row = standing_by_user.get(m.user_id)
+        return (1, row['key']) if row else (0,)
 
     # Sort first, then find: matches keep the chosen order. Your row
     # always leads when a query is active, matching or not — the ask is
@@ -687,35 +736,22 @@ def sheets():
     find_query = _find_query(request.args.get('q'))
     find_total = None
     sort_links = {}
-    # Active (ungraded) week defaults to record, then name (Brad, 2026-09-12):
-    # record is a composite whose stable sort falls to the all_sheets name
-    # order, so equal records read alphabetically. A graded week keeps its
-    # official points-rank default (the standings order below). sort_explicit
-    # tracks a member-chosen sort so the "Default order" reset caption shows
-    # only when there is a non-default order to reset from.
+    # Points is the default on every week (Brad, 2026-12-09; it was record on
+    # an active week). Its stable sort falls to the all_sheets name order, so
+    # equal standings read alphabetically. sort_explicit tracks a member-chosen
+    # sort so the "Default order" reset caption shows only when there is a
+    # non-default order to reset from; a missing OR unrecognized ?sort falls
+    # to points and stays implicit.
     requested_sort = request.args.get('sort')
     sort_explicit = requested_sort in SHEETS_SORTS
-    if not sort_explicit and standings is None:
-        # Any missing OR unrecognized sort on an active week falls to record
-        # (sort_explicit stays false, so the reset caption does not show).
-        requested_sort = 'record'
-    # Once a week grades, its standings ARE the sheet list (Brad, 2026-09-09):
-    # the separate standings table is gone and each sheet drawer carries its
-    # rank and this-week points. rank_by_user joins the graded standing onto
-    # the drawer; the default order is the rank, and Name/Record still re-sort.
-    rank_by_user = ({r.enrollment.user_id: r for r in standings.rows}
-                    if standings is not None else {})
+    if not sort_explicit:
+        requested_sort = 'points'
     your_member = None
     if members:
         your_member = next(
             (m for m in members if m.user_id == current_user.id), None)
         members, sort_key, sort_dir = _sheets_order(
-            members, requested_sort, request.args.get('dir'))
-        if standings is not None and sort_key is None:
-            order = {r.enrollment.user_id: i
-                     for i, r in enumerate(standings.rows)}
-            members = sorted(members,
-                             key=lambda m: order.get(m.user_id, len(order)))
+            members, requested_sort, request.args.get('dir'), points_key)
         tokens = find_query.casefold().split()
         if tokens:
             matches = [m for m in members if all(
@@ -733,7 +769,6 @@ def sheets():
         board=board,
         joined_late=joined_late,
         standings=standings,
-        shared_ranks=shared_ranks,
         nav=_sheets_week_nav(week, posted, default_week),
         your_user_id=current_user.id,
         result_words=RESULT_WORDS,
@@ -747,7 +782,7 @@ def sheets():
         sort_label=sort_label,
         sort_explicit=sort_explicit,
         sort_links=sort_links,
-        rank_by_user=rank_by_user,
+        standing_by_user=standing_by_user,
     )
 
 

@@ -14,10 +14,12 @@ and never an outcome (wins and losses carry the platform semantic layer).
 STORY: a member opens it Thursday night, finds the Thursday sides on record
 with their verdicts, reads how far along everyone else is without seeing a
 single sealed side, and comes back Sunday as the sheet opens wave by wave.
-FIRST VIEWPORT: masthead, find field, sort controls, then collapsible
-sheets, the reader's own row tinted.
-FORM: one stacked composition at every width — sheet lines are labels
-with marks; each member is a collapsible drawer, default closed.
+FIRST VIEWPORT: masthead, find field, sort controls, then the week's
+leaderboard of collapsible sheets, ranked by points, the reader's own row
+tinted.
+FORM: one stacked composition at every width — each member is a
+collapsible drawer, default closed, its points the row's headline figure;
+sheet lines inside are labels with marks.
 FINISH: unreviewed and undocumented is unfinished; this build ends with
 the finish review and DESIGN.md 7.13.
 -->
@@ -105,7 +107,6 @@ the finish review and DESIGN.md 7.13.
     <p class="docket-entries-note docket-sheets-lede">
         {% if board.deadline_passed %}
         Every sheet is on the record. Sides the clerk filed are marked.
-        Points post to the ledger with the week's grade.
         {% else %}
         Nothing has locked yet. Sheets open here case by case at kickoff;
         the first case kicks off {{ board.first_kickoff|ct('%A %-I:%M %p CT') }}.
@@ -117,15 +118,21 @@ the finish review and DESIGN.md 7.13.
         first sheet is next week.</p>
     {% endif %}
 
-    {# Once the week grades, its standings ARE the sheet list (Brad,
-       2026-09-09): the separate standings table is gone and every sheet
-       drawer below carries its rank and this-week points, ranked by them.
-       An ungraded week passes rank_by_user empty and shows selections only
-       (no points before the week grades, 7.13). #}
+    {# The sheet list IS the week's leaderboard (Brad, 2026-09-09; live
+       2026-12-09): every drawer carries its rank and this-week points. A
+       graded week ranks by the official standing; before the grade the rank
+       and points are so far, from finished cases only. Before any case is
+       final standing_by_user is empty and the drawers show selections only. #}
     {% if standings %}
     <p class="docket-caption docket-sheets-ranked-note">
         Week {{ week.week_number }} is graded: sheets rank by points, then wins,
         then this week's off by. Open a line for its selections.
+    </p>
+    {% elif standing_by_user %}
+    <p class="docket-caption docket-sheets-ranked-note">
+        Points so far count finished cases: a win is 1, a mistrial &frac12;,
+        and the x2 doubles it. A thrown-out case waits for the grade, when the
+        week's official points post.
     </p>
     {% endif %}
 
@@ -162,14 +169,14 @@ the finish review and DESIGN.md 7.13.
        The active sort shows its direction with the entry caret. #}
     <div class="docket-sheets-sort">
         <span class="docket-sheets-sort-label">Sort by</span>
-        {% for key in ['name', 'record'] %}
+        {% for key in ['points', 'record', 'name'] %}
         {% set link = sort_links[key] %}
         <a class="docket-sheets-sort-link{% if link.active %} is-active{% endif %}"
            href="{{ link.href }}"{% if link.aria %} aria-sort="{{ link.aria }}"{% endif %}{% if link.active %} aria-label="{{ key|capitalize }}, sorted {{ link.aria }}"{% endif %}>{{ key|capitalize }}{% if link.active %}<span class="docket-entry-caret{% if sort_dir == 'asc' %} is-asc{% endif %}"></span>{% endif %}</a>
         {% endfor %}
     </div>
-    {# Only for a member-chosen sort: the active-week default is already record
-       (Brad, 2026-09-12), so "Default order" would reset to the same order. #}
+    {# Only for a member-chosen sort: the default is already points (Brad,
+       2026-12-09), so "Default order" would reset to the same order. #}
     {% if sort_explicit %}
     <p class="docket-caption docket-sheets-sorted">Sorted by {{ sort_label }}, {{ 'ascending' if sort_dir == 'asc' else 'descending' }}. <a href="{{ url_for('docket.sheets', q=find_query or None) }}">Default order &rsaquo;</a></p>
     {% endif %}
@@ -180,15 +187,20 @@ the finish review and DESIGN.md 7.13.
         {% set is_you = m.user_id == your_user_id %}
         <li>
         <details class="docket-sheet{% if is_you %} is-you{% endif %}" id="sheet-{{ m.user_id }}">
-            {% set r = rank_by_user.get(m.user_id) %}
+            {% set r = standing_by_user.get(m.user_id) %}
+            {# A ranked row leads with its points (Brad, 2026-12-09): the big
+               right-hand figure; under 576px the record and its strip drop to
+               a second line under the name (DESIGN.md 7.13). #}
             <summary class="docket-sheet-head{% if r %} docket-sheet-head--ranked{% endif %}">
-                {% if r %}<span class="docket-sheet-rank">{{ r.rank }}{% if r.rank in shared_ranks %}<span class="docket-ledger-tied">tied</span>{% endif %}</span>{% endif %}
+                {% if r %}<span class="docket-sheet-rank"><span class="visually-hidden">Rank </span>{{ r.rank }}{% if r.tied %} <span class="docket-ledger-tied">tied</span>{% endif %}</span>{% endif %}
                 <span class="docket-ledger-avatar" aria-hidden="true">{{ m.enrollment.user.get_avatar() }}</span>
-                <span class="docket-entry-name">{{ m.enrollment.get_display_name() }}</span>
-                {% if is_you %}<span class="docket-you-tag">You</span>{% endif %}
-                {% if r and not r.submitted %}<span class="docket-caption docket-week-standings-absent">no sheet filed</span>{% endif %}
+                <span class="docket-sheet-who">
+                    <span class="docket-entry-name">{{ m.enrollment.get_display_name() }}</span>
+                    {% if is_you %}<span class="docket-you-tag">You</span>{% endif %}
+                    {% if r and r.absent %}<span class="docket-caption docket-week-standings-absent">no sheet filed</span>{% endif %}
+                </span>
                 {{ record(m) }}
-                {% if r %}<span class="docket-sheet-points">{{ '%.1f'|format(r.points) }} pts</span>{% endif %}
+                {% if r %}<span class="docket-sheet-points{% if r.provisional %} is-provisional{% endif %}"><b class="docket-sheet-points-fig">{{ '%.1f'|format(r.points) }}</b> <span class="docket-sheet-points-unit"><span aria-hidden="true">{% if r.provisional %}pts so far{% else %}pts{% endif %}</span><span class="visually-hidden">{% if r.provisional %}points so far{% else %}points{% endif %}</span></span></span>{% endif %}
                 <span class="docket-entry-caret" aria-hidden="true"></span>
             </summary>
             {# The owner reads their own sheet whether the cases have locked or

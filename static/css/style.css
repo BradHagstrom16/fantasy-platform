@@ -19419,27 +19419,70 @@ body.game-docket .back-link:focus-visible {
   cursor: pointer;
   list-style: none;
 }
-/* A graded week's drawer is a ranked row: rank leads, this-week points trail
-   (the standings folded into the sheet, Brad 2026-09-09). */
+/* The week's leaderboard row (Brad 2026-09-09; points-led 2026-12-09): rank
+   leads, the name and its tags fill, the record and strip sit beside the
+   points, and the points are the row's headline figure, the largest thing
+   on the line, right-aligned in a fixed column so the figures stack. Ink,
+   never garnet (garnet means "yours"; green and red belong to outcomes). */
+/* A fixed-width rank column: a shared rank's "tied" stacks under the numeral
+   rather than beside it, so a tie never shoves that row's name off the
+   column every other row holds. */
 .docket-sheet-rank {
-  flex: 0 0 auto;
-  min-width: 1.7rem;
+  flex: 0 0 1.9rem;
+  width: 1.9rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
   font-family: 'Teko', sans-serif;
   font-weight: 600;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
+  line-height: 1;
   color: var(--game-primary);
   font-variant-numeric: tabular-nums;
 }
+.docket-sheet-rank .docket-ledger-tied { margin-left: 0; line-height: 1.1; }
+.docket-sheet-who {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: .15rem;
+}
+/* A long name wraps rather than truncating: the drawer is the only place
+   the full display name reads. */
+.docket-sheet-who .docket-entry-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .docket-sheet-points {
   flex: 0 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 4.4rem;
+  margin-left: .5rem;
   font-family: 'Teko', sans-serif;
-  font-weight: 500;
-  font-size: 1rem;
-  letter-spacing: .02em;
   font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
   white-space: nowrap;
 }
+.docket-sheet-points-fig {
+  font-weight: 600;
+  font-size: 2.1rem;
+  line-height: .9;
+  letter-spacing: .01em;
+  color: var(--text-primary);
+}
+.docket-sheet-points-unit {
+  font-weight: 500;
+  font-size: .74rem;
+  line-height: 1.1;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.docket-sheet-head--ranked { padding-top: .6rem; padding-bottom: .6rem; }
 .docket-sheet-head::-webkit-details-marker { display: none; }
 .docket-sheet-head:hover { background: var(--bg-muted); }
 .docket-sheet-head:focus-visible {
@@ -19552,6 +19595,38 @@ body.game-docket .back-link:focus-visible {
   }
   .docket-sheet-when { font-size: .82rem; }
   .docket-sheet-result { min-width: 3.4rem; padding-left: .4rem; padding-right: .4rem; }
+  /* A phone's ranked row is two lines (Brad, 2026-12-09): the name on top,
+     the record and its strip under it, and the points spanning both on the
+     right as the figure the eye lands on. */
+  .docket-sheets .docket-sheet-head--ranked {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'rank avatar who points caret'
+      'rank avatar record points caret';
+    column-gap: .5rem;
+    row-gap: .3rem;
+    align-items: center;
+  }
+  .docket-sheet-head--ranked .docket-sheet-rank { grid-area: rank; width: 1.5rem; }
+  .docket-sheet-head--ranked .docket-ledger-avatar { grid-area: avatar; margin-right: 0; }
+  .docket-sheet-head--ranked .docket-sheet-who { grid-area: who; align-self: end; }
+  .docket-sheet-head--ranked .docket-record {
+    grid-area: record;
+    align-self: start;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2rem .55rem;
+  }
+  .docket-sheet-head--ranked .docket-record-fig { font-size: 1.15rem; }
+  .docket-sheet-head--ranked .docket-sheet-points {
+    grid-area: points;
+    min-width: 3.4rem;
+    margin-left: 0;
+  }
+  .docket-sheet-head--ranked .docket-sheet-points-fig { font-size: 2.35rem; }
+  .docket-sheet-head--ranked .docket-entry-caret { grid-area: caret; }
 }
 
 .docket-purse-line {
