@@ -12,11 +12,15 @@ counts ("5 sides sealed until kickoff · x2 named"), never a side.
 
 Result marks come from the grading engine (``grade_pick_outcome``) behind
 the same final gate the week grade uses (``is_final and not no_contest``),
-so the page can never disagree with the ledger about a single case. No
-points are shown before the week grades: the x2 double, the No Contest
-fallback and the reserve substitution resolve at week grade, and a second
-implementation here would disagree with the ledger in every No Contest
-week. The tally is a count of the marks on the page, not a grade.
+so the page can never disagree with the ledger about a single case. The
+tally is a count of the marks on the page, not a grade.
+
+Points so far (Brad, 2026-12-09): before the week grades, each member's
+row carries provisional points from their revealed FINAL scoring sides,
+scored by the engine's own ``slot_points`` (the x2 is visible on a revealed
+line, so nothing sealed leaks). A No Contest line adds nothing yet: the
+reserve substitution and the No Contest push resolve at the week grade,
+which stays the official number and replaces this one.
 
 The roster is live before the deadline and as-of the deadline after it
 (ADR-048), which is what a closed week grades; a post-deadline joiner has no
@@ -47,12 +51,16 @@ from games.docket.services.enrollment import (
     roster_user_ids,
     roster_user_ids_as_of,
 )
-from games.docket.services.grading.engine import grade_pick_outcome
+from games.docket.services.grading.engine import (
+    grade_pick_outcome,
+    slot_points,
+)
 from games.docket.services.grading.snapshots import (
     BACKUP_SLOT,
     SCORING_SLOTS,
     GameSnapshot,
     Market,
+    Outcome,
     Side,
 )
 from games.docket.services.picks import (
@@ -150,6 +158,10 @@ class MemberSheet:
     # never touch the collapsed row or the mark strip (see _member_sheet).
     own_lines: tuple[SheetLine, ...] = ()
     own_number: str | None = None
+    # Provisional points from the revealed final scoring sides (Brad,
+    # 2026-12-09); None while the tally is (no final side yet). The week
+    # grade is the official number.
+    points_so_far: float | None = None
 
     def marks(self) -> tuple[StripMark, ...]:
         """The mark strip: eight scoring squares in the order the lines
@@ -180,6 +192,7 @@ class WeekSheets:
     number_revealed: bool
     designated_caption: str | None
     members: tuple[MemberSheet, ...]
+    any_final: bool = False      # some member has a final scoring side
 
 
 def _caption(game: DocketGame) -> str:
@@ -342,6 +355,9 @@ def _member_sheet(enrollment, picks, prediction_tenths, *, games_by_id,
     lines = [line for _, line in sorted(keyed, key=lambda item: item[0])]
     scoring = [line for line in lines if not line.is_reserve]
     tally = _tally([line.result for line in scoring], pending_extra=sealed)
+    points_so_far = (sum(slot_points(Outcome(line.result), doubled=line.is_best)
+                         for line in scoring if line.result in FINAL_RESULTS)
+                     if tally is not None else None)
     number_in = prediction_tenths is not None
     # Owner-preview surfaces (drawer only), populated only while something of
     # theirs is still sealed from the room — a scoring side, or a substituted
@@ -372,6 +388,7 @@ def _member_sheet(enrollment, picks, prediction_tenths, *, games_by_id,
         summary=_summary(held=held, revealed=len(scoring), tally=tally),
         own_lines=own_lines,
         own_number=own_number,
+        points_so_far=points_so_far,
     )
 
 
@@ -441,6 +458,7 @@ def all_sheets(week: DocketWeek, now: datetime,
         number_revealed=number_revealed,
         designated_caption=_caption(designated) if designated else None,
         members=tuple(members),
+        any_final=any(m.tally is not None for m in members),
     )
 
 

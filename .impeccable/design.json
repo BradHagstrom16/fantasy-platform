@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-11T22:01:13Z",
+  "generatedAt": "2026-12-09T16:30:03Z",
   "title": "Design System: Corrupt Commish Club",
   "extensions": {
     "colorMeta": {
@@ -215,12 +215,12 @@
       "cfb-midnight": {
         "role": "tertiary",
         "displayName": "Survivor Midnight",
-        "canonical": "#0F0F1A"
+        "canonical": "#0E0A0C"
       },
       "wc-navy": {
         "role": "tertiary",
         "displayName": "Pitch Navy",
-        "canonical": "#002868"
+        "canonical": "#001A4D"
       },
       "wc-red": {
         "role": "tertiary",

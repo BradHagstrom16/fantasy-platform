@@ -11,6 +11,109 @@ colors:
   docket-faded-stamp: "#C4707E"   # --game-accent-light: tints, dark-surface accent text
   docket-rule: "#D8CFC0"          # ruled-line hairline for ledger rules (bone family)
   docket-subnav-black: "#180C10"  # warm oxblood-cast near-black; the .subnav-docket bar
+# The root DESIGN.md's typography block, restated verbatim: `impeccable context
+# --target games/docket/…` loads this file INSTEAD of the root one, so without it the
+# room has no type ramp. tests/test_design_room_frontmatter.py keeps it equal to the root.
+typography:
+  display:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "2.4rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  headline:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.9rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  title:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  body:
+    fontFamily: "'Newsreader', Georgia, serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.65
+  label:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.9rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
+  eyebrow:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.85rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.14em"
+  # The enumerated type ramp. The six roles above name the canonical voices;
+  # this map is the full set of steps the platform + game rooms are allowed to
+  # use, so anything off it reads as drift. Round increments only: near
+  # neighbours (0.66/0.68/0.72/0.74/0.76/0.78rem and friends) resolve to the
+  # nearest step rather than earning one of their own.
+  scale:
+    step-0-60: "0.6rem"
+    step-0-65: "0.65rem"
+    step-0-70: "0.7rem"
+    step-0-75: "0.75rem"
+    step-0-80: "0.8rem"
+    step-0-95: "0.95rem"
+    step-1-05: "1.05rem"
+    step-1-10: "1.1rem"
+    step-1-15: "1.15rem"
+    step-1-20: "1.2rem"
+    step-1-25: "1.25rem"
+    step-1-30: "1.3rem"
+    step-1-35: "1.35rem"
+    step-1-40: "1.4rem"
+    step-1-60: "1.6rem"
+    step-1-70: "1.7rem"
+    step-1-80: "1.8rem"
+    step-2-00: "2rem"
+    step-2-20: "2.2rem"
+    step-2-60: "2.6rem"
+    step-2-80: "2.8rem"
+    step-3-00: "3rem"
+    step-3-50: "3.5rem"
+    step-4-00: "4rem"
+    step-4-50: "4.5rem"
+    step-5-00: "5rem"
+    step-6-00: "6rem"
+    step-7-00: "7rem"
+  # The room's own voices (§6.6), as the .docket-* rules in style.css ship them.
+  case-caption:                    # .docket-case-caption, uppercase; 1.2rem under 576px
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.3rem"
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: "0.02em"
+  frozen-number:                   # .docket-side-num, the side's spread or total
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.05rem"
+    fontWeight: 600
+    letterSpacing: "0.02em"
+  caption:                         # .docket-caption, kickoff metadata under a case caption
+    fontFamily: "'Newsreader', Georgia, serif"
+    fontSize: "0.8rem"
+components:
+  button-game:                     # .btn-game under body.game-docket
+    backgroundColor: "{colors.docket-oxblood}"
+    textColor: "#F3EFE6"
+    rounded: "0.5rem"
+    padding: "0.5rem 1rem"
+  button-game-hover:
+    backgroundColor: "{colors.docket-worn-spine}"
+    textColor: "#F3EFE6"
+    rounded: "0.5rem"
+  headliner-chip:                  # .docket-headliner-chip, the x2 mark; Teko 600 0.72rem uppercase
+    backgroundColor: "{colors.docket-oxblood}"
+    textColor: "#F3EFE6"
+    rounded: "0.3rem"
+    padding: "0.1rem 0.38rem"
 ---
 
 # Design System: The Docket
@@ -802,17 +905,37 @@ ruling: **once a pick locks it releases visibility for everyone.**
   order with the entry caret and `aria-sort`. Find and sort compose (the form carries the
   sort; the links carry the query). Both are plain GETs — navigation, never mutation — so the
   page's one form is the search form; the sheets themselves stay formless. **The default sort
-  is record, then name, on the active week (Brad, 2026-09-12):** with no `?sort`, an ungraded
-  week orders by record (the stable sort falls to the all_sheets name order, so equal records
-  read alphabetically) and marks the Record link active without the "Default order" reset
-  caption (it would reset to the same order; `sort_explicit` gates it). A graded week keeps
-  its official points-rank default (§8.11, Q2); Record/Name still re-sort either view.
+  is points on every week (Brad, 2026-12-09; record on an active week before it):** the links
+  read `Points · Record · Name`. With no `?sort` (or an unrecognized one), a graded week
+  orders by its official standing (points, wins, off by; §8.11) and an ungraded week by
+  points so far, then wins, then fewer losses. The stable sort falls to the all_sheets name
+  order, so equal standings read alphabetically. The Points link reads active without the
+  "Default order" reset caption (`sort_explicit` gates it). The rank on a row is always the
+  standing's (competition rank: on a live week over points, then wins, ties sharing with the
+  "tied" label), whatever the order.
+- **The points-led row (Brad, 2026-12-09).** A ranked drawer head is the week's leaderboard
+  line: rank, avatar, name with its tags (`.docket-sheet-who`), the record figure and strip,
+  then **the points** (`.docket-sheet-points`). The points are a Teko 600 figure at 2.1rem
+  over a small "PTS" unit ("PTS SO FAR" before the grade), right-aligned in a fixed column so
+  the figures stack. They are the largest thing on the line, in ink: garnet means "yours",
+  and green and red belong to outcomes. Under 576px the head becomes a two-line grid. The
+  name sits on top, the record (1.15rem) and its strip under it, and the points (2.35rem)
+  span both lines on the right, so a phone reads each member's week at a glance. An unranked
+  head (before any final) keeps the one-line flex row.
 - **Result marks are the engine's rule** (`grading.engine.grade_pick_outcome`) behind the
   week grade's final gate (`is_final and not no_contest`); the words are Win / Loss /
   Mistrial / No Contest on the platform semantic layer (6.5), with "Final 17-31" in the
-  caption. **No points before the week grades**: the x2 double, the No Contest fallback and
-  the reserve substitution resolve at week grade, so the page shows a count of marks, never a
-  score, and says so ("Points post to the ledger with the week's grade").
+  caption. **Points so far, before the week grades (Brad, 2026-12-09; it was "no points
+  before the week grades").** The page is the week's standings, so each row carries
+  provisional points from its **revealed final scoring sides only**, scored by the engine's
+  own `slot_points` (`MemberSheet.points_so_far`): a win 1, a mistrial ½, the x2 doubling
+  either. The x2 is visible on a revealed line, so nothing sealed leaks. A No Contest line
+  adds nothing until the grade, because the reserve substitution and the No Contest push
+  resolve there. The week grade is the official number and replaces it. The ranked note
+  says so: "Points so far count finished cases … The week's official points post when it
+  grades." Before any side is final there is no leaderboard: no rank, no points
+  (`WeekSheets.any_final`). The ledger's live board, the lounge and My Sheet keep the
+  record-only rule; this ruling is All Sheets' alone.
 - **A side the clerk filed** keeps the dashed treatment (a dashed rule on the line plus the
   Auto tag); an assigned x2 is the hollow chip.
 - **Empty states, each with its reason:** no week ("Court convenes September 1"), no cases
@@ -1091,8 +1214,9 @@ watch the current week's record build. All on the room's no-JS spine.
   three keys the ledger uses applied to that week alone (`week_standings`, competition rank; the
   roster All Sheets reveals so ranks and selections name the same members; an absent member is
   charged the week's default error at 0/0, marked "no sheet filed"). The default order is that
-  rank; Name/Record still re-sort (§7.13). An **active week is unchanged**: selections only, no
-  rank, **no points before the week grades** (§7.13). Locked by `tests/test_docket_all_sheets.py`
+  rank; Points/Record/Name re-sort (§7.13). **An active week ranks by points so far** (Brad,
+  2026-12-09; it was selections only, no points): provisional points from revealed finals,
+  then wins, marked "PTS SO FAR", with no rank before any side is final (§7.13). Locked by `tests/test_docket_all_sheets.py`
   and `tests/test_docket_week_standings.py`.
 - **The live current-week board is the ledger's own leaderboard now (§8.3), not a slab here.**
   Brad's "current active record" is folded into the one leaderboard: the "this week" column
@@ -1238,5 +1362,5 @@ Contracts that guard grading correctness and admin operations. All test-locked �
 - **Reminders de-dup on the sent flag (`DocketWeek.last_reminder_tier`), never on cadence** (D24-eng) via `utils/reminders.py::tier_already_sent` — the shape CFB (`CfbWeek.last_reminder_type`) and Golf share (PRs #169/#170); it is why every `*-remind.timer` runs hourly.
 - **The sheet receipt is one per sitting, through the hourly desk (Brad, 2026-10-02, amending "Filed only"; ADR-070)** — every member mutation route stamps the member's `docket_sheet_receipt.touched_at` through `services/receipts.py::touch` (nothing mails from a route; a failed stamp is a log line, never a refused pick); each `club-remind` firing mails every owed row (`sent_at` null or behind `touched_at`) whose sheet is filed — eight sides the member held, `is_autopick` never — after `RECEIPT_QUIET` (ten minutes) since the last edit, and stamps `sent_at`. The noon firing (`now >= deadline_at`) waives the quiet period and words the letter as closed; an autopicked sheet is short by construction. A change after a receipt resends once as "Sheet updated"; a member whose letter this firing already carries the Docket's section is marked sent without a receipt (the reminder wins); a refused send leaves the row owed. The letter lists every side through `describe_pick` (the member's own x2 only, never an auto-designation) and the open items through `reminders.outstanding()`. A case already final when the letter goes out carries its score and verdict word ("· Final 17-24 · Win"; Mistrial; a thrown-out case "· No Contest" with no score) from `sheets.viewer_marks`, the lounge board's own per-slot read, so the letter and the room cannot disagree; the reserve shows its score but never a win, loss or mistrial (§7.3; a thrown-out reserve case still reads "· No Contest", as on the lounge board), and once a scoring side is final the list title carries the running record ("Your sheet · 3-1 · 4 to play", `sheets.record_label`), never points (Brad, Week 13 2026). `tests/test_docket_sheet_receipt.py`, `tests/test_club_desk_matrix.py`.
 - **The second-bill strip is dormant machinery:** `games.registry.second_bill_games(user)` returns open non-headliner games (empty under the dual-featured registry; retained for a future open-unfeatured game; reappearance-locked in `tests/test_docket_lounge_strip.py`); whenever it renders it is registry-generic and static (D21-eng) with its gold `.cta-outline`.
-- **All Sheets reveals on the sheet's own lock and grades with the engine's own rule** (7.13, Brad 2026-09-04): `services/sheets.py::all_sheets(week, now)` reveals a side iff `now >= week.deadline_at or picks.game_locked(game, now)`; result marks come from `grading.engine.grade_pick_outcome` behind the `is_final and not no_contest` gate `grading_pass.build_week_snapshot` uses, never a second rule; no points before the week grades; a closed week reads `roster_user_ids_as_of(deadline_at)` (ADR-048); five queries whatever the roster size (roster ids, enrollments with users, games, picks, predictions), the count locked. `tests/test_docket_all_sheets.py`.
+- **All Sheets reveals on the sheet's own lock and grades with the engine's own rule** (7.13, Brad 2026-09-04): `services/sheets.py::all_sheets(week, now)` reveals a side iff `now >= week.deadline_at or picks.game_locked(game, now)`; result marks come from `grading.engine.grade_pick_outcome` behind the `is_final and not no_contest` gate `grading_pass.build_week_snapshot` uses, never a second rule; points before the week grades are provisional (`MemberSheet.points_so_far`: revealed finals only, through the engine's `slot_points`, a No Contest adding nothing until the grade; Brad 2026-12-09), and the grade is official; a closed week reads `roster_user_ids_as_of(deadline_at)` (ADR-048); five queries whatever the roster size (roster ids, enrollments with users, games, picks, predictions), the count locked. `tests/test_docket_all_sheets.py`.
 - **A scores run never leaves week N-1 ungraded** (D12-eng amendment 2026-09-07): `cli._catch_up_previous_week` syncs and grades the previous week while its `default_error_tenths` is NULL (ADR-047's graded marker — an empty roster grades to zero result rows but still stamps it), then stops costing anything. The Tuesday 05:15 CT run is the normal grader, not the only chance; a Monday-night final that lands late still grades on Wednesday. `tests/test_docket_cli.py`.

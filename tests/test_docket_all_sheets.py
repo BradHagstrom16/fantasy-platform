@@ -5,8 +5,10 @@ Thursday): once a pick locks it releases visibility for everyone. The page
 is by member; unrevealed picks show as a sealed count in words, never a
 side; the tiebreaker number shows at its own lock; a closed week reads the
 as-of-deadline roster (ADR-048); result marks come from the grading engine
-behind the same final gate the week grade uses, and no points are shown
-before the week grades.
+behind the same final gate the week grade uses. The page is the week's
+leaderboard (Brad, 2026-12-09): ranked by points, the official standing once
+the week grades and the points so far (revealed finals only, the engine's
+slot_points) before it.
 """
 import re
 from datetime import datetime, timedelta
@@ -248,6 +250,44 @@ def test_tally_counts_final_scoring_lines_only(app, monkeypatch):
     assert sheet.tally.wins == 1 and sheet.tally.losses == 1
     assert sheet.tally.pushes == 0 and sheet.tally.pending == 1
     assert sheet.summary == '1-1 · 1 to play'
+
+
+def test_points_so_far_score_the_revealed_finals(app, monkeypatch):
+    """Provisional points (Brad, 2026-12-09) are the engine's slot_points
+    over the revealed final scoring sides: a win 1, the x2 win 2, a mistrial
+    a half, a loss 0. A No Contest waits for the grade, an unfinal side adds
+    nothing, and a sealed side never counts (nothing sealed leaks)."""
+    week = make_week(1)
+    win, x2, loss, nc, live = (make_game(week, kickoff=KICK_THU)
+                               for _ in range(5))
+    push = make_game(week, kickoff=KICK_THU, home_spread=-4.0)
+    sealed = make_game(week, kickoff=KICK_SAT)
+    user = _member('ann')
+    at(monkeypatch, IN_WEEK1)
+    for g in (win, x2, push, loss, nc, live, sealed):
+        _hold(user, week, g)
+    picks_service.set_best(user.id, week, x2.id, 'spread')
+    _final(win, 31, 17)
+    _final(x2, 31, 17)
+    _final(push, 24, 20)
+    _final(loss, 20, 17)
+    _final(nc, 31, 17)
+    nc.no_contest = True
+    _final(sealed, 31, 17)                       # final yet unrevealed: a guard
+    board = _board(week, FRIDAY)
+    assert _sheet(board, user).points_so_far == 3.5
+    assert board.any_final is True
+
+
+def test_points_so_far_wait_for_a_final(app, monkeypatch):
+    week = make_week(1)
+    thu = make_game(week, kickoff=KICK_THU)
+    user = _member('ann')
+    at(monkeypatch, IN_WEEK1)
+    _hold(user, week, thu)
+    board = _board(week, FRIDAY)                 # revealed, not final
+    assert _sheet(board, user).points_so_far is None
+    assert board.any_final is False
 
 
 # ── the number, the roster, the empty member ─────────────────────────────
@@ -526,7 +566,8 @@ def test_sheets_closed_shows_the_clerks_marks(monkeypatch, client, member):
     assert 'docket-auto-tag' in html
     assert 'docket-headliner-chip is-auto' in html
     assert 'Every sheet is on the record.' in html
-    assert 'Points post to the ledger with the week' in html
+    # The points sentence lives in the ranked note now (Brad, 2026-12-09).
+    assert 'Points post to the ledger with the week' not in html
 
 
 # ── The owner always reads their own sheet (before or after kickoff) ──────
@@ -772,7 +813,11 @@ def test_sheets_finished_week_ranks_the_drawers(monkeypatch, client, member):
     # each drawer is a ranked row: rank badge + this-week points
     assert 'docket-sheet-rank' in html
     assert 'docket-sheet-points' in html
-    assert '9.0 pts' in html
+    assert re.search(r'docket-sheet-points-fig">9\.0</b> '
+                     r'<span class="docket-sheet-points-unit">'
+                     r'<span aria-hidden="true">pts</span>'
+                     r'<span class="visually-hidden">points</span>', html)
+    assert 'pts so far' not in html               # graded: the official number
     # ranked by points: Alice (9.0, rank 1) leads the viewer (7.0, rank 2),
     # whose own drawer carries the You tag
     assert html.index('Alice') < html.index('You')
@@ -786,8 +831,8 @@ def _result(week, user, points, wins, error_tenths=0):
 
 
 def test_sheets_open_week_leaves_the_drawers_unranked(monkeypatch, client, member):
-    """An active week is the good setup unchanged: selections only, no rank,
-    no points (no points before the week grades, 7.13)."""
+    """Before any case is final there is no leaderboard yet: selections
+    only, no rank, no points (not everyone tied at 1 on 0.0)."""
     _week_with_game(1)
     db.session.commit()
     at(monkeypatch, IN_WEEK1)                       # not graded
@@ -795,6 +840,42 @@ def test_sheets_open_week_leaves_the_drawers_unranked(monkeypatch, client, membe
     assert 'docket-week-standings' not in html
     assert 'docket-sheet-rank' not in html
     assert 'docket-sheet-points' not in html
+    assert 'Points so far' not in html
+
+
+def test_sheets_live_week_ranks_by_points_so_far(monkeypatch, client, member):
+    """The live week is a leaderboard (Brad, 2026-12-09): each drawer carries
+    its rank and points so far, ordered by points then wins with no ?sort,
+    ties sharing a competition rank; the Points link reads active."""
+    week = make_week(1)
+    g1 = make_game(week, kickoff=KICK_THU, home='Utah Utes',
+                   away='Idaho Vandals')
+    g2 = make_game(week, kickoff=KICK_THU, home='Ohio Bobcats',
+                   away='Kent State')
+    champ = _member('champ', display_name='Champ')
+    rival = _member('rival', display_name='Rival')
+    at(monkeypatch, IN_WEEK1)
+    _hold(champ, week, g1, side='home')           # the x2 win: 2.0
+    picks_service.set_best(champ.id, week, g1.id, 'spread')
+    _hold(member, week, g1, side='away')          # a loss
+    _hold(member, week, g2, side='home')          # a win: 1.0, 1-1
+    _hold(rival, week, g2, side='home')           # a win: 1.0, 1-0
+    _final(g1, 31, 17)
+    _final(g2, 31, 17)
+    db.session.commit()
+    at(monkeypatch, '2026-09-04T12:00:00')        # Friday, the Thu cases final
+    html = _page(client)
+    # Points, then wins (a shared rank), then fewer losses within the tie.
+    assert _name_order(html) == ['Champ', 'Rival', 'member']
+    assert 'visually-hidden">Rank </span>1</span>' in html     # Champ, alone
+    assert 'visually-hidden">Rank </span>2 <span class="docket-ledger-tied">' in html
+    assert 'points so far' in html                # the reader's words
+    assert html.count('<span class="docket-ledger-tied">tied</span>') == 2
+    assert re.search(r'docket-sheet-points-fig">2\.0</b>', html)
+    assert 'pts so far' in html
+    assert 'Points so far count finished cases' in html
+    assert re.search(r'docket-sheets-sort-link is-active[^>]*>Points', html)
+    assert 'Sorted by' not in html and 'Default order' not in html
 
 
 # ── collapsible drawers, find, sort (Brad, 2026-09-08) ─────────────────────
@@ -876,9 +957,10 @@ def test_sheets_sort_by_record(monkeypatch, client, member):
     assert 'Sorted by record' in html
 
 
-def test_sheets_default_sort_is_record_then_name(monkeypatch, client, member):
-    """Active-week default (Brad, 2026-09-12): record, then name. No ?sort, so
-    the reset caption stays hidden and Record reads active."""
+def test_sheets_default_sort_is_points_then_name(monkeypatch, client, member):
+    """Active-week default (Brad, 2026-12-09; record before it): points so
+    far, then name. No ?sort, so the reset caption stays hidden and Points
+    reads active."""
     week = make_week(1)
     thu = make_game(week, kickoff=KICK_THU, home='Utah Utes',
                     away='Idaho Vandals')
@@ -892,17 +974,17 @@ def test_sheets_default_sort_is_record_then_name(monkeypatch, client, member):
     at(monkeypatch, '2026-09-04T12:00:00')        # Friday, the Thu case revealed
     html = client.get('/docket/sheets').data.decode()
     order = _name_order(html)
-    assert order[0] == 'Champ'                    # record leads with no ?sort
+    assert order[0] == 'Champ'                    # points lead with no ?sort
     assert order.index('Amy') < order.index('Zeb')  # ties fall to name asc
-    # The default: no reset caption, but Record reads active with its caret.
-    assert 'Sorted by record' not in html and 'Default order' not in html
-    assert re.search(r'docket-sheets-sort-link is-active[^>]*>Record', html)
+    # The default: no reset caption, but Points reads active with its caret.
+    assert 'Sorted by' not in html and 'Default order' not in html
+    assert re.search(r'docket-sheets-sort-link is-active[^>]*>Points', html)
 
 
-def test_sheets_unrecognized_sort_falls_to_record_on_active_week(
+def test_sheets_unrecognized_sort_falls_to_points(
         monkeypatch, client, member):
-    """An unrecognized ?sort on an active week falls to the record default, not
-    to bare name order with no active control — and stays implicit (no reset)."""
+    """An unrecognized ?sort falls to the points default, not to bare name
+    order with no active control — and stays implicit (no reset)."""
     week = make_week(1)
     thu = make_game(week, kickoff=KICK_THU, home='Utah Utes',
                     away='Idaho Vandals')
@@ -915,14 +997,14 @@ def test_sheets_unrecognized_sort_falls_to_record_on_active_week(
     db.session.commit()
     at(monkeypatch, '2026-09-04T12:00:00')
     html = client.get('/docket/sheets?sort=bogus').data.decode()
-    assert _name_order(html)[0] == 'Champ'        # record leads, not alphabetical
-    assert 'Sorted by record' not in html and 'Default order' not in html
-    assert re.search(r'docket-sheets-sort-link is-active[^>]*>Record', html)
+    assert _name_order(html)[0] == 'Champ'        # points lead, not alphabetical
+    assert 'Sorted by' not in html and 'Default order' not in html
+    assert re.search(r'docket-sheets-sort-link is-active[^>]*>Points', html)
 
 
 def test_sheets_graded_week_default_stays_rank(monkeypatch, client, member):
-    """The record default is active-week only (Brad Q2): a graded week keeps
-    its official points-rank default, never record."""
+    """A graded week's default is its official points rank (points, then
+    wins, then off by), never record; the Points link reads active."""
     week = _week_with_game(1)
     week.default_error_tenths = 0
     alice = _member('alice', display_name='Alice')
@@ -933,7 +1015,65 @@ def test_sheets_graded_week_default_stays_rank(monkeypatch, client, member):
     html = client.get('/docket/sheets?week=1').data.decode()
     # Points rank (member 9.0) leads, not the record sort (Alice's 8 wins).
     assert html.index('You') < html.index('Alice')
-    assert 'Sorted by record' not in html         # no default record caption
+    assert 'Sorted by' not in html                # the default: no caption
+    assert re.search(r'docket-sheets-sort-link is-active[^>]*>Points', html)
+
+
+def test_sheets_points_sort_reverses(monkeypatch, client, member):
+    """?sort=points&dir=asc flips the leaderboard; the rank stays the
+    standing's own on every row."""
+    week = _week_with_game(1)
+    week.default_error_tenths = 0
+    alice = _member('alice', display_name='Alice')
+    _result(week, member, 9.0, 4, 5)              # rank 1
+    _result(week, alice, 7.0, 8, 5)               # rank 2
+    db.session.commit()
+    at(monkeypatch, WEEK2_CLOCK)
+    html = client.get('/docket/sheets?week=1&sort=points&dir=asc').data.decode()
+    assert _name_order(html) == ['Alice', 'member']
+    assert 'Sorted by points, ascending' in html
+    assert html.index('Rank </span>2<') < html.index('Rank </span>1<')
+
+
+def _sort_href(html, label):
+    m = re.search(r'class="docket-sheets-sort-link[^"]*"\s+href="([^"]+)"[^>]*>'
+                  + label, html)
+    return m.group(1).replace('&amp;', '&')
+
+
+def test_sheets_controls_keep_an_addressed_week(monkeypatch, client, member):
+    """From ?week=1 during Week 2, every sort link, the find form and both
+    resets stay on Week 1 (CodeRabbit on #291: they fell to this week)."""
+    for n in (1, 2):
+        _week_with_game(n)
+    _member('alice', display_name='Alice Adams')
+    db.session.commit()
+    at(monkeypatch, WEEK2_CLOCK)                   # this week is Week 2
+    html = client.get('/docket/sheets?week=1').data.decode()
+    for label in ('Points', 'Record', 'Name'):
+        href = _sort_href(html, label)
+        assert 'week=1' in href, href
+        assert 'The Week 1 Sheets' in client.get(href).data.decode()
+    assert 'name="week" value="1"' in html         # the find form
+    found = client.get(
+        '/docket/sheets?week=1&sort=name&dir=desc&q=adams').data.decode()
+    assert 'The Week 1 Sheets' in found
+    all_sheets = re.search(r'href="([^"]+)">All sheets', found).group(1)
+    default = re.search(r'href="([^"]+)">Default order', found).group(1)
+    assert 'week=1' in all_sheets and 'week=1' in default
+
+
+def test_sheets_controls_stay_unpinned_on_this_week(
+        monkeypatch, client, member):
+    """With no ?week, the controls read this week and never pin a number."""
+    for n in (1, 2):
+        _week_with_game(n)
+    db.session.commit()
+    at(monkeypatch, WEEK2_CLOCK)
+    html = _page(client)
+    for label in ('Points', 'Record', 'Name'):
+        assert 'week=' not in _sort_href(html, label)
+    assert 'name="week"' not in html
 
 
 def test_sheets_sort_and_find_compose(monkeypatch, client, member):

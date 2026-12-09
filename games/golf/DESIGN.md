@@ -16,6 +16,118 @@ colors:
   golf-marker: "#B3261E"         # --golf-marker: deduction state only (CUT, WD, DQ, Penalty $15, Unpaid) (5.4:1)
   golf-course: "#006747"         # --golf-course: environmental state only (a tournament is live) (5.7:1)
   golf-subnav-black: "#0F110D"   # graphite-cast near-black; the .subnav-golf bar
+# The root DESIGN.md's typography block, restated verbatim: `impeccable context
+# --target games/golf/…` loads this file INSTEAD of the root one, so without it the
+# room has no type ramp. tests/test_design_room_frontmatter.py keeps it equal to the root.
+typography:
+  display:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "2.4rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  headline:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.9rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  title:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  body:
+    fontFamily: "'Newsreader', Georgia, serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.65
+  label:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.9rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
+  eyebrow:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.85rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.14em"
+  # The enumerated type ramp. The six roles above name the canonical voices;
+  # this map is the full set of steps the platform + game rooms are allowed to
+  # use, so anything off it reads as drift. Round increments only: near
+  # neighbours (0.66/0.68/0.72/0.74/0.76/0.78rem and friends) resolve to the
+  # nearest step rather than earning one of their own.
+  scale:
+    step-0-60: "0.6rem"
+    step-0-65: "0.65rem"
+    step-0-70: "0.7rem"
+    step-0-75: "0.75rem"
+    step-0-80: "0.8rem"
+    step-0-95: "0.95rem"
+    step-1-05: "1.05rem"
+    step-1-10: "1.1rem"
+    step-1-15: "1.15rem"
+    step-1-20: "1.2rem"
+    step-1-25: "1.25rem"
+    step-1-30: "1.3rem"
+    step-1-35: "1.35rem"
+    step-1-40: "1.4rem"
+    step-1-60: "1.6rem"
+    step-1-70: "1.7rem"
+    step-1-80: "1.8rem"
+    step-2-00: "2rem"
+    step-2-20: "2.2rem"
+    step-2-60: "2.6rem"
+    step-2-80: "2.8rem"
+    step-3-00: "3rem"
+    step-3-50: "3.5rem"
+    step-4-00: "4rem"
+    step-4-50: "4.5rem"
+    step-5-00: "5rem"
+    step-6-00: "6rem"
+    step-7-00: "7rem"
+  # The room's own voices (§6.6 Typography and the money), as the .golf-* rules ship them.
+  hero-figure:                     # .golf-hero-figure, one per screen, lining figures
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "clamp(52px, 17.5vw, 72px)"
+    fontWeight: 600
+    lineHeight: 0.9
+    letterSpacing: "0.01em"
+    fontFeature: "'lnum' on"
+  rank:                            # .golf-sheet-rank ("T4", "12"); never a column of money
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1
+    fontFeature: "'lnum' on"
+  money:                           # .golf-money, right-aligned to one shared edge
+    fontFamily: "'Newsreader', Georgia, serif"
+    fontWeight: 500
+    fontFeature: "'tnum' on, 'lnum' on"
+  sheet-label:                     # .golf-label, uppercase, pencil; over a list or value, never a heading
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.95rem"
+    fontWeight: 500
+    lineHeight: 1
+    letterSpacing: "0.14em"
+components:
+  button-pick:                     # .btn.btn-game.golf-btn, "Spend a golfer"; Teko 500 1.25rem
+    backgroundColor: "{colors.golf-pen}"
+    textColor: "#F3EFE6"
+    rounded: "3px"
+    padding: "0.625rem 1.125rem 0.4375rem"
+  button-pick-hover:
+    backgroundColor: "{colors.golf-pen-lift}"
+    textColor: "#F3EFE6"
+    rounded: "3px"
+  chip:                            # .golf-chip, worded state only; border is currentColor
+    backgroundColor: "transparent"
+    textColor: "{colors.golf-ink}"
+    rounded: "2px"
+    padding: "1px 6px 0"
 ---
 
 # Design System: The Pay Sheet
