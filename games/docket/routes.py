@@ -301,6 +301,7 @@ def index():
     viewer_record, results = (
         viewer_sheet(current_user.id, week, picks_service.now_naive())
         if not preview else (None, {}))
+    viewer_points = _viewer_week_points(week, viewer_record)
     held = {(p['game_id'], p['market']): p for p in sheet['picks']}
     slot_map = {p['slot']: p for p in sheet['picks']}
     locked_ids = set(sheet['locked_game_ids'])
@@ -413,8 +414,25 @@ def index():
         sheet_return=sheet_return,
         results=results,
         viewer_record=viewer_record,
+        viewer_points=viewer_points,
         result_words=RESULT_WORDS,
     )
+
+
+def _viewer_week_points(week, viewer_record):
+    """The viewer's points for the week on My Sheet's filed card (Brad,
+    2026-12-09): the week grade's official figure once it posts, else the
+    points so far from their final sides, the number All Sheets prints on
+    the same member's row. None before any side of theirs is final."""
+    if viewer_record is None or viewer_record.tally is None:
+        return None
+    if week.default_error_tenths is not None:          # graded
+        standings = week_standings(week.week_number)
+        row = next((r for r in standings.rows
+                    if r.enrollment.user_id == current_user.id), None)
+        if row is not None:
+            return {'points': row.points, 'provisional': False}
+    return {'points': viewer_record.points_so_far or 0.0, 'provisional': True}
 
 
 # --------------------------------------------------------------------------
@@ -645,8 +663,7 @@ def _sheets_standings(members, standings, any_final):
         } for r in standings.rows}
     if not any_final:
         return {}
-    keys = {m.user_id: (m.points_so_far or 0.0,
-                        m.tally.wins if m.tally else 0) for m in members}
+    keys = {m.user_id: m.live_key() for m in members}
     rows = {}
     for m in members:
         key = keys[m.user_id]
@@ -654,7 +671,7 @@ def _sheets_standings(members, standings, any_final):
         rows[m.user_id] = {
             'rank': rank, 'points': m.points_so_far or 0.0,
             'provisional': True, 'absent': False,
-            'key': key + (-(m.tally.losses if m.tally else 0),),
+            'key': m.live_order(),
         }
     counts = Counter(row['rank'] for row in rows.values())
     for row in rows.values():

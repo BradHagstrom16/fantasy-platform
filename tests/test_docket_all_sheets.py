@@ -1088,3 +1088,13 @@ def test_sheets_sort_and_find_compose(monkeypatch, client, member):
     assert 'name="sort" value="name"' in html
     assert 'name="dir" value="desc"' in html
     assert 'Matching sheets' in html
+
+
+def test_sheets_page_is_one_column_on_a_wide_screen():
+    """2026-12-09: a leaderboard line keeps its figures near its name, so the
+    page's column (nav, note, find, sort, list) caps at one measure; the
+    empty-state card keeps its own centered width."""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / 'static' / 'css'
+           / 'style.css').read_text()
+    assert '.docket-sheets-page > :not(.docket-empty) { max-width: 46rem; }' in css

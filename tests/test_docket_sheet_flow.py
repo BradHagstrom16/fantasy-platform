@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from extensions import db
+from games.docket.models import DocketWeekResult
 from games.docket.services import picks as picks_service
 from games.docket.services.picks import PickError
 from tests._docket_fixtures import (
@@ -533,6 +534,50 @@ def test_the_filed_card_and_rail_carry_the_running_record(
     assert 'Cases score here as they finish.' in html
     assert 'The docket closed Sunday 12:00 PM CT. Verdicts to follow.' not in html
     assert 'The docket is closed. Verdicts are landing.' in html
+
+
+def _filed_points(html):
+    card = html[html.index('docket-filed-record'):]
+    m = re.search(r'docket-sheet-points-fig">([\d.]+)</b> <span class="docket-sheet-points-unit">'
+                  r'<span aria-hidden="true">([^<]+)</span>', card)
+    return m.group(1), m.group(2)
+
+
+def test_the_filed_card_carries_the_points_so_far(monkeypatch, client, member):
+    """Beside the record, the week's points so far (Brad, 2026-12-09): the x2
+    win counts 2, the loss 0, the number All Sheets prints on this row."""
+    week = make_week(1)
+    games = [make_game(week, kickoff=KICK_SAT) for _ in range(8)]
+    week.tiebreaker_game_id = games[7].id
+    db.session.commit()
+    at(monkeypatch, IN_WEEK1)
+    _file_eight_with_x2_and_number(client, week, games)   # x2 on games[0]
+    _final(games[0], home=30, away=20)      # x2 win: 2.0
+    _final(games[1], home=20, away=30)      # loss: 0
+    db.session.commit()
+    at(monkeypatch, '2026-09-06T18:00:00')
+    assert _filed_points(client.get('/docket/').data.decode()) == ('2.0', 'pts so far')
+    sheets = client.get('/docket/sheets').data.decode()
+    assert re.search(r'docket-sheet-points-fig">2\.0<', sheets)
+
+
+def test_the_filed_card_reads_the_official_points_once_graded(
+        monkeypatch, client, member):
+    """Once the week grades the card prints the grade's figure, plain "pts"."""
+    week = make_week(1)
+    games = [make_game(week, kickoff=KICK_SAT) for _ in range(8)]
+    week.tiebreaker_game_id = games[7].id
+    db.session.commit()
+    at(monkeypatch, IN_WEEK1)
+    _file_eight_with_x2_and_number(client, week, games)
+    _final(games[0], home=30, away=20)
+    week.default_error_tenths = 0
+    db.session.add(DocketWeekResult(
+        user_id=member.id, week_id=week.id, points=2.5, wins=2,
+        error_tenths=0, graded_at=datetime(2026, 9, 8, 4, 0)))
+    db.session.commit()
+    at(monkeypatch, '2026-09-06T18:00:00')
+    assert _filed_points(client.get('/docket/').data.decode()) == ('2.5', 'pts')
 
 
 def test_verdict_lands_case_by_case_before_the_deadline(

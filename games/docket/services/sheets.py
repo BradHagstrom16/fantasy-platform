@@ -163,6 +163,18 @@ class MemberSheet:
     # grade is the official number.
     points_so_far: float | None = None
 
+    def live_key(self) -> tuple[float, int]:
+        """An ungraded week's standing: points so far, then wins (Brad,
+        2026-12-09). All Sheets ranks on it and so does the lounge's weekly
+        board, so the two never name a different leader (§7.13)."""
+        return (self.points_so_far or 0.0,
+                self.tally.wins if self.tally else 0)
+
+    def live_order(self) -> tuple[float, int, int]:
+        """``live_key``, then fewer losses: the order the rows print in
+        (descending). A tie on it falls to the all_sheets name order."""
+        return self.live_key() + (-(self.tally.losses if self.tally else 0),)
+
     def marks(self) -> tuple[StripMark, ...]:
         """The mark strip: eight scoring squares in the order the lines
         print (revealed first, then sealed, then open), plus the reserve

@@ -5572,23 +5572,36 @@ html:active-view-transition-type(door-out)::view-transition-new(root) {
 .home-shell .hl-record .sep { color: var(--bone-mute); padding: 0 .06em; }
 
 /* --- The lounge standings board (Brad, 2026-09-12) ---
-   The field below the viewer's own line, the survivor .rolls shape reused. The
-   weekly value is a compact two-tone record (the panel's own w/l tokens at row
-   scale, so the ledger reads green and red at a glance with no point moving);
-   the season value is the roll-pts figure. "Yours" wears the panel accent, not
-   the survivor gold, so each headliner stays cohesive with its own signature
-   (§6.5: garnet means yours). */
+   The field below the viewer's own line, the survivor .rolls shape reused.
+   Both boards lead with the roll-pts figure they rank by: the season's points,
+   or the week's points so far (2026-12-09, ranked as All Sheets ranks them).
+   The weekly tagline keeps the two-tone record upright inside the italic line
+   (the panel's own w/l tokens, so the week still reads green and red at a
+   glance). "Yours" wears the panel accent, not the survivor gold, so each
+   headliner stays cohesive with its own signature (§6.5: garnet means yours). */
 .home-shell .hl-standings { margin-top: .35rem; }
 .home-shell .roll-meta { min-width: 0; }
 .home-shell .roll-record {
   font-family: var(--font-teko);
-  font-weight: 700;
-  font-size: 1.35rem;
+  font-style: normal;
+  font-weight: 600;
+  font-size: .95rem;
   line-height: 1;
   letter-spacing: .02em;
   font-variant-numeric: tabular-nums;
   color: var(--lounge-warm-white);
-  justify-self: end;
+}
+/* On a phone, and in a three-headliner column (~335px from 1100px), the points
+   take the line under the name: the Pay Sheet's answer (above) to the same
+   squeeze. Beside a 36px rank the figure left a name ~110px and broke
+   "Sandy Rivers" in two. */
+@media (max-width: 575px) {
+  .home-shell .hl-panel--docket .roll-row { grid-template-columns: 36px 1fr; row-gap: .15rem; }
+  .home-shell .hl-panel--docket .roll-pts { grid-column: 2; justify-self: start; }
+}
+@media (min-width: 1100px) {
+  .home-shell .hl-duo--trio .hl-panel--docket .roll-row { grid-template-columns: 36px 1fr; row-gap: .15rem; }
+  .home-shell .hl-duo--trio .hl-panel--docket .roll-pts { grid-column: 2; justify-self: start; }
 }
 .home-shell .roll-record .w { color: var(--live-green); }
 .home-shell .roll-record .l { color: var(--live-red); }
@@ -18360,8 +18373,16 @@ body.game-docket .form-select:focus {
 .docket-rail-record { display: inline-flex; }
 .docket-rail-record .docket-record-fig { font-size: 1.3rem; }
 /* The record on the filed / closed standing card: the bold "how am I doing"
-   answer, figure over its mark strip, above the facts line. */
-.docket-filed-record { margin: .1rem 0 .55rem; }
+   answer, figure over its mark strip, above the facts line. The week's points
+   (2026-12-09) sit at the card's right edge, the All Sheets figure reused, so
+   the member's own number reads the same on both pages. */
+.docket-filed-record {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: .1rem 0 .55rem;
+}
 
 /* --- The reserve, spelled out: the rail's slot-9 frame carries the word --- */
 .docket-slot-num-reserve {
@@ -19365,6 +19386,12 @@ body.game-docket .back-link:focus-visible {
    always beside the color (6.5). The dashed rule is the room's provenance
    grammar for a side the clerk filed. No side stripes. --- */
 .docket-sheets-page { padding-bottom: 3rem; }
+/* One column on a wide screen (2026-12-09): a leaderboard line is a name and
+   its figures, and at the full container a member's record and points sat
+   ~730px from their name at 1280. The week nav, the note, find, sort and the
+   list share one measure, flush left under the hero's H1. The empty states
+   keep their own centered card. */
+.docket-sheets-page > :not(.docket-empty) { max-width: 46rem; }
 .docket-sheets-lede { margin-top: 1.5rem; }
 /* --- All Sheets find field --- */
 .docket-sheets-find { margin-top: 1rem; }
