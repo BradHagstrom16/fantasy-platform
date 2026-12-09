@@ -28,6 +28,100 @@ colors:
   cfb-lost-life: "#E63946"     # one life spent  — platform --live-red (distinct from identity crimson; AA as text on canvas/surface ONLY)
   cfb-eliminated: "#6E625F"    # out of the pool — warm ash (NEVER as text; background/border only, white on top)
   cfb-pending: "#9A8F88"       # unresolved      — muted warm bone (quiet, not alarming)
+# The root DESIGN.md's typography block, restated verbatim: `impeccable context
+# --target games/cfb/…` loads this file INSTEAD of the root one, so without it the
+# room has no type ramp. tests/test_design_room_frontmatter.py keeps it equal to the root.
+typography:
+  display:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "2.4rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  headline:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.9rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  title:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  body:
+    fontFamily: "'Newsreader', Georgia, serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.65
+  label:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.9rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
+  eyebrow:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.85rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.14em"
+  # The enumerated type ramp. The six roles above name the canonical voices;
+  # this map is the full set of steps the platform + game rooms are allowed to
+  # use, so anything off it reads as drift. Round increments only: near
+  # neighbours (0.66/0.68/0.72/0.74/0.76/0.78rem and friends) resolve to the
+  # nearest step rather than earning one of their own.
+  scale:
+    step-0-60: "0.6rem"
+    step-0-65: "0.65rem"
+    step-0-70: "0.7rem"
+    step-0-75: "0.75rem"
+    step-0-80: "0.8rem"
+    step-0-95: "0.95rem"
+    step-1-05: "1.05rem"
+    step-1-10: "1.1rem"
+    step-1-15: "1.15rem"
+    step-1-20: "1.2rem"
+    step-1-25: "1.25rem"
+    step-1-30: "1.3rem"
+    step-1-35: "1.35rem"
+    step-1-40: "1.4rem"
+    step-1-60: "1.6rem"
+    step-1-70: "1.7rem"
+    step-1-80: "1.8rem"
+    step-2-00: "2rem"
+    step-2-20: "2.2rem"
+    step-2-60: "2.6rem"
+    step-2-80: "2.8rem"
+    step-3-00: "3rem"
+    step-3-50: "3.5rem"
+    step-4-00: "4rem"
+    step-4-50: "4.5rem"
+    step-5-00: "5rem"
+    step-6-00: "6rem"
+    step-7-00: "7rem"
+  # The room's own voice (§6.8 "numbers carry the tension"), as style.css ships it.
+  critical-number:                 # .cfb-status-num: lives, survivors, the week; always labelled
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.6rem"
+    fontWeight: 600
+    lineHeight: 1
+components:
+  button-game:                     # .btn-game under body.game-cfb
+    backgroundColor: "{colors.cfb-crimson}"
+    textColor: "{colors.cfb-bone}"
+    rounded: "0.5rem"
+    padding: "0.5rem 1rem"
+  button-game-hover:
+    backgroundColor: "{colors.cfb-crimson-bright}"
+    textColor: "{colors.cfb-bone}"
+    rounded: "0.5rem"
+  team-chip:                       # .cfb-team-chip, a held or spent team; hairline-strong edge
+    backgroundColor: "{colors.cfb-raised}"
+    textColor: "{colors.cfb-bone}"
+    rounded: "0.3rem"
+    padding: "0.3rem 0.6rem"
 ---
 
 # Design System: CFB Survivor Pool
