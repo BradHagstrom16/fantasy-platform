@@ -415,6 +415,25 @@ def test_docket_prefetched_events_finalize_without_http(app, monkeypatch):
         'a Saturday grade attempt is the ordinary WeekNotReady no-op'
 
 
+def test_docket_consumer_fails_the_pass_on_a_refused_matchup(app, monkeypatch):
+    """A refused matchup comes back as 'partial' with an error recorded. The
+    healthy game still lands, then the consumer raises so the shared pass
+    reports error (the CLI exits 1) instead of a green run."""
+    week, game = _seed_docket()
+    other = docket.make_game(week, kickoff=DK_KICK, home='Army', away='Navy')
+    other.api_event_id = 'e-2'
+    db.session.commit()
+    docket.at(monkeypatch, DK_NOW_4H)
+    events = {NCAAF: [_event('e-1', 'Notre Dame', 'Wisconsin', 27, 17),
+                      _event('e-2', 'Air Force', 'Navy', 24, 27)]}
+
+    with pytest.raises(RuntimeError, match='e-2'):
+        docket_gameday.CONSUMER.apply(events)
+
+    assert game.is_final is True and (game.home_score, game.away_score) == (27, 17)
+    assert other.is_final is False and other.home_score is None
+
+
 def test_docket_sync_never_fetches_a_sport_absent_from_the_dict(app):
     week = docket.make_week(1)
     ncaaf = docket.make_game(week, kickoff=DK_KICK, home='A', away='B')
