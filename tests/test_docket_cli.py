@@ -720,6 +720,7 @@ def _edge_consensus(games, exclude=()):
     it cares about. Games in ``exclude`` are omitted (they read as unmatched)."""
     return {
         g.api_event_id: {
+            'home_team': g.home_team, 'away_team': g.away_team,
             'cons_spread': g.home_spread, 'cons_total': g.total_points,
             'spreads': [g.home_spread], 'totals': [g.total_points],
         }

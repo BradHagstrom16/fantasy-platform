@@ -162,6 +162,83 @@ def test_matching_is_by_event_id_only(app):
     assert summary['unmatched'] == 1
 
 
+# --- Neutral-site home/away flip (Army-Navy 2026) ---------------------------
+# Captured from The Odds API, 2026-12-14: GET /v4/sports/americanfootball_ncaaf/
+# scores/?daysFrom=3, the Army-Navy event. The Dec 8 import had stored this
+# same event id as Navy @ Army; by the time it finished, the feed called Navy
+# the HOME team. Army won 27-24. Assigning scores by the FEED's home/away
+# label wrote Army's 27 into the row's away column (Navy) and graded the
+# spread backwards. Scores must follow the stored team names.
+ARMY_NAVY_FEED = {
+    'id': 'ea19c798fc1f9c5f8c38a3a60be9448f',
+    'commence_time': '2026-12-12T20:13:56Z',
+    'completed': True,
+    'home_team': 'Navy Midshipmen',
+    'away_team': 'Army Black Knights',
+    'scores': [
+        {'name': 'Army Black Knights', 'score': '27'},
+        {'name': 'Navy Midshipmen', 'score': '24'},
+    ],
+    'last_update': '2026-12-13T04:49:45Z',
+}
+
+
+def _army_navy_row(week):
+    return _seed_game(week, ARMY_NAVY_FEED['id'], home='Army Black Knights',
+                      away='Navy Midshipmen', home_spread=2.5, total=37.5)
+
+
+def test_a_flipped_home_designation_scores_by_the_stored_team_names(app):
+    week = make_week(1)
+    game = _army_navy_row(week)
+    db.session.commit()
+
+    summary, _mock = _run(app, [ARMY_NAVY_FEED])
+
+    assert (game.home_score, game.away_score) == (27, 24), \
+        'Army is the stored home team and scored 27'
+    assert game.is_final is True
+    assert summary['errors'] == []
+
+
+def test_a_flipped_feed_corrects_a_row_it_already_swapped(app):
+    """The production repair: the row went final with the scores swapped.
+    The next scores run lands the right pair as a correction, and the
+    verdict captures the pre-fix results so the flipped sides are buzzed."""
+    week = make_week(1)
+    game = _army_navy_row(week)
+    game.home_score, game.away_score, game.is_final = 24, 27, True
+    db.session.commit()
+
+    summary, _mock = _run(app, [ARMY_NAVY_FEED])
+
+    assert (game.home_score, game.away_score) == (27, 24)
+    assert summary['already_final'] == 1
+    assert summary['scores_written'] == 1
+    [verdict] = summary['verdict_games']
+    assert verdict['kind'] == 'corrected'
+    assert verdict['game_id'] == game.id
+
+
+def test_a_feed_naming_other_teams_writes_nothing_and_fails_loud(app):
+    """Same event id, different matchup: a genuine identity problem. No
+    score is guessed onto the row, and the run reports it."""
+    week = make_week(1)
+    game = _army_navy_row(week)
+    db.session.commit()
+
+    wrong = dict(ARMY_NAVY_FEED, home_team='Air Force Falcons', scores=[
+        {'name': 'Army Black Knights', 'score': '27'},
+        {'name': 'Air Force Falcons', 'score': '24'},
+    ])
+    summary, _mock = _run(app, [wrong])
+
+    assert (game.home_score, game.away_score) == (None, None)
+    assert game.is_final is False
+    assert summary['status'] == 'partial'
+    assert any(ARMY_NAVY_FEED['id'] in err for err in summary['errors'])
+
+
 def test_one_sport_failing_never_costs_the_other_its_update(app):
     from games.docket.services.scores import sync_scores
 
@@ -270,11 +347,16 @@ LIVE_NOT_STARTED = {
 }
 
 
+def _stored(event):
+    """The row's (home, away) as the import stored them from this event."""
+    return event['home_team'], event['away_team']
+
+
 def test_live_completed_payload_parses():
     """The branch no mocked test could prove: a real populated scores array."""
     from games.docket.services.scores import _event_scores
 
-    assert _event_scores(LIVE_COMPLETED) == (3, 2)
+    assert _event_scores(LIVE_COMPLETED, *_stored(LIVE_COMPLETED)) == (3, 2)
 
 
 def test_live_in_progress_payload_parses_but_is_not_final():
@@ -282,7 +364,7 @@ def test_live_in_progress_payload_parses_but_is_not_final():
     leaves is_final alone, which is what keeps a live score out of grading."""
     from games.docket.services.scores import _event_scores
 
-    assert _event_scores(LIVE_IN_PROGRESS) == (8, 2)
+    assert _event_scores(LIVE_IN_PROGRESS, *_stored(LIVE_IN_PROGRESS)) == (8, 2)
     assert LIVE_IN_PROGRESS['completed'] is False
 
 
@@ -290,7 +372,7 @@ def test_live_not_started_payload_yields_no_scores():
     """scores is null, not absent and not []."""
     from games.docket.services.scores import _event_scores
 
-    assert _event_scores(LIVE_NOT_STARTED) == (None, None)
+    assert _event_scores(LIVE_NOT_STARTED, *_stored(LIVE_NOT_STARTED)) == (None, None)
 
 
 def test_live_payload_sport_agnostic_shape_matches_the_hand_built_fixtures():

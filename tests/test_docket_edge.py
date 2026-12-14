@@ -32,11 +32,13 @@ def _game(**kw):
     return SimpleNamespace(**base)
 
 
-def _cons(spread=None, total=None, spreads=None, totals=None):
+def _cons(spread=None, total=None, spreads=None, totals=None,
+          home='Home', away='Away'):
     """A consensus dict as consensus_from_event builds it."""
     spreads = spreads if spreads is not None else ([] if spread is None else [spread])
     totals = totals if totals is not None else ([] if total is None else [total])
-    return {'spreads': spreads, 'totals': totals,
+    return {'home_team': home, 'away_team': away,
+            'spreads': spreads, 'totals': totals,
             'cons_spread': edge.median(spreads) if spreads else None,
             'cons_total': edge.median(totals) if totals else None}
 
@@ -147,6 +149,31 @@ def test_analyze_ranks_by_probability_and_reports_unmatched():
     assert all(r['game_id'] == 1 for r in rows)  # only the matched game scored
     assert len(rows) == 2  # a spread side and a total side
     assert all(r['pickable'] is True for r in rows)
+
+
+def test_analyze_orients_a_flipped_event_onto_the_stored_home_team():
+    """Neutral site: the row stores Navy @ Army with Army +2.5 frozen; the
+    feed now calls Navy home at Navy -2.5 (Army +2.5, no movement). The
+    consensus must read +2.5 for Army, a coin flip, never -2.5."""
+    submit = datetime(2026, 9, 18, 12, 0, tzinfo=UTC)
+    deadline = datetime(2027, 1, 1, tzinfo=UTC)
+    game = _game(id=1, api_event_id='an', sport='americanfootball_ncaaf',
+                 home_team='Army', away_team='Navy', home_spread=2.5)
+    consensus = {'an': _cons(spread=-2.5, total=45.0, home='Navy', away='Army')}
+    rows, unmatched = edge.analyze([game], consensus, submit, deadline)
+    assert unmatched == []
+    [spread] = [r for r in rows if r['market'] == 'spread']
+    assert abs(spread['prob'] - 0.5) < 1e-9
+
+
+def test_analyze_treats_an_event_naming_other_teams_as_unmatched():
+    submit = datetime(2026, 9, 18, 12, 0, tzinfo=UTC)
+    deadline = datetime(2027, 1, 1, tzinfo=UTC)
+    game = _game(id=1, api_event_id='an', home_team='Army', away_team='Navy')
+    consensus = {'an': _cons(spread=-2.5, total=45.0, home='Air Force', away='Army')}
+    rows, unmatched = edge.analyze([game], consensus, submit, deadline)
+    assert unmatched == [game]
+    assert rows == []
 
 
 def test_expected_points_doubles_the_headliner():
@@ -262,7 +289,10 @@ def test_analyze_blends_only_projected_nfl_games():
                 away_team='Los Angeles Chargers', home_spread=-7.0, total_points=50.0)
     cfb = _game(id=2, api_event_id='b', sport=CFB, home_team='Buffalo Bulls',
                 away_team='Kent State Golden Flashes')
-    consensus = {'a': _cons(spread=-7.0, total=50.0), 'b': _cons(spread=-3.0, total=45.0)}
+    consensus = {'a': _cons(spread=-7.0, total=50.0, home='Buffalo Bills',
+                            away='Los Angeles Chargers'),
+                 'b': _cons(spread=-3.0, total=45.0, home='Buffalo Bulls',
+                            away='Kent State Golden Flashes')}
     proj = {'Bills': 30.4, 'Chargers': 19.7}
     rows, _ = edge.analyze([nfl, cfb], consensus, submit, deadline, proj, 0.25)
     by = {(r['game_id'], r['market']): r for r in rows}

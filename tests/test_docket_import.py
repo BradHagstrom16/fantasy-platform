@@ -252,6 +252,41 @@ def test_summary_reports_created_locked_and_skipped(app):
     assert summary['skipped_out_of_window'] == 1
 
 
+ARMY_NAVY = _event('e-an', 'Army Black Knights', 'Navy Midshipmen',
+                   '2026-09-06T20:00:00Z')
+
+
+def test_a_flipped_home_designation_locks_the_stored_home_teams_spread(app):
+    """Neutral site: /events stored Navy @ Army, /odds for the same id calls
+    Navy home (Navy -2.5). home_spread is the STORED home team's number, so
+    it must lock Army's +2.5, never the feed-home Navy's -2.5."""
+    _run(app, [ARMY_NAVY],
+         [_odds('e-an', 'Navy Midshipmen', 'Army Black Knights',
+                '2026-09-06T20:00:00Z',
+                [_bm('draftkings', home='Navy Midshipmen', home_spread=-2.5,
+                     away='Army Black Knights', total=37.5)])])
+    game = _get('e-an')
+    assert (game.home_team, game.away_team) == ('Army Black Knights',
+                                                'Navy Midshipmen')
+    assert game.home_spread == 2.5
+    assert game.total_points == 37.5
+
+
+def test_odds_naming_other_teams_lock_nothing_and_report(app):
+    """Same id, different matchup: no line is locked onto the row."""
+    summary = _run(app, [ARMY_NAVY],
+                   [_odds('e-an', 'Air Force Falcons', 'Army Black Knights',
+                          '2026-09-06T20:00:00Z',
+                          [_bm('draftkings', home='Air Force Falcons',
+                               home_spread=-2.5, away='Army Black Knights',
+                               total=37.5)])])
+    game = _get('e-an')
+    assert game.home_spread is None and game.spread_locked_at is None
+    assert game.total_points is None and game.total_locked_at is None
+    assert summary['status'] == 'partial'
+    assert any('e-an' in err for err in summary['errors'])
+
+
 def test_malformed_200_payload_fails_that_sport_only(app):
     """CR round 2: a 200 whose body is not an array of objects (an error
     envelope, a stray scalar) must become a per-sport failure — never an

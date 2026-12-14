@@ -64,6 +64,10 @@ def _owning_weeks(sports):
 
 def apply(events_by_sport):
     results = {}
+    # A 'partial' sync (a refused matchup, the Army-Navy guard) kept its
+    # healthy writes; it is pushed and graded like any other, then raised
+    # after every week ran so the shared pass reports error, never green.
+    failures = []
     for week in _owning_weeks(events_by_sport):
         summary = sync_scores(week.week_number,
                               events_by_sport=events_by_sport)
@@ -71,12 +75,17 @@ def apply(events_by_sport):
             raise RuntimeError(
                 f'week {week.week_number}: '
                 f'{"; ".join(summary.get("errors", []))}')
+        if summary.get('errors'):
+            failures.append(f'week {week.week_number}: '
+                            f'{"; ".join(summary["errors"])}')
         # Buzz the sides whose games just finaled (PR 4). After the sync
         # commit; never raises, so a push cannot roll back the pass.
         push_docket_verdicts(summary.get('verdict_games') or [])
         graded = try_grade_week(
             week.id, user_ids=roster_user_ids_as_of(week.deadline_at))
         results[week.week_number] = {'sync': summary, 'grade': graded}
+    if failures:
+        raise RuntimeError('; '.join(failures))
     return results
 
 
