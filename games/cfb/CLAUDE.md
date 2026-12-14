@@ -3,7 +3,7 @@
 Doctrine: `games/cfb/DESIGN.md`. WC→CFB transition + CFB launch runbook (read before transition-adjacent work): `docs/superpowers/plans/2026-07-20-cfb-era-transition-plan.md`. Mechanics: ADR-061/062/071.
 
 - Season starts Thu Sep 3. **The lounge flips pre→live at `season_live_utc()`** (Tue Sep 1 06:00 CT, from the season calendar `games/cfb/constants.py::SEASON_SCHEDULES`, read in `games/cfb/services/lounge.py`) — equality-locked to the Docket's Week-1 boundary; an activated week alone never means live. Self-serve joining closes Sat Sep 5 11:00 AM CT (ADR-050).
-- **2026 is decided:** a sole survivor in Week 14 (championship weekend), on the record since 2026-12-06. Setup stands down, so there is no CFP field, no Week 16 and no Clean Sheet this season; the CFP path has still never run in prod.
+- **2026 is decided:** a sole survivor in Week 14 (championship weekend), on the record since 2026-12-06. Setup stands down, so there is no CFP field, no Week 16 and no Clean Sheet this season; the CFP path has still never run in prod. **Before the 2027 setup runs:** Survivor still reads a feed's home/away label (`services/score_fetcher.py` scores, `services/automation.py` spread lock), the flaw that graded the Docket's 2026 Army-Navy backwards when the feed flipped the neutral-site home team. Key both on the stored team names, as the Docket does (`games/docket/CLAUDE.md`).
 
 ## CLI
 

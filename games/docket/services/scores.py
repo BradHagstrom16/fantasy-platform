@@ -18,6 +18,13 @@ reproduced here: The Docket imports the full two-sport slate from the same
 API that reports these scores, so a miss means a genuine identity problem
 worth surfacing, not a name that needs mapping.
 
+Inside an id-matched event, scores are read by the STORED team names, never
+by the event's home_team/away_team labels: at a neutral site the feed can
+flip which team it calls home after the import (Army-Navy 2026 finished as
+Army @ Navy after importing as Navy @ Army, and the label-keyed read wrote
+the scores swapped). An event that no longer names the stored pair at all
+is refused and reported, never written.
+
 Two columns this module must never touch: ``no_contest`` is an admin ruling
 (models.py), and ``is_final`` is one-way — see ``_apply_event``.
 """
@@ -29,7 +36,7 @@ from sqlalchemy import select
 from extensions import db
 from games.docket.models import DocketGame, DocketPick
 from games.docket.services import week_reads
-from games.docket.services.importer import SPORTS, decode_payload
+from games.docket.services.importer import SPORTS, decode_payload, same_matchup
 from utils.odds_api import OddsApiError, odds_api_get, sport_base_url
 
 logger = logging.getLogger(__name__)
@@ -58,14 +65,17 @@ def _capture_side_results(game):
     return {p.id: _result(p, game, snap) for p in picks}
 
 
-def _event_scores(event):
-    """(home_score, away_score) from an event's scores array, or (None, None).
+def _event_scores(event, home_team, away_team):
+    """(home_score, away_score) for the STORED home and away teams, or
+    (None, None).
 
     The API reports scores as a list of {name, score} keyed by team NAME,
     which is the one place names still matter — inside an event already
-    matched by id. A partial or unparseable pair yields nothing rather than
-    half a score: grading reads both or neither (GameSnapshot's both-or-
-    neither contract), and a phantom 0 would grade as a real result.
+    matched by id. Each score is read by the stored team's name, never by
+    the event's own home_team/away_team labels, which flip at neutral
+    sites. A partial or unparseable pair yields nothing rather than half a
+    score: grading reads both or neither (GameSnapshot's both-or-neither
+    contract), and a phantom 0 would grade as a real result.
     """
     home = away = None
     for entry in event.get('scores') or []:
@@ -73,9 +83,9 @@ def _event_scores(event):
             value = int(entry.get('score'))
         except (TypeError, ValueError):
             continue
-        if entry.get('name') == event.get('home_team'):
+        if entry.get('name') == home_team:
             home = value
-        elif entry.get('name') == event.get('away_team'):
+        elif entry.get('name') == away_team:
             away = value
     if home is None or away is None:
         return None, None
@@ -95,7 +105,7 @@ def _apply_event(game, event, summary, verdicts):
     scores (before-results captured pre-overwrite so the caller pushes only the
     sides that flip). Presentation-only; never affects the write.
     """
-    home, away = _event_scores(event)
+    home, away = _event_scores(event, game.home_team, game.away_team)
     if home is None:
         summary['no_scores'] += 1
         return
@@ -188,6 +198,23 @@ def sync_scores(week_number, days_from=MAX_DAYS_FROM,
                 if game is None:
                     summary['unmatched'] += 1
                     continue
+                if not same_matchup(event, game):
+                    # Same id, different teams: an identity problem no
+                    # score should be guessed past. The run fails loud.
+                    message = (
+                        f'{event.get("id")} now names {event.get("away_team")}'
+                        f' @ {event.get("home_team")}, but the docket holds '
+                        f'{game.away_team} @ {game.home_team}; not written')
+                    logger.error('Docket score sync: %s', message)
+                    summary['errors'].append(f'{sport}: {message}')
+                    continue
+                if event.get('home_team') != game.home_team:
+                    logger.warning(
+                        'Docket score sync: %s flipped home/away to %s @ %s '
+                        '(stored %s @ %s); scored by team name',
+                        game.api_event_id, event.get('away_team'),
+                        event.get('home_team'), game.away_team,
+                        game.home_team)
                 _apply_event(game, event, summary, verdicts)
             sports_succeeded += 1
         except (OddsApiError, ValueError) as exc:

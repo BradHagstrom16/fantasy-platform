@@ -244,6 +244,28 @@ def is_pickable(game, submit_time, deadline):
             and kickoff is not None and kickoff > submit_time)
 
 
+def _oriented(cons, game):
+    """The consensus in the STORED game's home perspective, or None.
+
+    The feed's home_team label can flip at a neutral site after the import
+    (Army-Navy 2026), and every point in ``spreads`` is the feed-home team's.
+    A flipped event negates them onto the stored home team; an event naming
+    a different matchup is no line for this game at all.
+    """
+    if cons is None:
+        return None
+    if cons['home_team'] == game.home_team \
+            and cons['away_team'] == game.away_team:
+        return cons
+    if cons['home_team'] == game.away_team \
+            and cons['away_team'] == game.home_team:
+        spreads = [-p for p in cons['spreads']]
+        return {**cons, 'home_team': game.home_team,
+                'away_team': game.away_team, 'spreads': spreads,
+                'cons_spread': median(spreads) if spreads else None}
+    return None
+
+
 def analyze(games, consensus_by_event, submit_time, deadline,
             projections=None, weight=SVA_WEIGHT):
     """Score every side of every game, ranked by cover probability desc.
@@ -256,7 +278,7 @@ def analyze(games, consensus_by_event, submit_time, deadline,
     """
     rows, unmatched = [], []
     for game in games:
-        cons = consensus_by_event.get(game.api_event_id)
+        cons = _oriented(consensus_by_event.get(game.api_event_id), game)
         if cons is None:
             unmatched.append(game)
             continue

@@ -205,6 +205,18 @@ def _has_open_market(week, sport):
         .limit(1)) is not None
 
 
+def same_matchup(event, game):
+    """Does an id-matched feed event still name the two teams the row stores?
+
+    Order is deliberately ignored: at a neutral site the feed may call either
+    team home and change its mind between calls (Army-Navy 2026 imported as
+    Navy @ Army and finished as Army @ Navy). Every read keyed on a team must
+    use the STORED name, never the event's home_team/away_team label.
+    """
+    return ({event.get('home_team'), event.get('away_team')}
+            == {game.home_team, game.away_team})
+
+
 def _apply_odds(events, now_naive, summary):
     """Lock still-open markets per DQ-6 + D17; never touch a locked one."""
     for event in events:
@@ -213,9 +225,17 @@ def _apply_odds(events, now_naive, summary):
         if game is None:
             summary['unmatched_odds'] += 1
             continue
+        if not same_matchup(event, game):
+            message = (f'/odds {event.get("id")} names '
+                       f'{event.get("away_team")} @ {event.get("home_team")}, '
+                       f'but the docket holds {game.away_team} @ '
+                       f'{game.home_team}; no line locked')
+            logger.error('Docket import: %s', message)
+            summary['errors'].append(message)
+            continue
         if game.spread_locked_at is None:
-            point, book = _select_market(event, 'spreads',
-                                         event.get('home_team'))
+            # The stored home team's number, whatever the feed calls home.
+            point, book = _select_market(event, 'spreads', game.home_team)
             if point is not None:
                 game.home_spread = point
                 game.spread_book = book
