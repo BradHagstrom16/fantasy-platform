@@ -236,7 +236,7 @@ def _sheet_progress(user_id: int, week, now) -> dict:
         select(DocketTiebreakerPrediction.prediction_tenths)
         .filter_by(user_id=user_id, week_id=week.id)
     )
-    tally = marks_tally(marks)
+    tally = marks_tally(marks, graded=week.default_error_tenths is not None)
     return {
         'scoring_count': scoring_count,
         'best_named': best_named,
@@ -294,7 +294,7 @@ def _week_result(user_id: int, week, now) -> dict | None:
     if result is None:
         return None
     marks = viewer_marks(user_id, week, now)
-    tally = marks_tally(marks)
+    tally = marks_tally(marks, graded=True)      # a result row is the grade
     return {
         'points_label': f'{result.points:.1f}',
         'wins': result.wins,

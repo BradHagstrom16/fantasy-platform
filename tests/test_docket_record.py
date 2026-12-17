@@ -16,9 +16,9 @@ from unittest.mock import patch
 import pytest
 
 from extensions import db
-from games.docket.models import DocketPick, DocketWeek
+from games.docket.models import DocketPick, DocketWeek, DocketWeekResult
 from games.docket.services import gameday as docket_gameday
-from games.docket.services import record
+from games.docket.services import lounge, record
 from games.docket.services import scores as docket_scores
 from games.docket.services.deadline_pass import run_deadline_pass
 from games.docket.services.enrollment import roster_user_ids_as_of
@@ -29,7 +29,13 @@ from games.docket.services.record import (
     record_letter,
     run_record_pass,
 )
-from games.docket.services.sheets import Tally
+from games.docket.services.sheets import (
+    Tally,
+    all_sheets,
+    marks_tally,
+    viewer_marks,
+    viewer_sheet,
+)
 from games.docket.services.weeks import TOTAL_WEEKS
 from tests._docket_fixtures import (
     at,
@@ -306,6 +312,109 @@ def test_a_week_of_all_autopick_sheets_renders(app, monkeypatch):
     for m in sent:
         assert 'Your sheet was filed from the locked lines.' in m['plain']
         assert m['html'].count('class="cta"') == 1
+
+
+# ── a No Contest in the record (Brad, 2026-12-17) ─────────────────────────
+
+def _seed_thrown_out(monkeypatch, thrown_out, reserve, *, grade=True):
+    """Week 1 for one member holding the home side of eight final cases:
+    slots 1 to 6 win (the x2 on slot 1), slot 7 loses, slot 8 wins.
+    ``thrown_out`` names the slots whose case is ruled No Contest.
+    ``reserve`` is the ninth pick's fate: 'win' / 'loss' / 'push', 'dead'
+    (its own case thrown out too) or None for no reserve held."""
+    week = make_week(1)
+    games = [make_game(week, kickoff=KICK, home=f'Home {i}', away=f'Away {i}')
+             for i in range(SCORING_SLOTS + 1)]
+    for game in games:
+        game.home_score, game.away_score, game.is_final = 31, 17, True
+    games[6].home_score = 18                       # home -3.5 wins by 1
+    extra = games[8]
+    if reserve == 'loss':
+        extra.home_score = 18
+    elif reserve == 'push':
+        extra.home_spread, extra.home_score = -4.0, 21
+    extra.no_contest = reserve == 'dead'
+    week.tiebreaker_game_id = games[0].id
+    user = make_user('dana')
+    make_enrollment(user, display_name='Dana Whitfield')
+    for slot in range(1, SCORING_SLOTS + 1):
+        _pick(user, week, games[slot - 1], slot, 'home', best=(slot == 1))
+    if reserve is not None:
+        _pick(user, week, extra, 9, 'home')
+    for slot in thrown_out:
+        games[slot - 1].no_contest = True
+    db.session.commit()
+    at(monkeypatch, AFTER_DEADLINE)
+    run_deadline_pass(1)
+    if grade:
+        graded = try_grade_week(
+            week.id, user_ids=roster_user_ids_as_of(week.deadline_at))
+        assert graded['status'] == 'ok', graded
+    at(monkeypatch, RECORD_AT)
+    return week, user
+
+
+def _records(week, user):
+    """The member's tally from each of the three readers: All Sheets (which
+    the ledger and the letter read too), My Sheet and the lounge board."""
+    now = datetime.fromisoformat(RECORD_AT)
+    sheet = next(m for m in all_sheets(week, now).members
+                 if m.user_id == user.id)
+    own, _verdicts = viewer_sheet(user.id, week, now)
+    marks = viewer_marks(user.id, week, now)
+    return sheet.tally, own.tally, marks_tally(
+        marks, graded=week.default_error_tenths is not None)
+
+
+@pytest.mark.parametrize(('thrown_out', 'reserve', 'record'), [
+    ((8,), 'win', (7, 1, 0)),
+    ((8,), 'loss', (6, 2, 0)),
+    ((8,), 'push', (6, 1, 1)),
+    ((8,), None, (6, 1, 1)),            # nothing to stand in: a push
+    ((8,), 'dead', (6, 1, 1)),          # the reserve's own case is out too
+    ((7, 8), 'win', (7, 0, 1)),         # one reserve fills one slot
+    ((1,), 'win', (7, 1, 0)),           # the x2 slot: points double, a record never
+    ((), 'win', (7, 1, 0)),             # nothing thrown out: the reserve is idle
+])
+def test_a_graded_record_counts_what_the_grade_counted(
+        app, monkeypatch, thrown_out, reserve, record):
+    week, user = _seed_thrown_out(monkeypatch, thrown_out, reserve)
+    wins, losses, pushes = record
+    assert _records(week, user) == (Tally(wins, losses, pushes, 0),) * 3
+    # The engine's own row agrees: its wins, and points that add up to the
+    # record once the x2 slot (always a win here) doubles.
+    row = db.session.query(DocketWeekResult).filter_by(
+        user_id=user.id, week_id=week.id).one()
+    assert row.wins == wins
+    doubled = 1 if thrown_out != (1,) or reserve == 'win' else 0
+    assert row.points == wins + pushes / 2 + doubled
+
+
+def test_an_ungraded_record_still_waits_on_a_no_contest(app, monkeypatch):
+    """Before the grade a No Contest adds nothing to the record, as it adds
+    nothing to the points (Brad, 2026-12-09): the two move together."""
+    week, user = _seed_thrown_out(monkeypatch, (8,), 'win', grade=False)
+    assert _records(week, user) == (Tally(6, 1, 0, 0),) * 3
+
+
+def test_the_letter_and_the_lounge_print_the_reserve_in_the_record(
+        app, monkeypatch):
+    app.config['SITE_URL'] = SITE
+    week, user = _seed_thrown_out(monkeypatch, (8,), None)
+    sent, patcher = _capture()
+    with patcher:
+        run_record_pass()
+    assert 'Week 1: 6-1-1 · 7.5 points' in sent[0]['plain']
+    result = lounge._week_result(user.id, week, datetime.fromisoformat(RECORD_AT))
+    assert result['record'] == '6-1-1'
+    assert result['board_label'].startswith('6 wins, 1 loss, 1 mistrial')
+
+
+def test_a_substituted_reserve_still_shows_no_verdict_on_the_lounge_tile(
+        app, monkeypatch):
+    week, user = _seed_thrown_out(monkeypatch, (8,), 'win')
+    reserve = viewer_marks(user.id, week, datetime.fromisoformat(RECORD_AT))[-1]
+    assert reserve.is_reserve and reserve.result is None
 
 
 # ── who may send it ───────────────────────────────────────────────────────

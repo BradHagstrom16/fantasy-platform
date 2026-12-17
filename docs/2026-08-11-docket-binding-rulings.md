@@ -268,3 +268,19 @@ nothing about a forfeit. A member asked whether to pull the game; it stays on th
   would overwrite the field score, and no admin screen edits a score.
 
 Published on the rules page as "A forfeit". `tests/test_docket_ledger_routes.py`.
+
+### 2026-12-17 — The record counts a No Contest (Brad)
+
+Found while checking what a No Contest in Texas Tech at Miami would look like. The points and the
+wins key were right, but the displayed record counted neither the No Contest push nor the reserve
+that stood in, so a sheet could read 0-1 beside the points of a 0-1-1.
+
+- **Once the week grades, the record counts what the grade counted:** a live reserve's result
+  replaces one No Contest side, and every other No Contest is a push. This replaces the earlier
+  rule that the reserve stays out of the record.
+- **Before the grade nothing changes.** A No Contest adds nothing to the record, as it adds
+  nothing to the points so far (2026-12-09), so the two move together.
+- Display only: no grading, points or standings change. The Brief still studies the sides members
+  chose, so reserves and No Contests stay out of it.
+
+`sheets._counted`; `games/docket/DESIGN.md` §7.13; `tests/test_docket_record.py`.

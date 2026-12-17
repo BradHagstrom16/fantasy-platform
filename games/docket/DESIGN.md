@@ -905,10 +905,15 @@ ruling: **once a pick locks it releases visibility for everyone.**
   `sheets._reserve_in_use`, matching the grading engine's condition exactly (a reserve
   exists, its own game is not thrown out, and a scoring case IS thrown out — the No Contest
   substitution), so the sheet never disagrees with the ledger. When it does substitute it
-  shows last, marked "Reserve substituted" (the garnet stamp, `is_substituted`). The reserve
-  is never a scoring side, so the tally, the record, and the record sort are unchanged.
+  shows last, marked "Reserve substituted" (the garnet stamp, `is_substituted`).
   `viewer_marks` (the viewer's own lounge board) keeps all nine slots — that is the owner's
   own status, not the everyone's-sheet noise this hides.
+- **The record counts a No Contest once the week grades (Brad, 2026-12-17; before it the
+  record left both the No Contest and the reserve out).** A live reserve's result replaces one
+  No Contest side and every other one is a push, as the engine scored it, so the record and the
+  points agree on All Sheets, My Sheet, the lounge and the record letter
+  (`sheets._counted`, one rule for every reader). Until the grade a No Contest adds nothing to
+  either. The reserve's lounge tile still shows no verdict. `tests/test_docket_record.py`.
 - **Find and sort (Brad, 2026-09-08), the ledger's aids reused (8.9).** A `role="search"` GET
   find field (`.docket-find.docket-sheets-find`, the §7.7 anatomy) filters by display name;
   **your sheet always leads a result set**, matching or not, and the count line never caps
