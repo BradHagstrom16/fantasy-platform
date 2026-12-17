@@ -93,6 +93,7 @@ hand-fire) are harmless; a *missing* expected ping is what alerts.
 | `club-remind` | `0 * * * *` | 30 min |
 | `club-paper` | `15 6 * * 2` | 1 h |
 | `scores-gameday` | **OnCalendar**, not Cron: see below | 1 h |
+| `cfp-sync` | `30 7 * * *` | 1 h |
 | `cfb-setup` | `0 9 * * 1` | 1 h |
 | `cfb-spreads` | `0 6 * * 5` | 1 h |
 | `cfb-scores` | `0 8 * * 0-4` | 1 h |

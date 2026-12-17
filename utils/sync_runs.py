@@ -43,6 +43,7 @@ JOBS = {
     'club-paper': 'The Tuesday Paper',
     'club-remind': 'Reminder desk',
     'scores-gameday': 'Game-day scores',
+    'cfp-sync': 'CFP pool morning run',
     'cfb-setup': 'Survivor setup',
     'cfb-spreads': 'Survivor spreads',
     'cfb-scores': 'Survivor scores',

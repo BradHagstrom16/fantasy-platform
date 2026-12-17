@@ -26,7 +26,7 @@ cd ~/fantasy-platform; echo "HEAD $(git rev-parse --short HEAD) dirty=$(git stat
 ps -o lstart=,args= -C gunicorn | head -2
 systemctl is-active fantasy-platform; systemctl show fantasy-platform -p ActiveEnterTimestamp -p NRestarts
 for f in deploy/*.service deploy/*.timer; do diff -q "$f" "/etc/systemd/system/$(basename "$f")" >/dev/null 2>&1 || echo "DRIFT $(basename "$f")"; done; echo "drift check done"
-systemctl list-unit-files 'cfb-*.timer' 'docket-*.timer' 'scores-*.timer' 'club-*.timer' 'golf-*.timer' 'worldcup-*.timer' --no-pager | grep -E 'enabled|disabled'
+systemctl list-unit-files 'cfb-*.timer' 'cfp-*.timer' 'docket-*.timer' 'scores-*.timer' 'club-*.timer' 'golf-*.timer' 'worldcup-*.timer' --no-pager | grep -E 'enabled|disabled'
 ls -t ~/backups | head -1
 echo "db heads: $(ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask db heads 2>/dev/null | tail -1)"; echo "db current: $(ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask db current 2>/dev/null | tail -1)"
 since=$(systemctl show fantasy-platform -p ActiveEnterTimestamp --value); echo "journal since: $since"
@@ -45,7 +45,7 @@ curl -sI https://cccfantasy.com/ | head -1
 - A backup from today (ADR-067), unless he deployed with `SKIP_DB_BACKUP=1`.
 - `db current` equals `db heads`, both read on the box. With `HEAD` == `origin/main`, the box's heads are `origin/main`'s. A blank value means the command failed: NOT VERIFIED.
 - `journal: 0 tracebacks` and `journal scan done`, since the restart time it prints. The two counts are taken over the whole scan before the list is cut to 20 lines, so a traceback that scrolled off still counts: a traceback count above 0 is NOT VERIFIED, and more than 20 matching lines means the list is cut (ask for the scan without `| tail -20` before calling it). `JOURNAL READ FAILED`, or a blank `journal since`, is NOT VERIFIED.
-- No failed `fantasy-platform`, `cfb-*`, `docket-*`, `club-*` or `scores-*` unit. A `failed` unit from a deadline catch-up clears with `sudo systemctl reset-failed <unit>`.
+- No failed `fantasy-platform`, `cfb-*`, `cfp-*`, `docket-*`, `club-*` or `scores-*` unit. A `failed` unit from a deadline catch-up clears with `sudo systemctl reset-failed <unit>`.
 - The site answers `HTTP/2 200`.
 
 ## 4. Report
