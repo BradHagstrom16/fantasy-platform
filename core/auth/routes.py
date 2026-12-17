@@ -84,7 +84,9 @@ def login():
         else:
             flash('Invalid login or password.', 'error')
 
-    return render_template('auth/login.html')
+    # The callout under the form: the first billed game still taking entries.
+    open_game = next((e for e in lounge_games() if e.join_open and e.join_open()), None)
+    return render_template('auth/login.html', open_game=open_game)
 
 
 @auth_bp.route('/register', methods=['GET', 'POST'])

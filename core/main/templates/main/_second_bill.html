@@ -8,9 +8,9 @@
    seam (`lounge_game()` + the `build_home_context` merge) stays untouched for
    the ~Oct multi-featured redesign, which is where that work belongs.
 
-   Registry-generic on purpose: this partial names no game. The Docket is the
-   only entry it renders today; a future open non-featured game arrives with
-   no change here.
+   Registry-generic on purpose: this partial names no game. Survivor is the
+   only entry it renders today, for its own members (ADR-082); a future open
+   non-featured game arrives with no change here.
 
    Informational register (DESIGN.md §5): the strip states the record, it does
    not ask anything of you before a deadline. Its CTA is `.cta-outline`, never
@@ -21,7 +21,6 @@
    content and copy, never its room's palette (DESIGN.md §1.6; docket §3). #}
 {% for entry, enrollment in second_bill %}
 <section class="second-bill" aria-labelledby="second-bill-{{ entry.slug }}">
-  <p class="second-bill-eyebrow">&#9671; Also in Session</p>
   <div class="second-bill-head">
     <span class="second-bill-mark" aria-hidden="true">{{ entry.emoji }}</span>
     <h2 class="second-bill-title" id="second-bill-{{ entry.slug }}">{{ entry.display_name }}</h2>

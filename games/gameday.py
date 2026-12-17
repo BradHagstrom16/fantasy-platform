@@ -85,8 +85,9 @@ def _consumers():
     """Imported lazily: each consumer module imports this one for the
     dataclass and the window constants."""
     from games.cfb.services.gameday import CONSUMER as cfb
+    from games.cfp.services.gameday import CONSUMER as cfp
     from games.docket.services.gameday import CONSUMER as docket
-    return (cfb, docket)
+    return (cfb, docket, cfp)
 
 
 def fetch_scores(sport, api_key):

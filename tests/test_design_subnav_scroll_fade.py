@@ -132,8 +132,8 @@ def test_every_subnav_pills_wrapped_in_subnav_scroll():
     """
     html = BASE_HTML.read_text()
     pills = list(re.finditer(r'<div class="subnav-pills">', html))
-    assert len(pills) == 4, (
-        f'Expected one `.subnav-pills` per game sub-nav (4 total), '
+    assert len(pills) == 5, (
+        f'Expected one `.subnav-pills` per game sub-nav (5 total), '
         f'found {len(pills)}.'
     )
     for m in pills:

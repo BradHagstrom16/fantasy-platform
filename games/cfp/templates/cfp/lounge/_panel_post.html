@@ -1,0 +1,20 @@
+{# The title game is settled: the standings are final. #}
+{% set g = h.ctx %}
+{% from 'cfp/lounge/_standings.html' import standings with context %}
+<section class="hl-panel hl-panel--cfp" aria-label="CFP Confidence Pool">
+  {% include 'main/_hl_panel_head.html' %}
+
+  <div class="summons summons--info">
+    <div class="summons-line">The pool is settled.</div>
+    <div class="summons-dateline summons-dateline--info">◇ Final Standings</div>
+    {% if g.is_enrolled %}
+    <div class="field-impact">
+      <a class="route-link" href="{{ url_for('cfp.board') }}">Read the final standings &rsaquo;</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if g.leaderboard %}
+  {{ standings(g.leaderboard) }}
+  {% endif %}
+</section>

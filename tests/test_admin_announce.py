@@ -55,7 +55,7 @@ def _enroll_golf(user_id, season=2026, *, league_id):
     return e
 
 
-ALL_GAMES = ['worldcup', 'cfb', 'docket', 'golf']
+ALL_GAMES = ['worldcup', 'cfp', 'cfb', 'docket', 'golf']
 
 
 def _compose(action='preview', audiences=('worldcup',), recipient_filter='all',
@@ -588,7 +588,7 @@ def test_announce_refuses_audiences_that_overflow_the_column(app, client, golf_l
     refuses a longer value at commit, a 500 with the draft lost."""
     from core.admin import announce
     from models.content import Announcement
-    every = ['worldcup', 'cfb', 'docket', 'golf', 'golf:handicap', 'golf:pollyanna']
+    every = ['worldcup', 'cfp', 'cfb', 'docket', 'golf', 'golf:handicap', 'golf:pollyanna']
     assert announce._AUDIENCES_LENGTH == 64 >= len(','.join(every))
     monkeypatch.setattr(announce, '_AUDIENCES_LENGTH', len(','.join(every)) - 1)
     admin_id = _make_user(app, 'admin', is_admin=True)

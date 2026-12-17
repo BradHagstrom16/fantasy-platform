@@ -1,0 +1,12 @@
+{# The round switcher: real links, shown once a second round is posted. #}
+{% macro round_tabs(posted_rounds, rnd, endpoint) %}
+{% if posted_rounds|length > 1 %}
+<nav class="cfp-rounds" aria-label="Rounds">
+    {% for r in posted_rounds %}
+    <a class="cfp-round-tab{% if r.number == rnd.number %} is-active{% endif %}"
+       {% if r.number == rnd.number %}aria-current="page"{% endif %}
+       href="{{ url_for(endpoint, round=r.number) }}">{{ r.name }}</a>
+    {% endfor %}
+</nav>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Admin · CFP Confidence Pool{% endblock %}
+
+{% block content %}
+<div class="page-hero cfp-hero">
+    <div class="container">
+        <h1>CFP Pool Admin</h1>
+        <p class="lead mb-0">{{ members }} in.
+            {%- for number, count in sheets|dictsort %} {{ rounds[number].name }}: {{ count }} sheet{{ '' if count == 1 else 's' }} saved.{% endfor %}</p>
+    </div>
+</div>
+
+<div class="container cfp-page">
+    <p><a class="btn btn-game" href="{{ url_for('cfp.admin_payments') }}">Entry Fees</a></p>
+
+    <h2 class="cfp-heading">Games</h2>
+    <p class="cfp-fine">Finals arrive on their own the same evening, and the feed never
+        changes a score once it is final. Enter one here only to fix it. A game
+        played to the finish stands on the field score, so a forfeit declared
+        afterward needs nothing. Rule No Contest only if it was never finished.</p>
+    {% if not games %}
+    <p class="cfp-empty">No round is posted yet. Post one with <code>flask cfp import-round 1</code>.</p>
+    {% endif %}
+    {% for game in games %}
+    <section class="card border-0 cfp-reveal" aria-labelledby="cfp-admin-{{ game.id }}">
+        <div class="card-body">
+            <h3 class="cfp-reveal-title" id="cfp-admin-{{ game.id }}">{{ game.away_team }} at {{ game.home_team }}</h3>
+            <p class="cfp-reveal-state">{{ rounds[game.round_number].name }} · {{ game.kickoff|ct('%a, %b %-d, %-I:%M %p CT') }} ·
+                {{ game.home_team }} {{ '%+g'|format(game.home_spread) if game.home_spread else 'PK' }} ({{ game.spread_book }}) ·
+                Total {{ '%g'|format(game.total_points) }} ({{ game.total_book }})<br>
+                <strong>{% if game.no_contest %}No Contest: {{ game.nc_reason }}{% elif game.is_final %}Final, {{ game.away_score }}-{{ game.home_score }}{% elif now >= game.kickoff %}Kicked off, no final yet{% else %}Not started{% endif %}</strong></p>
+            <div class="cfp-admin-forms">
+                {% if now >= game.kickoff %}
+                <form method="POST" action="{{ url_for('cfp.admin_rule_game', game_id=game.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <input type="hidden" name="action" value="score"/>
+                    <div class="cfp-admin-fields">
+                        <label>{{ game.away_team }}
+                            <input class="form-control" type="number" inputmode="numeric" min="0" max="150" required name="away_score" value="{{ game.away_score if game.away_score is not none }}"></label>
+                        <label>{{ game.home_team }}
+                            <input class="form-control" type="number" inputmode="numeric" min="0" max="150" required name="home_score" value="{{ game.home_score if game.home_score is not none }}"></label>
+                    </div>
+                    <button class="btn btn-game" type="submit">Set Final Score</button>
+                </form>
+                {% endif %}
+                {% if not game.no_contest %}
+                <form method="POST" action="{{ url_for('cfp.admin_rule_game', game_id=game.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <input type="hidden" name="action" value="no_contest"/>
+                    <div class="cfp-admin-fields">
+                        <label>Reason, shown to members
+                            <input class="form-control" type="text" maxlength="200" required name="reason"></label>
+                    </div>
+                    <button class="btn btn-game-ghost" type="submit">Rule No Contest</button>
+                </form>
+                {% endif %}
+                {% if game.is_settled %}
+                <form method="POST" action="{{ url_for('cfp.admin_rule_game', game_id=game.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <input type="hidden" name="action" value="clear"/>
+                    <button class="btn btn-game-ghost" type="submit">Clear This Result</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{# The pool's live panel: the viewer's own ladder as tiles, highest number
+   first, then the one action. The letters and the live dot are the lounge's
+   shared tile grammar. A visitor without an entry gets the pitch while
+   joining is open. #}
+{% set g = h.ctx %}
+{% from 'cfp/lounge/_standings.html' import standings with context %}
+<section class="hl-panel hl-panel--cfp" aria-label="CFP Confidence Pool">
+  {% include 'main/_hl_panel_head.html' %}
+
+  {% if not g.is_enrolled %}
+  <div class="summons">
+    {% if h.join_open %}
+    <div class="summons-line">{{ g.rnd.picks }} picks. Rank every one.</div>
+    <div class="summons-dateline summons-dateline--info">◇ Joining closes {{ g.join_closes_at|ct('%A at %-I:%M %p CT') }}</div>
+    <p class="summons-sub">Every playoff spread and total, ranked by how sure you are. The points double each round.</p>
+    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Join the Pool</a>
+    {% else %}
+    <div class="summons-line">The pool is closed to new entries.</div>
+    <p class="summons-sub">{{ g.total_enrolled }} in, ranking every playoff spread and total.</p>
+    {% endif %}
+  </div>
+
+  {% else %}
+  {% set s = g.sheet %}
+  <div class="summons">
+    <div class="summons-line">
+      {%- if not s.next_lock %}Every game has kicked off.
+      {%- elif not s.saved %}Your sheet is blank.
+      {%- elif s.unpicked %}{{ s.unpicked }} pick{{ '' if s.unpicked == 1 else 's' }} still open.
+      {%- else %}Your sheet is full.{% endif -%}
+    </div>
+    <div class="summons-dateline summons-dateline--info">◇ {% if s.next_lock %}Next lock: {{ s.next_lock|ct('%A at %-I:%M %p CT') }}{% else %}Points x{{ g.rnd.multiplier }} this round{% endif %}</div>
+    <div class="hl-board" role="img" aria-label="{{ s.label }}">
+      {%- for t in s.tiles -%}
+      <span class="hl-tile{% if t.result == 'missed' %}{% elif t.result %} is-{{ t.result }}{% elif t.in_play %} is-live{% elif t.picked %} is-held{% endif %}" aria-hidden="true">{{ t.letter or t.rank }}</span>
+      {%- endfor -%}
+    </div>
+    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_index) }}">{{ 'Open Your Sheet' if s.next_lock else 'See Your Sheet' }}</a>
+  </div>
+  {% endif %}
+
+  {% if g.leaderboard %}
+  {{ standings(g.leaderboard) }}
+  {% endif %}
+</section>

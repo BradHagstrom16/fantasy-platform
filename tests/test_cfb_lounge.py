@@ -23,7 +23,12 @@ from unittest.mock import patch
 
 from extensions import db
 from models.user import User
-from tests._registry_helpers import pin_wc_era, set_is_featured, set_status
+from tests._registry_helpers import (
+    pin_fall_bill,
+    pin_wc_era,
+    set_is_featured,
+    set_status,
+)
 
 # Tuesday 2026-08-18 noon CT (17:00 UTC): the handoff-window anchor.
 # Kickoff (Thu Sep 3) is 16 days out; the week-1 deadline (Sat Sep 5,
@@ -127,6 +132,7 @@ def _seed_wc_archive(viewer_user=None):
 
 def _flip_to_cfb(monkeypatch):
     """Simulate the Phase 5 atomic changeover against the real registry."""
+    pin_fall_bill(monkeypatch)
     set_status(monkeypatch, 'worldcup', 'completed')
     set_is_featured(monkeypatch, 'worldcup', False)
     set_status(monkeypatch, 'cfb', 'open')

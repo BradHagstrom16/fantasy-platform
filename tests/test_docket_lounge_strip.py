@@ -35,7 +35,17 @@ from flask_login import AnonymousUserMixin
 from extensions import db
 from games.docket.services import enrollment as docket_enrollment
 from models.user import User
-from tests._registry_helpers import set_is_featured
+from tests._registry_helpers import (
+    open_join_window,
+    pin_fall_bill,
+    set_is_featured,
+)
+
+
+@pytest.fixture(autouse=True)
+def _fall_bill(monkeypatch):
+    pin_fall_bill(monkeypatch)
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PARTIAL = REPO_ROOT / 'core' / 'main' / 'templates' / 'main' / '_second_bill.html'
@@ -111,6 +121,7 @@ def test_second_bill_selects_on_flags_not_on_the_docket_slug(app, monkeypatch):
     new lounge owner drops out of the second bill and the demoted game takes
     its place. A slug-hardcoded selector would fail this."""
     from games.registry import second_bill_games
+    open_join_window(monkeypatch)
     set_is_featured(monkeypatch, 'cfb', False)
     set_is_featured(monkeypatch, 'docket', True)
     monkeypatch.setattr(
@@ -127,6 +138,7 @@ def test_second_bill_pairs_the_viewers_enrollment(app, monkeypatch):
     The Docket co-headlines in the real registry now, so the pairing is
     exercised by demoting it back to the bill for this test."""
     from games.registry import second_bill_games
+    open_join_window(monkeypatch)
     set_is_featured(monkeypatch, 'docket', False)
     with app.app_context():
         user = _make_user()
@@ -143,10 +155,25 @@ def test_second_bill_reappears_for_a_future_open_unfeatured_game(app, monkeypatc
     catches it again with no code change — the promise the machinery is
     kept around for."""
     from games.registry import second_bill_games
+    open_join_window(monkeypatch)
     set_is_featured(monkeypatch, 'docket', False)
     with app.app_context():
         slugs = [entry.slug for entry, _ in second_bill_games(AnonymousUserMixin())]
     assert slugs == ['docket']
+
+
+def test_second_bill_lists_a_closed_game_for_its_members_only(app, monkeypatch):
+    """The strip's other CTA is Join, so past the join window a non-member
+    is not shown the game at all (ADR-082)."""
+    from games.registry import second_bill_games
+    monkeypatch.setenv('DOCKET_FAKE_NOW', '2026-12-17T12:00:00')
+    set_is_featured(monkeypatch, 'docket', False)
+    with app.app_context():
+        assert second_bill_games(AnonymousUserMixin()) == []
+        user = _make_user()
+        assert second_bill_games(user) == []
+        docket_enrollment.admin_enroll(user.id)
+        assert [e.slug for e, _ in second_bill_games(user)] == ['docket']
 
 
 def test_second_bill_accepts_entries_without_lounge_callables(app, monkeypatch):
@@ -424,6 +451,6 @@ def test_second_bill_field_defaults_empty_for_other_games():
     """The field is optional display metadata, like short_name/launch_label:
     entries that omit it render the strip without a cadence line."""
     from games.registry import get_entry
-    assert get_entry('cfb').lounge_cadence == ''
+    assert get_entry('worldcup').lounge_cadence == ''
     # The Pay Sheet carries one since U7 (the field's weekly rhythm).
     assert get_entry('golf').lounge_cadence

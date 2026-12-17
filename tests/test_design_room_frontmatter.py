@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-ROOMS = ('docket', 'cfb', 'golf')
+ROOMS = ('docket', 'cfb', 'golf', 'cfp')
 
 
 def _frontmatter(path):

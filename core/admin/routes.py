@@ -13,6 +13,7 @@ from core.admin import admin_bp
 from core.admin.health import job_rows, latest_credits
 from extensions import db
 from games.cfb.models import CfbEnrollment
+from games.cfp.models import CfpEnrollment
 from games.docket.models import DocketEnrollment
 from games.golf.models import GolfEnrollment
 from games.golf.services.leagues import leagues as golf_leagues
@@ -65,6 +66,18 @@ def dashboard():
 
     # Live games first; the archived World Cup last.
     games = [
+        {
+            'name': 'CFP Confidence Pool',
+            'emoji': '🎯',
+            'slug': 'cfp',
+            'admin_url': url_for('cfp.admin_dashboard'),
+            'payments_url': url_for('cfp.admin_payments'),
+            'enrolled': db.session.scalar(
+                select(func.count()).select_from(CfpEnrollment)),
+            'paid': db.session.scalar(
+                select(func.count()).select_from(CfpEnrollment)
+                .filter(CfpEnrollment.has_paid.is_(True))),
+        },
         {
             'name': 'CFB Survivor Pool',
             'emoji': '🏈',

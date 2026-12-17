@@ -1,0 +1,29 @@
+{# The pool's card on the logged-out page. #}
+{% set g = h.ctx %}
+<div class="join hl-conv join--cfp">
+  <div class="join-head">
+    <div class="seal">◇ Now Playing &middot; CFP &rsquo;26</div>
+    {% if g.roster_count > 0 %}
+    <div class="count">
+      <span class="v">{{ g.roster_count }}</span> in the pool
+    </div>
+    {% endif %}
+  </div>
+  <span class="join-icon" aria-hidden="true">{{ h.entry.emoji }}</span>
+  <h2 class="join-title">{{ h.entry.display_name }}</h2>
+  <p class="hl-conv-sub">Every playoff spread and total, ranked by how sure you are</p>
+  <ul class="hl-tape">
+    <li>Put 8 on your best pick, 1 on your worst</li>
+    <li>Every game locks at its own kickoff</li>
+    <li>The points double each round</li>
+  </ul>
+  {% if h.join_open %}
+  <div class="hl-conv-meta">Joining closes {{ g.join_closes_at|ct('%A, %b %-d at %-I:%M %p CT') }}</div>
+  <a class="hl-cta" href="{{ url_for('auth.register', next=url_for(h.entry.blueprint_join)) }}">
+    Join the Pool
+    <i class="bi bi-arrow-right" aria-hidden="true"></i>
+  </a>
+  {% else %}
+  <div class="hl-conv-closed">The pool is closed to new entries.</div>
+  {% endif %}
+</div>

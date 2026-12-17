@@ -23,11 +23,12 @@ REPO = Path(__file__).resolve().parent.parent
 CFB_LOUNGE = REPO / 'games' / 'cfb' / 'templates' / 'cfb' / 'lounge'
 DOCKET_LOUNGE = REPO / 'games' / 'docket' / 'templates' / 'docket' / 'lounge'
 GOLF_LOUNGE = REPO / 'games' / 'golf' / 'templates' / 'golf' / 'lounge'
+CFP_LOUNGE = REPO / 'games' / 'cfp' / 'templates' / 'cfp' / 'lounge'
 
 
 def _panel_files():
     files = []
-    for d in (CFB_LOUNGE, DOCKET_LOUNGE, GOLF_LOUNGE):
+    for d in (CFB_LOUNGE, DOCKET_LOUNGE, GOLF_LOUNGE, CFP_LOUNGE):
         files.extend(sorted(d.glob('*.html')))
     return files
 

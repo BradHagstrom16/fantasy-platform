@@ -65,7 +65,13 @@ from games.docket.models import (
     DocketLineCorrection,
 )
 
+# CFP Confidence Pool models
+from games.cfp.models import CfpEnrollment, CfpGame, CfpPick
+
 __all__ = [
+    'CfpEnrollment',
+    'CfpGame',
+    'CfpPick',
     'User',
     'Announcement',
     'CommishNote',

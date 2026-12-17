@@ -42,6 +42,7 @@ ROOM_TEMPLATES = sorted(
     [*(ROOT / 'games/cfb/templates').rglob('*.html'),
      *(ROOT / 'games/docket/templates').rglob('*.html'),
      *(ROOT / 'games/golf/templates').rglob('*.html'),
+     *(ROOT / 'games/cfp/templates').rglob('*.html'),
      *(ROOT / 'core/records/templates').rglob('*.html'),
      *(ROOT / 'core/push/templates').rglob('*.html'),
      *(ROOT / 'core/main/templates').rglob('*.html'),

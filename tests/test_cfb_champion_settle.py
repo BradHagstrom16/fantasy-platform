@@ -24,6 +24,7 @@ from tests._cfb_fixtures import (
     make_user,
     make_week,
 )
+from tests._registry_helpers import pin_fall_bill
 
 WEEK13_DEADLINE = datetime(2026, 11, 28, 11, 0)   # naive pool wall clock
 WEEK14_DEADLINE = datetime(2026, 12, 5, 11, 0)
@@ -99,6 +100,7 @@ def test_the_only_member_left_is_not_champion_while_their_game_is_unplayed(app, 
 
 def test_the_week_completing_with_one_left_names_the_champion(app, monkeypatch):
     _saturday_night(monkeypatch)
+    pin_fall_bill(monkeypatch)
     week_id, game_id, members = _championship_week()
     _settle(week_id, game_id, georgia_won=True)
     assert champion_decided() and season_decided()

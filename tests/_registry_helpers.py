@@ -39,6 +39,19 @@ def set_is_featured(monkeypatch, slug, is_featured):
     monkeypatch.setattr(registry, 'GAMES', patched)
 
 
+def pin_fall_bill(monkeypatch):
+    """Pin the fall-'26 registry: Survivor and the Docket co-headline, no CFP pool.
+
+    The two-headliner layout returns every fall, so its tests keep running on
+    it. Survivor gave its seat to the CFP pool on 2026-12-17 (ADR-082); the
+    tests of that live lineup are in tests/test_cfp_lineup.py.
+    """
+    from games import registry
+    monkeypatch.setattr(
+        registry, 'GAMES', [e for e in registry.GAMES if e.slug != 'cfp'])
+    set_is_featured(monkeypatch, 'cfb', True)
+
+
 def pin_wc_era(monkeypatch):
     """Pin the full WC-era registry: WC the sole lounge owner, CFB pre-changeover.
 
@@ -50,6 +63,7 @@ def pin_wc_era(monkeypatch):
     and it composes from the two helpers above so future registry fields ride
     along automatically.
     """
+    pin_fall_bill(monkeypatch)
     set_status(monkeypatch, 'worldcup', 'open')
     set_is_featured(monkeypatch, 'worldcup', True)
     set_status(monkeypatch, 'cfb', 'coming_soon')

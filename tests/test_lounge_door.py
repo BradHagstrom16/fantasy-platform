@@ -327,7 +327,15 @@ def test_every_seated_panel_carries_its_door_slug(app, client):
     with patch.dict(os.environ, DUAL_PRE):
         text = client.get('/').get_data(as_text=True)
     links = re.findall(r'<a class="hl-panel-link" href="(/[a-z]+/)" data-door-slug="([a-z]+)">', text)
-    assert links == [('/cfb/', 'cfb'), ('/docket/', 'docket')]
+    assert links == [('/cfp/', 'cfp'), ('/docket/', 'docket')]
+
+
+def test_the_cfp_landings_open_on_a_masthead_with_its_h1():
+    for page in ('sheet.html', 'join.html'):
+        source = (ROOT / 'games/cfp/templates/cfp' / page).read_text(encoding='utf-8')
+        assert source.count('class="page-hero') == 1, page
+        assert re.search(r'<div class="page-hero cfp-hero">\s*<div class="container">\s*<h1',
+                         source), page
 
 
 def test_the_cfb_room_opens_on_a_masthead_with_its_h1(client):

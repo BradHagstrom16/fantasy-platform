@@ -18,6 +18,8 @@ from games.cfb.services import enrollment as _cfb_enrollment
 from games.cfb.services import lounge as _cfb_lounge
 from games.cfb.services import records as _cfb_records
 from games.cfb.services import wire_preview as _cfb_wire
+from games.cfp.services import enrollment as _cfp_enrollment
+from games.cfp.services import lounge as _cfp_lounge
 from games.docket.services import enrollment as _docket_enrollment
 from games.docket.services import lounge as _docket_lounge
 from games.docket.services import records as _docket_records
@@ -137,6 +139,30 @@ GAMES: list[GameRegistryEntry] = [
         season_finishes=_worldcup_records.season_finishes,
     ),
     GameRegistryEntry(
+        slug='cfp',
+        display_name='CFP Confidence Pool',
+        description=(
+            'Every College Football Playoff spread and total, ranked by how '
+            'sure you are. The points double each round.'
+        ),
+        emoji='🎯',
+        status='open',
+        # Took Survivor's seat on the bill once that pool was decided
+        # (Brad, 2026-12-17, ADR-082). First in GAMES, so it leads.
+        is_featured=True,
+        blueprint_index='cfp.index',
+        blueprint_join='cfp.join',
+        get_enrollment=_cfp_enrollment.get_enrollment,
+        admin_enroll=_cfp_enrollment.admin_enroll,
+        short_name='CFP',
+        launch_label='Dec 18',
+        lounge_label='CFP Confidence',
+        lounge_cadence='Every game locks at its own kickoff.',
+        lounge_state=_cfp_lounge.cfp_lounge_state,
+        lounge_context=_cfp_lounge.build_lounge_context,
+        join_open=_cfp_enrollment.join_window_open,
+    ),
+    GameRegistryEntry(
         slug='cfb',
         display_name='CFB Survivor Pool',
         description=(
@@ -145,7 +171,10 @@ GAMES: list[GameRegistryEntry] = [
         ),
         emoji='🏈',
         status='open',
-        is_featured=True,
+        # Off the bill since the 2026 pool was decided (ADR-082): the room,
+        # its nav link and its second-bill strip stay for its members. Flip
+        # back to True for the next season's opener.
+        is_featured=False,
         blueprint_index='cfb.index',
         blueprint_join='cfb.join',
         get_enrollment=_cfb_enrollment.get_enrollment,
@@ -153,6 +182,7 @@ GAMES: list[GameRegistryEntry] = [
         short_name='Survivor',
         launch_label='Sep 3',
         lounge_label='CFB Survivor',
+        lounge_cadence='The 2026 pool is decided. The champion and every pick are inside.',
         lounge_state=_cfb_lounge.cfb_lounge_state,
         lounge_context=_cfb_lounge.build_lounge_context,
         join_open=_cfb_lounge.join_window_open,
@@ -168,8 +198,7 @@ GAMES: list[GameRegistryEntry] = [
         ),
         emoji='⚖️',
         status='open',
-        # Co-headliner (multi-featured lounge, 2026-08-18): The Docket
-        # shares the bill with CFB Survivor through the composite shell.
+        # Co-headliner through the composite shell (ADR-049).
         is_featured=True,
         blueprint_index='docket.index',
         blueprint_join='docket.join',
@@ -262,10 +291,9 @@ def second_bill_games(user) -> list[tuple[GameRegistryEntry, Any | None]]:
     """Open games that are NOT lounge headliners, paired with the viewer's
     enrollment.
 
-    Under the multi-featured lounge both fall-'26 games are headliners, so
-    this returns [] today — the machinery stays because it is the generic
-    answer for a future open-but-unfeatured game (D21-eng's original case),
-    which joins the strip without a code change.
+    The strip asks a non-member to join, so a game whose join window has
+    closed is listed for its own members only (Survivor since ADR-082: the
+    pool is decided, its room stays open to the people who played it).
 
     Pairing the enrollment here (via `games_for_user`, as D21-eng names) is
     what lets the strip resolve a join-vs-enter CTA without a per-user data
@@ -276,6 +304,7 @@ def second_bill_games(user) -> list[tuple[GameRegistryEntry, Any | None]]:
         (entry, enr) for entry, enr in games_for_user(user)
         if entry.status == 'open'
         and all(entry is not lead for lead in headliners)
+        and (enr is not None or entry.join_open is None or entry.join_open())
     ]
 
 

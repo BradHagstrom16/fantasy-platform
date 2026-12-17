@@ -289,6 +289,28 @@
             </div>
         </div>
     </nav>
+    {% elif request.blueprint == 'cfp' %}
+    <nav class="game-subnav subnav-cfp" aria-label="CFP Confidence section">
+        <div class="container">
+            <a class="subnav-game-label" href="{{ url_for('cfp.index') }}">
+                🎯 <span class="subnav-label-text">CFP 2026</span>
+            </a>
+            <div class="subnav-scroll">
+                <div class="subnav-pills">
+                    <a class="subnav-pill {% if request.endpoint in ['cfp.index', 'cfp.save'] %}active{% endif %}"
+                       href="{{ url_for('cfp.index') }}">My Sheet</a>
+                    <a class="subnav-pill {% if request.endpoint == 'cfp.board' %}active{% endif %}"
+                       href="{{ url_for('cfp.board') }}">Standings</a>
+                    <a class="subnav-pill {% if request.endpoint == 'cfp.rules' %}active{% endif %}"
+                       href="{{ url_for('cfp.rules') }}">Rules</a>
+                    {% if current_user.is_authenticated and (current_user.is_admin or (cfp_enrollment and cfp_enrollment.is_admin)) %}
+                    <a class="subnav-pill {% if request.endpoint and request.endpoint.startswith('cfp.admin') %}active{% endif %}"
+                       href="{{ url_for('cfp.admin_dashboard') }}">Admin</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
     {% elif request.blueprint == 'docket' %}
     <nav class="game-subnav subnav-docket" aria-label="Docket section">
         <div class="container">
