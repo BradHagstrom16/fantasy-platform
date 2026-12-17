@@ -1,0 +1,19 @@
+# Runs the CFP pool's morning run daily at 07:30 CT.
+#
+# 07:30 is after the Docket's Tuesday open (06:15) and line run (07:00): on
+# Tue Dec 29 the quarterfinals copy those locked lines. It is clear of the
+# hourly reminder desk (:00) and the 08:00 score runs.
+#
+# Daily, not per round: a missing line is retried the next morning, and a
+# quiet day costs nothing. Persistent=true, because a morning missed to
+# downtime may be the one that posts a round; every step is safe to repeat.
+[Unit]
+Description=Run the CFP pool's morning run daily 07:30 CT
+
+[Timer]
+# Timezone is INLINE in OnCalendar — no TimeZone= directive exists.
+OnCalendar=*-*-* 07:30:00 America/Chicago
+Persistent=true
+
+[Install]
+WantedBy=timers.target

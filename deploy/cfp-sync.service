@@ -1,0 +1,47 @@
+# The CFP Confidence Pool's morning run: any final the game-day pass missed,
+# the next round's games and lines, and the "picks are open" letter and push
+# for a round nobody has been told about (games/cfp/services/autopilot.py).
+#
+# Costs 2 API credits on a morning with a late final, and 2 on a morning the
+# semifinals or the final are waiting for lines; otherwise none.
+#
+# Exits 1, which emails the Commish, when a person is needed: a game with no
+# final 8 hours after kickoff, a round not up by its due date (importer.DUE),
+# or an announcement that reached nobody. Waiting for a line before the due
+# date exits 0.
+#
+# Enable once, by name:
+#     sudo systemctl enable --now cfp-sync.timer
+# After `flask records close cfp 2026` (Jan 26 2027), disable it and pause its
+# healthchecks.io check in the same sitting. Left on, it stands down for free.
+#
+# Hand-fire ON THE DROPLET with
+#     sudo systemctl start cfp-sync.service
+# never the bare command: systemd merges a manual start with an in-flight
+# timer firing, which is what keeps a round from being announced twice. There
+# is deliberately no lock in code.
+
+[Unit]
+Description=The CFP pool's morning run (late finals, the next round, its announcement)
+# A failure mails the admin inbox and pings healthchecks.io; every success
+# pings it too, the dead-man half (utils/job_alert.py, tests/test_job_alerts.py).
+OnFailure=job-alert@%N.service
+OnSuccess=job-ping@%N.service
+After=network-online.target
+Wants=network-online.target
+# Ordering only (no Wants=): the quarterfinals copy the Docket's locked lines,
+# so a Persistent boot replay that queues all three runs the Docket's first.
+After=club-paper.service docket-lines.service
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/home/deploy/fantasy-platform
+EnvironmentFile=/home/deploy/fantasy-platform/.env
+Environment=ENVIRONMENT=production
+Environment=FLASK_APP=app.py
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=5m
+ExecStart=/home/deploy/fantasy-platform/venv/bin/flask cfp sync

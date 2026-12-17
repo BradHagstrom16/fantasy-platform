@@ -11,7 +11,7 @@ Where the lines come from (Brad, 2026-12-17):
 Which games belong to a round comes from the bracket (``rounds.matchup_slots``).
 Book order and feed parsing are the Docket importer's.
 """
-from datetime import datetime
+from datetime import date, datetime
 
 from flask import current_app
 from sqlalchemy import select
@@ -41,6 +41,10 @@ WINDOWS = {
     3: (datetime(2027, 1, 14, 6, 0), datetime(2027, 1, 16, 12, 0)),
     4: (datetime(2027, 1, 25, 6, 0), datetime(2027, 1, 26, 12, 0)),
 }
+
+# The morning (CT) each later round should be up by. Until then the morning run
+# waits for a missing line; from then on it fails, which emails the Commish.
+DUE = {2: date(2026, 12, 29), 3: date(2027, 1, 5), 4: date(2027, 1, 19)}
 
 
 class ImportRefused(Exception):

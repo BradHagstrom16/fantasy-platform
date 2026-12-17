@@ -76,6 +76,10 @@ class CfpGame(db.Model):
     # the day's first game (services/reminders.py).
     last_reminder_tier = db.Column(db.String(10), nullable=True)
 
+    # When the members were told this game's round is open. Written on every
+    # game of the round at once (services/notifications.py).
+    announced_at = db.Column(db.DateTime, nullable=True)
+
     created_at = db.Column(db.DateTime, nullable=False, default=_utc_now)
 
     __table_args__ = (

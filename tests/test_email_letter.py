@@ -94,6 +94,7 @@ BROADCASTS = {
     'docket-reminder-2h', 'docket-tiebreaker-changed', 'platform-announce',
     'golf-picks-open', 'golf-reminder-24h', 'golf-reminder-12h',
     'golf-reminder-1h', 'cfp-reminder-24h', 'cfp-reminder-2h',
+    'cfp-picks-open',
 }
 PERSONAL = {
     'cfb-recap-survived', 'cfb-recap-eliminated', 'cfb-recap-no-pick',
@@ -105,7 +106,7 @@ WITH_DEADLINE = {
     'docket-picks-open', 'docket-reminder-48h', 'docket-reminder-24h',
     'docket-reminder-2h', 'golf-picks-open', 'golf-reminder-24h',
     'golf-reminder-12h', 'golf-reminder-1h', 'cfp-reminder-24h',
-    'cfp-reminder-2h',
+    'cfp-reminder-2h', 'cfp-picks-open',
 }
 GAME_OF = {
     'cfb-picks-open': 'cfb', 'cfb-reminder-warning': 'cfb',
@@ -119,6 +120,7 @@ GAME_OF = {
     'golf-reminder-12h': 'golf', 'golf-reminder-1h': 'golf',
     'golf-recap': 'golf', 'golf-recap-no-pick': 'golf',
     'cfp-reminder-24h': 'cfp', 'cfp-reminder-2h': 'cfp',
+    'cfp-picks-open': 'cfp',
     'platform-reset': None, 'platform-announce': None,
 }
 
@@ -451,12 +453,19 @@ def _docket_letters(app):
 
 
 def _cfp_letters(app):
-    """Both lock reminders, sent by the desk to a member with no sheet."""
+    """The round's announcement, and both lock reminders, sent by the desk to
+    a member with no sheet."""
+    from games.cfp.services.notifications import announce_round
+    from games.cfp.services.rounds import ROUNDS
     from tests import _cfp_fixtures as cfp
     cfp.make_member('cfpmember')
     cfp.make_game('ev-title', round_number=4, home='Georgia Bulldogs',
                   away='Utah Utes', kickoff=CFP_KICKOFF)
     out = {}
+    sent, patcher = _capture('games.cfp.services.notifications.send_platform_email')
+    with patcher, patch('games.cfp.services.notifications.send_push'):
+        assert announce_round(ROUNDS[4], CFP_KICKOFF - timedelta(days=9)) == 1
+    out['cfp-picks-open'] = sent[0]
     for hours in (24, 2):
         sent, patcher = _capture(DESK_SEND)
         with patcher, patch('games.cfp.services.reminders.send_push'):
@@ -714,6 +723,9 @@ def test_each_game_states_its_consequence_and_the_tab_names_its_game(letters):
     assert 'Your season\nSeason total: $0\nGolfers used: 0' in golf_open
     # The strip names the league, never the game: a member of both sheets pays each.
     assert 'Settle the tab. Handicap Pay Sheet: the $25 entry is due' in golf_open
+    cfp_open = letters['cfp-picks-open']['plain']
+    assert 'a pick left open then scores 0' in cfp_open
+    assert 'Settle the tab. CFP Confidence: the $10 entry is due' in cfp_open
 
 
 def test_record_says_the_week_in_digits_and_the_docket_around_it(letters):

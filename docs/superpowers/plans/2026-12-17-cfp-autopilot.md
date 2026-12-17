@@ -31,9 +31,9 @@
 
 **Produces:** `CfpGame.announced_at`; `announce_round(rnd: Round, now: datetime) -> int | None` (letters accepted, None when there is nothing to announce).
 
-- [ ] Failing tests: content, payment strip, latch, refused sends
-- [ ] Column, backfill migration, letter, push
-- [ ] Tests pass; `flask db upgrade` and `db check` on an empty Postgres database
+- [x] Failing tests: content, payment strip, latch, refused sends
+- [x] Column, backfill migration, letter, push
+- [x] Tests pass; `flask db upgrade` and `db check` on an empty Postgres database
 
 ### Task 2: The run
 
@@ -41,13 +41,13 @@
 
 **Produces:** `run(now) -> Report` with `done`, `waiting`, `problems`, `season_over`; `flask cfp sync`.
 
-- [ ] Failing tests: post and announce, wait, overdue, late final, stuck game, isolation, season over
-- [ ] Implement, tests pass
+- [x] Failing tests: post and announce, wait, overdue, late final, stuck game, isolation, season over
+- [x] Implement, tests pass
 
 ### Task 3: The unit and the docs
 
 **Files:** Create `deploy/cfp-sync.{service,timer}`, `tests/test_cfp_timers.py`; modify the preset, the CLAUDE.md files, the ADR log, the ops runbook.
 
-- [ ] Failing unit tests, then the units and preset line
-- [ ] Docs
-- [ ] Full suite on SQLite and Postgres, `ruff check .`, `tests/test-deploy-guards.sh`
+- [x] Failing unit tests, then the units and preset line
+- [x] Docs
+- [x] Full suite on SQLite and Postgres, `ruff check .`, `tests/test-deploy-guards.sh`
