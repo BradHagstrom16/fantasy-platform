@@ -91,11 +91,10 @@ def _next_round(now, report):
     current = current_round()
     if current.number == max(ROUNDS):
         return
-    if any(game.kickoff > now for game in round_games(current.number)):
-        report.waiting.append(f'{current.name}: still to play')
-        return
     rnd = ROUNDS[current.number + 1]
     try:
+        if any(game.kickoff > now for game in round_games(current.number)):
+            raise ImportRefused(f'{current.name}: still to play')
         games = import_round(rnd.number)
     except ImportRefused as exc:
         overdue = to_ct(now).date() >= DUE[rnd.number]

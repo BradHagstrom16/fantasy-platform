@@ -2,9 +2,9 @@
 
 Sent by the morning run (``services/autopilot.py``) to every member, whoever
 posted the round. The latch is ``CfpGame.announced_at`` on all of the round's
-games, so a moved kickoff can't lose it. It is set once any letter is accepted:
-a mail outage retries the next morning, and one bad address never mails
-everyone twice.
+games, so a moved kickoff can't lose it. It is committed with the first accepted
+letter: a mail outage retries the next morning, and neither a bad address nor a
+run cut off partway ever mails anyone twice.
 """
 import logging
 from datetime import datetime
@@ -44,20 +44,27 @@ def announce_round(rnd: Round, now: datetime) -> int | None:
     locks = format_deadline_short(ahead[0].kickoff)
     ttl = int((ahead[0].kickoff - now).total_seconds())
 
-    sent = 0
+    # Every letter is composed before the first goes out, so a fault in one
+    # stops the run with nobody mailed.
+    letters = []
     for enrollment in enrollments:
         user = enrollment.user
         letter = open_letter(
             rnd, ahead, payment_nudge_for(enrollment, bool(user.is_admin)))
-        if send_platform_email(user.email, letter.subject, *render_letter(letter)):
-            sent += 1
-        else:
-            logger.warning('CFP round letter to user %s was not accepted', user.id)
+        letters.append((user.id, user.email, letter.subject, *render_letter(letter)))
+
+    sent = 0
+    for user_id, address, subject, plain, html in letters:
+        if not send_platform_email(address, subject, plain, html):
+            logger.warning('CFP round letter to user %s was not accepted', user_id)
+            continue
+        sent += 1
+        if sent == 1:
+            for game in games:
+                game.announced_at = now
+            db.session.commit()
     if not sent:
         return 0
-    for game in games:
-        game.announced_at = now
-    db.session.commit()
 
     send_push(user_ids, title=f'CFP picks are open: {rnd.name}',
               body=f'The first game locks {locks}.', url='/cfp/',

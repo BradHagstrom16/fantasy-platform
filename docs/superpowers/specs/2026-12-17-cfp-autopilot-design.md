@@ -8,7 +8,7 @@ Approved by Brad 2026-12-17. Amends step 2 of `2026-12-17-cfp-confidence-design.
 
 1. **Finals.** Fetch scores if a game that could have ended is still open (the game-day pass gives up 12 hours after kickoff). A game still open 8 hours after kickoff is a failure, so it emails Brad.
 2. **The next round.** Once every game of the posted round has kicked off, try `import_round` for the next one. The line rulings don't change. A refusal waits for the next morning, and becomes a failure from Dec 29 (round 2), Jan 5 (round 3) and Jan 19 (round 4).
-3. **The announcement.** Email and push to every member once per round, with the payment strip for anyone unpaid. Latched on the round's games after the first accepted email, so a mail outage retries.
+3. **The announcement.** Email and push to every member once per round, with the payment strip for anyone unpaid. Latched on the round's games with the first accepted email, so a mail outage retries and nobody is mailed twice.
 
 **Stays by hand:** the first round of a season, No Contest rulings, moved kickoffs, `records close`.
 

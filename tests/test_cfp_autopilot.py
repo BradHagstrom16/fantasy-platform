@@ -191,6 +191,33 @@ def test_a_mail_outage_fails_the_run_and_retries(app, pool, monkeypatch):
     assert all(g.announced_at for g in posted(2))
 
 
+def test_a_run_cut_off_mid_send_never_mails_anyone_twice(app, pool, monkeypatch):
+    """The latch lands with the first accepted letter, not after the last."""
+    set_now(monkeypatch, DEC_29)
+    docket_board(*QUARTERFINALS)
+
+    def accept(to):
+        if to.startswith('paid'):
+            raise RuntimeError('cut off')
+        return True
+    result, sent, _pushes, _ = morning(app, accept=accept)
+    assert result.exit_code == 1 and len(sent) == 2
+    assert morning(app)[1] == []
+
+
+def test_a_kickoff_moved_past_the_next_due_date_still_alerts(app, pool, monkeypatch):
+    game = posted(1)[3]
+    game.kickoff, game.is_final = datetime(2026, 12, 31, 0, 30), False
+    db.session.commit()
+    set_now(monkeypatch, DEC_28)
+    assert morning(app)[0].exit_code == 0
+    set_now(monkeypatch, DEC_29)
+    docket_board(*QUARTERFINALS)
+    result, _sent, _pushes, _ = morning(app)
+    assert result.exit_code == 1 and posted(2) == []
+    assert 'Quarterfinals not posted. First Round: still to play' in result.output
+
+
 def test_a_late_announcement_names_the_next_lock(app, pool, monkeypatch):
     """Wednesday's game has started: the letter is about Friday's three."""
     quarterfinals()
