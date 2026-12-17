@@ -51,7 +51,7 @@ ROUNDS = {r.number: r for r in (
 POOL_POINTS = sum(r.total_points for r in ROUNDS.values())
 
 # The first round's matchups by The Odds API's participant names; the importer
-# copies these four and nothing else off the Docket's December slate.
+# takes these four and nothing else off the college board.
 FIRST_ROUND_MATCHUPS = (
     frozenset({'Indiana Hoosiers', 'BYU Cougars'}),
     frozenset({'Iowa Hawkeyes', 'Tennessee Volunteers'}),

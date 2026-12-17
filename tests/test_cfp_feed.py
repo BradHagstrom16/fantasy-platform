@@ -1,5 +1,6 @@
 """CFP Confidence Pool: the first-round import and the finals feed."""
 from datetime import datetime
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
@@ -7,77 +8,120 @@ from sqlalchemy import select
 from extensions import db
 from games import gameday as shared
 from games.cfp.models import CfpGame
-from games.cfp.services import gameday
+from games.cfp.services import gameday, importer
 from games.cfp.services.importer import ImportRefused, import_first_round
-from games.docket.models import DocketGame
-from tests._cfp_fixtures import FIRST_ROUND, make_game, set_now
-from tests._docket_fixtures import make_week
-
-LOCKED = datetime(2026, 12, 15, 12, 0)
+from tests._cfp_fixtures import FIRST_ROUND, FRIDAY_NIGHT, THURSDAY, make_game, set_now
 
 
-def seed_docket(*, skip=None, **overrides):
-    """The Docket's copy of the first round, plus a game that is not ours."""
-    week = make_week(16)
-    slate = [*FIRST_ROUND, ('ev-bowl', 'Ohio Bobcats', 'Toledo Rockets',
-                            datetime(2026, 12, 19, 18, 0), -2.5, 49.5)]
-    for event, away, home, kickoff, spread, total in slate:
-        if event == skip:
+def book(key, home, away, spread=None, total=None):
+    """One bookmaker's entry in an /odds event."""
+    markets = []
+    if spread is not None:
+        markets.append({'key': 'spreads', 'outcomes': [
+            {'name': away, 'point': -spread}, {'name': home, 'point': spread}]})
+    if total is not None:
+        markets.append({'key': 'totals', 'outcomes': [
+            {'name': 'Over', 'point': total}, {'name': 'Under', 'point': total}]})
+    return {'key': key, 'markets': markets}
+
+
+def odds(*, skip=None, **tenn):
+    """The live /odds board: the first round, a bowl that is not ours, and an
+    earlier meeting of the same two teams. FanDuel alone has the totals.
+    ``tenn`` overrides the Tennessee game's spread or total."""
+    slate = [*FIRST_ROUND,
+             ('ev-bowl', 'Ohio Bobcats', 'Toledo Rockets',
+              datetime(2026, 12, 19, 18, 0), -2.5, 49.5),
+             ('ev-old', 'Indiana Hoosiers', 'BYU Cougars',
+              datetime(2026, 12, 12, 18, 0), 9.5, 40.5)]
+    events = []
+    for event_id, away, home, kickoff, spread, total in slate:
+        if event_id == skip:
             continue
-        game = DocketGame(
-            week_id=week.id, sport='americanfootball_ncaaf', api_event_id=event,
-            home_team=home, away_team=away, kickoff=kickoff,
-            home_spread=spread, spread_book='DraftKings', spread_locked_at=LOCKED,
-            total_points=total, total_book='FanDuel', total_locked_at=LOCKED)
-        if event == 'ev-tenn':
-            for name, value in overrides.items():
-                setattr(game, name, value)
-        db.session.add(game)
-    db.session.commit()
+        line = {'spread': spread, 'total': total}
+        if event_id == 'ev-tenn':
+            line |= tenn
+        events.append({
+            'id': event_id, 'home_team': home, 'away_team': away,
+            'commence_time': f'{kickoff:%Y-%m-%dT%H:%M:%SZ}',
+            'bookmakers': [
+                book('fanduel', home, away, spread=99.5, total=line['total']),
+                book('draftkings', home, away, spread=line['spread']),
+            ] if line['spread'] is not None else [
+                book('fanduel', home, away, total=line['total'])]})
+    return events
+
+
+@pytest.fixture
+def live_odds(monkeypatch):
+    """Answer the importer's one call with ``payload``; returns the calls."""
+    set_now(monkeypatch, THURSDAY)
+    calls = []
+
+    def answer(payload, status=200):
+        def get(url, params=None):
+            calls.append((url, params))
+            return SimpleNamespace(status_code=status, json=lambda: payload)
+        monkeypatch.setattr(importer, 'odds_api_get', get)
+        return calls
+    return answer
 
 
 def board():
     return db.session.scalars(select(CfpGame).order_by(CfpGame.kickoff)).all()
 
 
-def test_import_copies_the_four_games_and_their_lines(app):
+def test_import_posts_the_four_games_at_the_live_lines(app, live_odds):
     with app.app_context():
-        seed_docket()
+        calls = live_odds(odds())
         assert len(import_first_round(dry_run=True)) == 4
         assert board() == []
         import_first_round()
         assert [(g.api_event_id, g.away_team, g.home_team, g.kickoff,
                  g.home_spread, g.total_points) for g in board()] == list(FIRST_ROUND)
         assert {(g.round_number, g.spread_book, g.total_book) for g in board()} == {
-            (1, 'DraftKings', 'FanDuel')}
+            (1, 'draftkings', 'fanduel')}
+        assert len(calls) == 2
+        assert calls[0][0].endswith('/americanfootball_ncaaf/odds')
 
 
 @pytest.mark.parametrize('kw', [
-    {'skip': 'ev-tenn'},
-    {'spread_locked_at': None},
-    {'total_locked_at': None},
-])
-def test_import_is_all_or_nothing(app, kw):
+    {'skip': 'ev-tenn'}, {'spread': None}, {'total': None}])
+def test_import_is_all_or_nothing(app, live_odds, kw):
     with app.app_context():
-        seed_docket(**kw)
+        live_odds(odds(**kw))
         with pytest.raises(ImportRefused, match='Iowa Hawkeyes vs Tennessee'):
             import_first_round()
         assert board() == []
 
 
-def test_import_never_runs_twice(app):
+def test_import_refuses_once_a_game_is_under_way(app, live_odds, monkeypatch):
+    """The feed prices a game in play: that is never a line to post."""
     with app.app_context():
-        seed_docket()
+        live_odds(odds())
+        set_now(monkeypatch, FRIDAY_NIGHT)
+        with pytest.raises(ImportRefused, match='BYU Cougars vs Indiana.*kicked off'):
+            import_first_round()
+        assert board() == []
+
+
+def test_import_never_runs_twice(app, live_odds):
+    with app.app_context():
+        calls = live_odds(odds())
         import_first_round()
         with pytest.raises(ImportRefused, match='already'):
             import_first_round()
         assert len(board()) == 4
+        assert len(calls) == 1   # refused before spending a credit
 
 
-def test_the_command_exits_one_on_a_refusal(app):
+@pytest.mark.parametrize(('payload', 'status', 'says'), [
+    ([], 200, 'need 1'), ({'message': 'bad key'}, 401, 'HTTP 401')])
+def test_the_command_exits_one_on_a_refusal(app, live_odds, payload, status, says):
+    live_odds(payload, status)
     result = app.test_cli_runner().invoke(args=['cfp', 'import-round', '1'])
     assert result.exit_code == 1
-    assert 'need 1' in result.output
+    assert says in result.output
 
 
 def event(home='BYU Cougars', away='Indiana Hoosiers', home_score=20,
