@@ -74,6 +74,8 @@ def _move_refusal(game, kickoff, now):
         return 'has already kicked off, so its picks stay locked.'
     if game.is_settled:
         return 'is already ruled on. Clear the result first.'
+    if kickoff == game.kickoff:
+        return 'is already set to that time.'   # a stray submit must not re-arm the reminder
     if kickoff <= now:
         return 'can only move to a time that has not already passed.'
     return None

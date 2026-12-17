@@ -232,7 +232,8 @@ def test_move_a_kickoff(app, client, monkeypatch):
         return db.session.get(CfpGame, game_id), resp.get_data(as_text=True)
 
     for refused, says in (('', 'Enter the new kickoff'), ('soon', 'Enter the new kickoff'),
-                          ('2026-12-17T19:00', 'already passed')):
+                          ('2026-12-17T19:00', 'already passed'),
+                          ('2026-12-18T19:00', 'already set to that time')):
         game, body = move(refused)
         assert game.kickoff == posted and says in body, refused
         assert game.last_reminder_tier == '24h'
