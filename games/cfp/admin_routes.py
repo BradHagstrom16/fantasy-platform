@@ -130,7 +130,9 @@ def admin_rule_game(game_id):
             flash(f'{name} {refusal}', 'error')
             return redirect(url_for('cfp.admin_dashboard'))
         game.kickoff = kickoff
-        game.last_reminder_tier = None   # the new time earns its own reminder
+        # Read only if the game opens its new day; otherwise that day's own
+        # reminders list it.
+        game.last_reminder_tier = None
         message = f'{name} now kicks off {format_deadline_short(kickoff)}.'
     else:
         flash('Unknown ruling.', 'error')

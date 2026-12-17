@@ -64,6 +64,9 @@ logger = logging.getLogger(__name__)
 # own; the Docket's Sunday morning has nothing left to ride).
 SLOTS = {'F': ('cfb', 'warning'), 'S': ('cfb', 'final'), 'D': ('docket', '2h')}
 SLOT_OF = {pair: name for name, pair in SLOTS.items()}
+# The games whose letters have a slot at all. The CFP pool has none, so its
+# letter never leads a rider and never stands in the way of one.
+SLOT_GAMES = {slug for slug, _tier in SLOTS.values()}
 ANCHOR_SLUGS = ('cfb', 'docket', 'cfp')
 
 
@@ -259,10 +262,8 @@ def _attach_riders(consumers, rides, now, run):
     rider instead of sending standalone (its tier is covered by
     definition); a game not anchoring rides only when ``covers`` names a
     near, unsent tier."""
-    if not run.anchors:
-        return
-    lead = run.anchors[0]
-    if lead.slot not in rides:
+    lead = next((a for a in run.anchors if a.consumer.slug in SLOT_GAMES), None)
+    if lead is None or lead.slot not in rides:
         return
     for consumer in consumers:
         if consumer is lead.consumer:

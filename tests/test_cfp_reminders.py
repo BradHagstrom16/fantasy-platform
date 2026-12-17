@@ -9,7 +9,13 @@ from games.cfp.models import CfpGame
 from games.cfp.services.reminders import next_game_day
 from games.cfp.services.sheet import save_sheet
 from games.club_desk import run_desk
-from tests._cfp_fixtures import entries_for, make_game, make_member, set_now
+from tests._cfp_fixtures import (
+    entries_for,
+    make_first_round,
+    make_game,
+    make_member,
+    set_now,
+)
 from tests._club_desk_fixtures import capture
 
 FIESTA = datetime(2026, 12, 31, 0, 30)      # Wed Dec 30, 6:30 PM CT
@@ -136,3 +142,37 @@ def test_the_desk_clock_is_the_only_one_read(quarterfinals):
     finally:
         for p in reads:
             p.stop()
+
+
+def test_a_saturday_morning_game_gets_its_24h_letter_while_friday_is_still_ahead(
+        app, monkeypatch):
+    """Round 1: Saturday's 24-hour mark (Fri 11:00 AM) comes before Friday's
+    7:00 PM kickoff, so the desk answers for the day whose tier is due."""
+    set_now(monkeypatch, '2026-12-17T18:00:00')
+    with app.app_context():
+        friday, saturday, *_rest = make_first_round()
+        make_member('blank')
+        sent, _run, _pushes = fire(saturday.kickoff - DAY)
+        assert 'Deadline: Saturday, Dec 19 · 11:00 AM CT' in sent[0]['plain']
+        assert (flag(friday), flag(saturday)) == (None, '24h')
+        # Friday's own last call is untouched by it.
+        sent, _run, _pushes = fire(friday.kickoff - TWO_HOURS)
+        assert 'Deadline: Friday, Dec 18 · 7:00 PM CT' in sent[0]['plain']
+        assert (flag(friday), flag(saturday)) == ('2h', '24h')
+
+
+def test_a_kickoff_moved_mid_send_keeps_its_cleared_flag(quarterfinals):
+    """The admin's move commits while the letters go out: the old time's tier
+    must not land on the new time."""
+    make_member('blank')
+    fiesta = quarterfinals[0]
+
+    def move_then_accept(_to):
+        db.session.execute(db.update(CfpGame).where(CfpGame.id == fiesta.id).values(
+            kickoff=FIESTA + DAY, last_reminder_tier=None))
+        return True
+
+    sent, _run, _pushes = fire(FIESTA - DAY, accept=move_then_accept)
+    assert len(sent) == 1
+    db.session.expire_all()
+    assert flag(fiesta) is None

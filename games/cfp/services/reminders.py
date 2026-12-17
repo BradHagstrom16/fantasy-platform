@@ -9,10 +9,10 @@ day's first game; the send loop is the Club Desk's (``services/desk.py``).
 Nothing here reads a clock: every function takes the desk's ``now``, naive UTC.
 """
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from itertools import groupby
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import joinedload
 
 from extensions import db
@@ -22,6 +22,7 @@ from games.cfp.services.sheet import has_sheet, sheet_rows
 from models.user import User
 from utils.email_layout import Letter, items_block, site_url
 from utils.push import send_push
+from utils.reminders import tier_already_sent
 from utils.time import (
     format_ct,
     format_deadline_compact,
@@ -43,9 +44,11 @@ COUNTDOWNS = {'24h': 'One day to go.', '2h': 'Two hours to go.'}
 
 @dataclass(frozen=True)
 class GameDay:
-    """One Central-time day of a round, its games in kickoff order."""
+    """One Central-time day of a round, its games in kickoff order.
+    ``locks_at`` is the first kickoff as it was read, naive UTC."""
     round: Round
     games: list[CfpGame]
+    locks_at: datetime
 
     @property
     def opener(self) -> CfpGame:
@@ -61,22 +64,47 @@ class Owed:
 
 
 def next_game_day(now) -> GameDay | None:
-    """The current round's next day with no kickoff behind it yet, or None."""
+    """The day the desk answers for: of the current round's days with no
+    kickoff behind them yet, the one with a tier due and unsent, else the
+    nearest. A Saturday morning game's 24-hour mark comes before Friday
+    night's kickoff, so the nearest day alone would skip it."""
     rnd = current_round()
     if rnd is None:
         return None
-    days = groupby(round_games(rnd.number), key=lambda g: to_ct(g.kickoff).date())
-    for _date, games in days:
-        day = GameDay(round=rnd, games=list(games))
-        if day.opener.kickoff > now:
+    by_date = groupby(round_games(rnd.number), key=lambda g: to_ct(g.kickoff).date())
+    days = [day for day in (_game_day(rnd, games) for _date, games in by_date)
+            if day.locks_at > now]
+    for day in days:
+        tier = active_tier(day, now)
+        if tier is not None and not tier_sent(day, tier):
             return day
-    return None
+    return days[0] if days else None
+
+
+def _game_day(rnd: Round, games) -> GameDay:
+    games = list(games)
+    return GameDay(round=rnd, games=games, locks_at=games[0].kickoff)
 
 
 def active_tier(day: GameDay, now) -> str | None:
     return next((tier for tier, hours in TIER_HOURS.items()
-                 if abs(day.opener.kickoff - timedelta(hours=hours) - now) <= TOLERANCE),
+                 if abs(day.locks_at - timedelta(hours=hours) - now) <= TOLERANCE),
                 None)
+
+
+def tier_sent(day: GameDay, tier: str) -> bool:
+    return tier_already_sent(day.opener.last_reminder_tier, tier, REMINDER_ORDER)
+
+
+def mark_sent(day: GameDay, tier: str) -> None:
+    """Latch the tier (never back to an earlier one). Only while the game still
+    has the kickoff the letters carried: an admin can move it during the send,
+    and the new time must keep its cleared flag."""
+    if not tier_sent(day, tier):
+        db.session.execute(
+            update(CfpGame)
+            .where(CfpGame.id == day.opener.id, CfpGame.kickoff == day.locks_at)
+            .values(last_reminder_tier=tier))
 
 
 def reminder_recipients(day: GameDay, now) -> list[Owed]:
@@ -117,7 +145,7 @@ def owed_sentence(owed: Owed, day: GameDay) -> str:
 
 
 def reminder_letter(owed: Owed, day: GameDay, tier: str) -> Letter:
-    deadline = format_deadline_short(day.opener.kickoff)
+    deadline = format_deadline_short(day.locks_at)
     return Letter(
         subject=SUBJECTS[tier].format(round=day.round.name),
         headline=f'CFP Confidence, {day.round.name}: your sheet is not finished',
@@ -136,9 +164,9 @@ def reminder_letter(owed: Owed, day: GameDay, tier: str) -> Letter:
 def nag_push_copy(day: GameDay, tier: str, now) -> tuple[str, str]:
     """``(title, body)``: the title is one line on a phone and carries the lock."""
     if tier == '2h':
-        title = f'CFP picks lock in {format_time_left_compact(day.opener.kickoff, now)}'
+        title = f'CFP picks lock in {format_time_left_compact(day.locks_at, now)}'
     else:
-        title = f'CFP picks lock {format_deadline_compact(day.opener.kickoff)}'
+        title = f'CFP picks lock {format_deadline_compact(day.locks_at)}'
     return title, f'{day.round.name}: your sheet still has an open pick.'
 
 
@@ -147,5 +175,5 @@ def push_nag(day: GameDay, tier: str, now, user_ids) -> None:
     title, body = nag_push_copy(day, tier, now)
     send_push(user_ids, title=title, body=body, url='/cfp/',
               tag=f'cfp-r{day.round.number}-nag', topic=f'cfp-r{day.round.number}',
-              ttl=max(int((day.opener.kickoff - now).total_seconds()), 0),
+              ttl=max(int((day.locks_at - now).total_seconds()), 0),
               urgency='normal', app_badge=1)

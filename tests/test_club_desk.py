@@ -186,6 +186,20 @@ def test_two_anchors_at_once_nearest_deadline_owns_the_subject(app):
     assert _flags(seeded) == ('warning', '48h')
 
 
+def test_an_earlier_cfp_letter_never_costs_survivor_its_rider(app):
+    """The pool has no slot, so its own letter neither leads nor blocks one."""
+    from tests import _cfp_fixtures as cfp
+    app.config['SITE_URL'] = SITE
+    seeded = seed('owes', 'incomplete')
+    cfp.make_game(kickoff=(F_AT + timedelta(hours=2)).replace(tzinfo=None))
+    cfp.make_member('poolonly')
+    with patch('games.cfp.services.reminders.send_push'):
+        sent, run = _desk(F_AT, anchors=ANCHOR_SLUGS)
+    assert [a.consumer.slug for a in run.anchors] == ['cfp', 'cfb']
+    assert [('Also on your desk. The Docket:' in m['plain']) for m in sent] == [False, True]
+    assert _flags(seeded) == ('warning', '48h')
+
+
 def test_anchor_cfb_never_leads_a_docket_tier(app):
     """5A."""
     app.config['SITE_URL'] = SITE
