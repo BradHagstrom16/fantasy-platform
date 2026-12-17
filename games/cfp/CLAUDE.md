@@ -5,11 +5,11 @@ $10 pool on the College Football Playoff: pick every spread and total, put a dif
 ## CLI (hand-run only, no timer of its own)
 
 ```bash
-FLASK_APP=app.py venv/bin/flask cfp import-round 1 [--dry-run]   # Post the first round from the Docket's locked lines. All four games with both lines locked, or nothing. No API credits. Refuses a second run
+FLASK_APP=app.py venv/bin/flask cfp import-round 1 [--dry-run]   # Post the first round at the CURRENT lines from The Odds API, not the Docket's (Brad, 2026-12-17). 2 credits a run, dry runs included. All four games with both lines and none kicked off, or nothing. Refuses a second run. The lines can move between a dry run and the real one: the real run prints what it posted
 FLASK_APP=app.py venv/bin/flask cfp scores                       # Fetch finals now (2 credits): the fallback if the game-day pass missed one (the feed looks back 3 days)
 ```
 
-Finals normally arrive on the shared `scores-gameday` pass (`services/gameday.py`). **Not built yet, needed before the quarterfinals (Dec 30):** `import-round` 2 to 4 from The Odds API, a reminder through the Club Desk, and `season_finishes` for The Record.
+Finals normally arrive on the shared `scores-gameday` pass (`services/gameday.py`). **Not built yet, needed before the quarterfinals (Dec 30):** `import-round` 2 to 4 (Brad: from the quarterfinals on, the pool and the Docket can share lines; the Docket's season ends Jan 12, so the semifinals and final come from The Odds API), a reminder through the Club Desk, and `season_finishes` for The Record.
 
 ## Invariants
 

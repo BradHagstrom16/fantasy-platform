@@ -26,7 +26,7 @@ My calls, open to correction:
 - **Locks:** a game's two picks and their numbers freeze at its kickoff. The rest can still be changed. Other members' picks on a game appear at its kickoff.
 - **Missed pick:** 0 points, and the number it sat on is gone. For a late joiner, games already kicked off sit on the lowest numbers. *(Changed from what I said earlier: an unpicked game burns the number you left it on, not always your lowest. Otherwise other picks would change value after kickoff.)*
 - **Push or No Contest:** half the points. A game played to the finish grades on the field score, whatever is declared later (the Docket's 2026-12-17 forfeit ruling).
-- **Lines:** round 1 copies the Docket's locked numbers. They never move.
+- **Lines:** round 1 posts the market's lines at import, and they never move. *(Changed by Brad, 2026-12-17, before anything was posted: it was the Docket's locked numbers. The two games may differ in round 1 and can share lines after that. Where the sections below say round 1 copies the Docket, `games/cfp/CLAUDE.md` is current.)*
 - **Joining:** closes at the last round 1 kickoff, Sat Dec 19, 6:30 PM CT.
 - **Payout:** 65/25/10 of the pot. Ties go to most correct picks, then split the money.
 - **Name:** "CFP Confidence Pool", short name "CFP". Say so before merge if you want something with more personality, because `short_name` is locked afterwards.

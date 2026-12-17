@@ -19,10 +19,10 @@ cfp_cli = AppGroup('cfp', help='CFP Confidence Pool commands.')
 @click.argument('round_number', type=click.IntRange(1, 1))
 @click.option('--dry-run', is_flag=True, help='Print the board; write nothing.')
 def import_round(round_number, dry_run):
-    """Post a round's games and lines. Round 1 copies the Docket's."""
+    """Post a round's games at the current lines (2 API credits a run)."""
     try:
         games = import_first_round(dry_run=dry_run)
-    except ImportRefused as exc:
+    except (ImportRefused, OddsApiError) as exc:
         raise click.ClickException(str(exc)) from exc
     for game in games:
         click.echo(f'{to_ct(game.kickoff):%a %b %-d %-I:%M %p CT}  '
