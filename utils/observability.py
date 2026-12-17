@@ -12,6 +12,7 @@ A blank SENTRY_DSN means Sentry is never initialized: dev, the test suite, and
 production until the DSN is set in .env.
 """
 import re
+from urllib.parse import urlsplit
 
 import sentry_sdk
 
@@ -39,6 +40,23 @@ def scrub_event(event, hint):
     return event
 
 
+def scrub_breadcrumb(crumb, hint):
+    """before_breadcrumb: keep only the host of an outgoing request.
+
+    The SDK records every outgoing request, and its URL can hold a secret:
+    The Odds API key is in the query string, and a member's push endpoint is
+    a token in the path. send_default_pii=False covers neither.
+    """
+    if crumb.get('category') == 'httplib':
+        data = crumb['data']
+        data.pop('http.query', None)
+        data.pop('http.fragment', None)
+        if 'url' in data:
+            parts = urlsplit(data['url'])
+            data['url'] = f'{parts.scheme}://{parts.netloc}'
+    return crumb
+
+
 def init_sentry(app, config_name):
     """Start the Sentry client when SENTRY_DSN is set; otherwise do nothing."""
     dsn = app.config['SENTRY_DSN']
@@ -62,6 +80,7 @@ def init_sentry(app, config_name):
         # would ship it, and the default scrubber only knows secret-ish names.
         include_local_variables=False,
         before_send=scrub_event,
+        before_breadcrumb=scrub_breadcrumb,
         # Errors only. Performance tracing would spend the free quota.
         traces_sample_rate=0,
     )

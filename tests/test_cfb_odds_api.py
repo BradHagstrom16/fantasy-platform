@@ -50,6 +50,40 @@ def test_odds_api_get_raises_only_after_exhausting_retries():
     assert g.call_count == odds_api.ODDS_API_MAX_RETRIES  # every attempt made
 
 
+@pytest.mark.parametrize(('key', 'in_url'), [
+    ('0123456789abcdef', '0123456789abcdef'),
+    ('se+cret/1', 'se%2Bcret%2F1'),          # requests percent-encodes it
+])
+@pytest.mark.parametrize('tail', ['&regions=us', ''])
+def test_a_network_error_never_carries_the_key(caplog, key, in_url, tail):
+    """requests puts the full URL, key included, in a connection error's text.
+    The log line reaches the journal and the job-failure email; the raised
+    text reaches the admin Jobs list."""
+    from games.cfb.services import odds_api
+    from games.cfb.services.odds_api import OddsApiError
+
+    boom = requests.exceptions.ConnectionError(
+        "HTTPSConnectionPool(host='api.example', port=443): Max retries exceeded "
+        f'with url: /v4/scores?apiKey={in_url}{tail} (Caused by '
+        "NewConnectionError('Connection refused'))")
+    with (
+        caplog.at_level('DEBUG'),
+        patch.object(odds_api.time, 'sleep'),
+        patch.object(odds_api.requests, 'get', side_effect=boom),
+        pytest.raises(OddsApiError) as raised,
+    ):
+        odds_api.odds_api_get('https://api.example/v4/scores',
+                              params={'apiKey': key})
+
+    for text in (caplog.text, str(raised.value)):
+        assert key not in text and in_url not in text
+        assert 'apiKey=[redacted]' in text
+        assert 'Connection refused' in text       # the cause still reads
+    # A chained original would print its own text in a traceback.
+    assert raised.value.__cause__ is None
+    assert raised.value.__context__ is None
+
+
 def test_odds_api_get_retries_5xx_then_succeeds():
     """A transient 5xx is retried (server-side blip)."""
     from games.cfb.services import odds_api

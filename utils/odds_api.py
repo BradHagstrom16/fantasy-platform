@@ -24,6 +24,7 @@ World Cup _api_get (games/worldcup/services/sync.py, PR #82).
 """
 import logging
 import random
+import re
 import time
 
 import requests
@@ -38,6 +39,11 @@ ODDS_API_ROOT = 'https://api.the-odds-api.com/v4'
 # sync timers' run budgets.
 ODDS_API_MAX_RETRIES = 4
 _RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
+
+
+# Matches the parameter, not the key's value: requests percent-encodes the
+# value, so replacing the raw key would miss it.
+_KEY_PARAM = re.compile(r'(apiKey=)[^&\s\'")]+')
 
 
 class OddsApiError(Exception):
@@ -75,9 +81,11 @@ def odds_api_get(url, params=None, timeout=30, retries=ODDS_API_MAX_RETRIES):
         try:
             resp = requests.get(url, params=params, timeout=timeout)
         except requests.RequestException as exc:  # transient network error: retry
-            last_error = str(exc)
+            # The exception's text holds the full URL, key included. Never use
+            # exc itself below: this string is logged, mailed and stored.
+            last_error = _KEY_PARAM.sub(r'\1[redacted]', str(exc))
             logger.warning('Odds API network error on %s (attempt %s/%s): %s',
-                           url, attempt, retries, exc)
+                           url, attempt, retries, last_error)
         else:
             # 200, or a permanent (non-retryable) status — hand back to caller.
             if resp.status_code == 200 or resp.status_code not in _RETRYABLE_STATUS:
