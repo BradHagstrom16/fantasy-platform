@@ -223,12 +223,11 @@ def _sheet_lines(picks, marks=()) -> list[str]:
     return lines
 
 
-def _sheet_title(marks) -> str:
+def _sheet_title(marks, *, graded) -> str:
     """'Your sheet', and the room's running record once a scoring side is
     final ('Your sheet · 3-1 · 4 to play'); never a point total, which
-    waits for the week grade. No colon: the plain list adds its own. A
-    receipt goes out by the deadline firing, always before the grade."""
-    tally = marks_tally(tuple(marks), graded=False)
+    waits for the week grade. No colon: the plain list adds its own."""
+    tally = marks_tally(tuple(marks), graded=graded)
     return f'Your sheet · {record_label(tally)}' if tally else 'Your sheet'
 
 
@@ -258,7 +257,9 @@ def sheet_receipt_letter(week, state, picks, nudge, *, closed=False,
          else 'Not entered'),
     ]
     extras = [items_block(_sheet_lines(picks, marks),
-                          title=_sheet_title(marks))]
+                          title=_sheet_title(
+                              marks,
+                              graded=week.default_error_tenths is not None))]
     if open_items:
         extras.append(items_block(
             open_items,

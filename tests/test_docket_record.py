@@ -18,11 +18,12 @@ import pytest
 from extensions import db
 from games.docket.models import DocketPick, DocketWeek, DocketWeekResult
 from games.docket.services import gameday as docket_gameday
-from games.docket.services import lounge, record
+from games.docket.services import lounge, receipts, record
 from games.docket.services import scores as docket_scores
 from games.docket.services.deadline_pass import run_deadline_pass
 from games.docket.services.enrollment import roster_user_ids_as_of
 from games.docket.services.grading_pass import try_grade_week
+from games.docket.services.picks import sheet_state
 from games.docket.services.record import (
     TopSheet,
     ordinal,
@@ -408,6 +409,19 @@ def test_the_letter_and_the_lounge_print_the_reserve_in_the_record(
     result = lounge._week_result(user.id, week, datetime.fromisoformat(RECORD_AT))
     assert result['record'] == '6-1-1'
     assert result['board_label'].startswith('6 wins, 1 loss, 1 mistrial')
+
+
+def test_a_receipt_sent_after_the_grade_reads_the_graded_record(
+        app, monkeypatch):
+    """A refused send leaves the receipt owed, so a retry can land after the
+    week has graded (PR #299 review)."""
+    week, user = _seed_thrown_out(monkeypatch, (8,), None)
+    now = datetime.fromisoformat(RECORD_AT)
+    letter = receipts.sheet_receipt_letter(
+        week, sheet_state(user.id, week, now=now),
+        receipts._picks(user.id, week), None, closed=True,
+        marks=viewer_marks(user.id, week, now))
+    assert 'Your sheet · 6-1-1:' in render_letter(letter)[0]
 
 
 def test_a_substituted_reserve_still_shows_no_verdict_on_the_lounge_tile(

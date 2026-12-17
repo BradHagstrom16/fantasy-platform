@@ -79,7 +79,7 @@ def test_an_outgoing_request_leaves_only_its_host_in_an_event():
                          params={'apiKey': 'FAKEKEY'}, timeout=5)
             sentry_sdk.capture_exception(ValueError('unrelated'))
     finally:
-        real_init()                  # no DSN: Sentry is off again
+        real_init(dsn='')            # off again ('' also beats a SENTRY_DSN env var)
         server.shutdown()
         server.server_close()
 
