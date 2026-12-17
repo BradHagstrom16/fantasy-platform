@@ -1,5 +1,6 @@
 """CFP Confidence Pool: pages, the join cutoff, privacy, and the admin desk."""
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -11,6 +12,7 @@ from games.cfp.services.lounge import (
     build_lounge_context,
     cfp_lounge_state,
 )
+from games.cfp.services.rounds import ROUNDS
 from games.cfp.services.sheet import save_sheet
 from tests._cfp_fixtures import (
     FRIDAY_NIGHT,
@@ -107,6 +109,17 @@ def test_a_refused_sheet_comes_back_as_the_member_left_it(app, client, monkeypat
     assert 'share a number' in body
     assert body.count('<option value="8" selected>') == 2
     assert body.count(' checked>') == 8
+
+
+def test_a_number_python_cannot_read_is_refused_not_a_crash(app, client, monkeypatch):
+    """'²'.isdigit() is True and int('²') raises."""
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('superscript'))
+    games = make_first_round()
+    entries = entries_for(games, ranks=['²', 7, 6, 5, 4, 3, 2, 1])
+    resp = client.post('/cfp/sheet/1', data=form_for(entries))
+    assert resp.status_code == 409
+    assert 'needs a number from 1 to 8' in resp.get_data(as_text=True)
 
 
 def test_a_locked_row_has_no_controls(app, client, monkeypatch):
@@ -229,9 +242,27 @@ def test_lounge_states(app, monkeypatch):
         assert cfp_lounge_state() == 'live'
         title = make_game('ev-title', round_number=4)
         assert cfp_lounge_state() == 'live'
+        # Ruled No Contest early: its picks stay open until the kickoff.
+        title.no_contest, title.nc_reason = True, 'Called off'
+        db.session.commit()
+        assert cfp_lounge_state() == 'live'
+        set_now(monkeypatch, title.kickoff.isoformat())
+        assert cfp_lounge_state() == 'post'
+        title.no_contest, title.nc_reason = False, None
+        db.session.commit()
+        assert cfp_lounge_state() == 'live'
         title.home_score, title.away_score, title.is_final = 1, 2, True
         db.session.commit()
         assert cfp_lounge_state() == 'post'
+
+
+def test_the_panel_before_the_lines_names_the_round_from_the_catalogue(
+        app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('viewer'))
+    assert '◇ First Round, December 18' in client.get('/').get_data(as_text=True)
+    monkeypatch.setitem(ROUNDS, 1, replace(ROUNDS[1], name='Opening Round'))
+    assert '◇ Opening Round, December 18' in client.get('/').get_data(as_text=True)
 
 
 def test_the_panel_tells_the_member_where_they_stand(app, client, monkeypatch):

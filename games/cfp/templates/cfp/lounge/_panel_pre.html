@@ -13,7 +13,7 @@
 
   <div class="summons">
     <div class="summons-line">Eight picks. Rank every one.</div>
-    <div class="summons-dateline summons-dateline--info">◇ First Round, December 18</div>
+    <div class="summons-dateline summons-dateline--info">◇ {{ g.first_round.name }}, December 18</div>
     <p class="summons-sub">Every playoff spread and total, ranked by how sure you are. The points double each round.</p>
     {% if g.is_enrolled %}
     <a class="hl-cta" href="{{ url_for(h.entry.blueprint_index) }}">Open Your Sheet</a>

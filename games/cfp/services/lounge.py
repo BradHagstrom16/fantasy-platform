@@ -1,8 +1,8 @@
 """The pool's panel on the club's home page (the registry's lounge seam).
 
 Read-only, and safe against empty tables: before the first round is posted
-the state is 'pre'. 'post' is the title game settled; everything between is
-'live'.
+the state is 'pre'. 'post' is the title game kicked off and settled;
+everything between is 'live'.
 """
 from typing import Any, Literal
 
@@ -31,7 +31,8 @@ def cfp_lounge_state() -> CfpLoungeState:
     if rnd.number == max(ROUNDS):
         final = db.session.scalar(select(CfpGame).filter_by(
             season_year=SEASON_YEAR, round_number=rnd.number))
-        if final.is_settled:
+        # An early No Contest ruling settles nothing until the kickoff.
+        if final.is_settled and now_naive() >= final.kickoff:
             return 'post'
     return 'live'
 
@@ -56,6 +57,7 @@ def build_lounge_context(user: Any, state: CfpLoungeState | None) -> dict:
         'court_line': rnd.name if rnd else 'Starts Friday, December 18',
         'game_tile_label': rnd.name.upper() if rnd else 'OPENS DEC 18',
         'rnd': rnd,
+        'first_round': ROUNDS[1],
     }
     if state == 'live' and enrollment is not None:
         ctx['sheet'] = _sheet_summary(user.id, rnd)

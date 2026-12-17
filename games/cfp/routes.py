@@ -3,6 +3,8 @@
 Handlers stay declarative. Every sheet rule lives in services/sheet.py and
 every point in services/standings.py.
 """
+from contextlib import suppress
+
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
@@ -113,7 +115,8 @@ def _render_sheet(rnd, submitted=None):
         if submitted and not row.locked:
             raw_side, raw_rank = submitted.get((row.game.id, row.market.value), (None, None))
             side = raw_side or None
-            rank = int(raw_rank) if (raw_rank or '').isdigit() else rank
+            with suppress(TypeError, ValueError):   # unreadable: keep the number on file
+                rank = int(raw_rank)
         result = result_for(row.game, row.market.value, row.side, now)
         rows.append({
             'row': row, 'side': side, 'rank': rank, 'result': result,
