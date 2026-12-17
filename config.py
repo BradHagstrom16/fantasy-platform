@@ -82,6 +82,12 @@ class Config:
     DOCKET_PODIUM_SPLIT = tuple(
         int(x) for x in os.environ.get('DOCKET_PODIUM_SPLIT', '65,25,10').split(','))
 
+    # CFP Confidence Pool: the entry, and the pot's split into first / second /
+    # third (percent, sums to 100; games/cfp/services/payment.py).
+    CFP_ENTRY_FEE = int(os.environ.get('CFP_ENTRY_FEE', '10'))
+    CFP_PODIUM_SPLIT = tuple(
+        int(x) for x in os.environ.get('CFP_PODIUM_SPLIT', '65,25,10').split(','))
+
     # World Cup Fantasy Pool — football-data.org sync
     FOOTBALL_DATA_API_KEY = os.environ.get('FOOTBALL_DATA_API_KEY', '')
 

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Rules · CFP Confidence Pool{% endblock %}
+
+{% block content %}
+<div class="page-hero cfp-hero">
+    <div class="container">
+        <h1>The Rules</h1>
+        <p class="lead mb-0">Four rounds, {{ pool_points }} points, most points wins.</p>
+    </div>
+</div>
+
+<div class="container cfp-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h2 class="cfp-heading">The rounds</h2>
+            <div class="cfp-scroll" tabindex="0" role="region" aria-label="The rounds">
+            <table class="cfp-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Round</th>
+                        <th scope="col" class="cfp-figure">Picks</th>
+                        <th scope="col" class="cfp-figure">Points</th>
+                        <th scope="col" class="cfp-figure">Top pick</th>
+                        <th scope="col" class="cfp-figure">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in rounds %}
+                    <tr>
+                        <th scope="row">{{ r.name }}<span class="cfp-when">{{ r.dates }}</span></th>
+                        <td class="cfp-figure">{{ r.picks }}</td>
+                        <td class="cfp-figure">x{{ r.multiplier }}</td>
+                        <td class="cfp-figure">{{ r.top_points }}</td>
+                        <td class="cfp-figure">{{ r.total_points }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+
+            <dl class="cfp-ruleset">
+                <div>
+                    <dt>The sheet</dt>
+                    <dd>Every game gives you two picks, the spread and the total. Put a
+                        different number on each pick in the round, from 1 up to the number
+                        of picks. A win scores its number, times the round.</dd>
+                </div>
+                <div>
+                    <dt>Locks</dt>
+                    <dd>A game's two picks, and the numbers on them, lock at its kickoff.
+                        You can change everything else until its own kickoff. Nobody sees
+                        your picks on a game before it kicks off.</dd>
+                </div>
+                <div>
+                    <dt>Missed picks</dt>
+                    <dd>A pick left open at kickoff scores 0, and the number on it is
+                        spent. If you fill out your first sheet after a game has kicked
+                        off, that game takes your lowest numbers.</dd>
+                </div>
+                <div>
+                    <dt>Pushes and No Contests</dt>
+                    <dd>Both pay half. A game played to the finish grades on the score on
+                        the field, whatever is declared afterward. A game never finished
+                        is No Contest.</dd>
+                </div>
+                <div>
+                    <dt>Lines</dt>
+                    <dd>The first round uses the Docket's locked numbers. Once a line is
+                        posted here it never moves.</dd>
+                </div>
+                <div>
+                    <dt>Joining</dt>
+                    <dd>${{ cfp_entry_fee }} a member. Joining {{ 'closes' if join_open else 'closed' }}
+                        {{ join_closes_at|ct('%A, %b %-d at %-I:%M %p CT') }}.</dd>
+                </div>
+                <div>
+                    <dt>The money</dt>
+                    <dd>The whole pot pays out:
+                        {% for place in pot.podium %}{{ place.percent }}% to {{ place.label|lower }}{{ '.' if loop.last else ', ' }}{% endfor %}
+                        Level on points, the most correct picks wins. Level on both, the
+                        tied places split their money.</dd>
+                </div>
+            </dl>
+            {% if join_open and not cfp_enrollment %}
+            <a class="btn btn-game btn-lg" href="{{ url_for('cfp.join') }}">Join the Pool</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

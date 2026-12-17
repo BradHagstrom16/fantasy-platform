@@ -120,4 +120,7 @@
   --lounge-golf-ground: #1A2A8F;         /* The Pay Sheet's pen, deep (wash ground) */
   --lounge-golf-accent: #2439C8;         /* The pen (action) */
   --lounge-golf-accent-bright: #8C9BFF;  /* pen text on purple, AA large */
+  --lounge-cfp-ground: #0B4F4A;          /* The CFP pool's bracket teal (wash ground) */
+  --lounge-cfp-accent: #0E6F68;          /* teal (action) */
+  --lounge-cfp-accent-bright: #6FC3BA;   /* teal text on purple, AA */
 }

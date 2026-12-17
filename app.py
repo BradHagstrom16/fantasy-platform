@@ -128,6 +128,12 @@ def create_app(config_name=None):
     from games.docket.cli import register_docket_cli
     register_docket_cli(app)
 
+    # Register the CFP Confidence Pool blueprint and CLI
+    from games.cfp.blueprint import cfp_bp
+    app.register_blueprint(cfp_bp)
+    from games.cfp.cli import register_cfp_cli
+    register_cfp_cli(app)
+
     # Register the cross-game game-day scores pass (ADR-063)
     from games.gameday_cli import register_scores_cli
     register_scores_cli(app)

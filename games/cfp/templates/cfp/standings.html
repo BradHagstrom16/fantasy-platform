@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from 'cfp/_rounds.html' import round_tabs %}
+
+{% block title %}Standings · CFP Confidence Pool{% endblock %}
+
+{% macro pick_cell(pick) %}
+{% if pick %}
+<span class="cfp-pick{% if pick.result %} is-{{ pick.result }}{% endif %}">
+    <span class="cfp-pick-num">{{ pick.rank }}</span>
+    <span class="cfp-pick-text">{{ pick.label }}
+        {% if pick.result %}<span class="cfp-pick-state">{{ result_words[pick.result] }} · {{ pick.points|pts }} pt{{ '' if pick.points == 1 else 's' }}</span>
+        {% elif pick.value != pick.rank %}<span class="cfp-pick-state">Worth {{ pick.value }}</span>{% endif %}</span>
+</span>
+{% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="page-hero cfp-hero">
+    <div class="container">
+        <h1>Standings</h1>
+        <p class="lead mb-0">{{ rows|length }} in, ${{ pot.gross }} in the pot.
+            {%- for place in pot.podium %} {{ place.label if loop.first else place.label|lower }} ${{ place.dollars }}{{ '.' if loop.last else ',' }}{% endfor %}</p>
+    </div>
+</div>
+
+<div class="container cfp-page">
+    <div class="card border-0 animate-in">
+        <div class="card-body cfp-board-body">
+            <div class="cfp-scroll" tabindex="0" role="region" aria-label="Standings">
+            <table class="cfp-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Rank</th>
+                        <th scope="col">Member</th>
+                        <th scope="col" class="cfp-figure">Points</th>
+                        <th scope="col" class="cfp-figure">Correct</th>
+                        {% if rnd %}<th scope="col" class="cfp-figure">Still to play</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                {% for row in rows %}
+                    {% set is_you = row.enrollment.user_id == current_user.id %}
+                    <tr{% if is_you %} class="is-you"{% endif %}>
+                        <td class="cfp-rank">{{ row.rank }}</td>
+                        <th scope="row"><span aria-hidden="true">{{ row.enrollment.user.get_avatar() }}</span>
+                            {{ row.enrollment.get_display_name() }}{% if is_you %} <span class="cfp-you">You</span>{% endif %}</th>
+                        <td class="cfp-figure cfp-points">{{ row.points|pts }}</td>
+                        <td class="cfp-figure">{{ row.correct }}</td>
+                        {% if rnd %}<td class="cfp-figure">{{ row.to_play|pts }}</td>{% endif %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+    <p class="cfp-fine">Still to play is what this round can still pay. Level on
+        points, the most correct picks wins; level on both, the money is split.</p>
+
+    {% if rnd %}
+    <h2 class="cfp-heading">Everyone's picks{% if posted_rounds|length > 1 %}, {{ rnd.name }}{% endif %}</h2>
+    {{ round_tabs(posted_rounds, rnd, 'cfp.board') }}
+    {% if not games %}
+    <p class="cfp-empty">Every pick is sealed until its game kicks off. Both
+        picks on a game open here the moment it does.</p>
+    {% endif %}
+    {% for entry in games|reverse %}
+    {% set game = entry.game %}
+    <section class="card border-0 cfp-reveal" aria-labelledby="cfp-game-{{ game.id }}">
+        <div class="card-body">
+            <h3 class="cfp-reveal-title" id="cfp-game-{{ game.id }}">{{ game.away_team }} at {{ game.home_team }}</h3>
+            <p class="cfp-reveal-state">{% if game.no_contest %}No Contest: {{ game.nc_reason }}. Every pick pays half.{% elif game.is_final %}Final, {{ game.away_score }}-{{ game.home_score }}.{% else %}In play.{% endif %}</p>
+            <div class="cfp-scroll" tabindex="0" role="region" aria-label="Picks on {{ game.away_team }} at {{ game.home_team }}">
+            <table class="cfp-table cfp-table--picks">
+                <thead><tr><th scope="col">Member</th><th scope="col">Spread</th><th scope="col">Total</th></tr></thead>
+                <tbody>
+                {% for member in entry.members %}
+                    <tr{% if member.user.id == current_user.id %} class="is-you"{% endif %}>
+                        <th scope="row">{{ member.user.get_display_name() }}</th>
+                        <td>{{ pick_cell(member.picks.spread) }}</td>
+                        <td>{{ pick_cell(member.picks.total) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </section>
+    {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}

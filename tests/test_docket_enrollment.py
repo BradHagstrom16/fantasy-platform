@@ -41,8 +41,8 @@ def test_docket_entry_registered_in_GAMES(app):
 
 def test_docket_entry_is_featured_co_headliner(app):
     """The multi-featured lounge (2026-08-18): The Docket co-headlines with
-    both lounge callables wired to the canonical module functions, CFB
-    keeps first billing, and the endpoints are unchanged."""
+    both lounge callables wired to the canonical module functions, the
+    college game keeps first billing, and the endpoints are unchanged."""
     from games.docket.services import lounge as docket_lounge
     from games.registry import get_entry, lounge_game, lounge_games
     entry = get_entry('docket')
@@ -55,7 +55,7 @@ def test_docket_entry_is_featured_co_headliner(app):
     assert entry.blueprint_index == 'docket.index'
     assert entry.blueprint_join == 'docket.join'
     assert 'docket' in [e.slug for e in lounge_games()]
-    assert lounge_game().slug == 'cfb'
+    assert lounge_game().slug == 'cfp'
 
 
 def test_docket_enrollment_created_at_is_naive_utc(app):

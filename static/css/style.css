@@ -3222,23 +3222,10 @@ body.game-golf {
   border: 1px solid rgba(243,239,230,.08);
   border-radius: 12px;
 }
-/* --bone-dim, not the --bone-mute the older lounge eyebrows carry: mute is
-   rgba(243,239,230,.55), which composites to roughly 4.2:1 on purple-850 and
-   lands under AA for text this size. Same lift the S6.1.1 eyebrow pass made. */
-.home-shell .second-bill-eyebrow {
-  font-family: var(--font-teko);
-  font-weight: 500;
-  font-size: 0.85rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bone-dim);
-  margin: 0;
-}
 .home-shell .second-bill-head {
   display: flex;
   align-items: baseline;
   gap: 0.55rem;
-  margin-top: 0.4rem;
 }
 .home-shell .second-bill-mark {
   font-size: 1.4rem;
@@ -4039,6 +4026,7 @@ body.game-golf {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  overflow-wrap: anywhere; /* a long unbroken name wraps, never widens the page */
 }
 .home-shell .roll-name-link {
   color: inherit;
@@ -4049,6 +4037,7 @@ body.game-golf {
   text-decoration: underline;
 }
 .home-shell .roll-you-chip {
+  flex-shrink: 0;
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   background: var(--gold-light);
@@ -4864,6 +4853,16 @@ body.game-golf {
   --hl-wash: linear-gradient(180deg,
       color-mix(in srgb, var(--lounge-golf-ground) 24%, transparent),
       color-mix(in srgb, var(--lounge-golf-ground) 6%, transparent) 55%);
+}
+.home-shell .hl-panel--cfp,
+.home-shell .join--cfp {
+  --hl-accent: var(--lounge-cfp-accent);
+  --hl-accent-bright: var(--lounge-cfp-accent-bright);
+  --hl-ground: var(--lounge-cfp-ground);
+  /* Teal sinks into purple: the Docket's heavier hand on the wash. */
+  --hl-wash: linear-gradient(160deg,
+      color-mix(in srgb, var(--lounge-cfp-ground) 38%, transparent),
+      color-mix(in srgb, var(--lounge-cfp-ground) 10%, transparent) 55%);
 }
 
 /* --- The Undercard (Variant D): stage, duo grid, seam, panels, cards ---
@@ -14419,12 +14418,15 @@ main { flex: 1; }
 .subnav-cfb      .subnav-scroll::after  { background: linear-gradient(to right, rgba(10,8,15,0), #0a080f); }
 .subnav-docket   .subnav-scroll::before { background: linear-gradient(to left, rgba(24,12,16,0), #180C10); }
 .subnav-docket   .subnav-scroll::after  { background: linear-gradient(to right, rgba(24,12,16,0), #180C10); }
+.subnav-cfp      .subnav-scroll::before { background: linear-gradient(to left, rgba(6,26,25,0), #061A19); }
+.subnav-cfp      .subnav-scroll::after  { background: linear-gradient(to right, rgba(6,26,25,0), #061A19); }
 
 /* Per-game palettes */
 .subnav-worldcup { background: #00122e; --subnav-accent: #BF0A30; --subnav-accent-rgb: 191,10,48; }
 .subnav-golf     { background: #0F110D; --subnav-accent: #2439C8; --subnav-accent-rgb: 36,57,200; }
 .subnav-cfb      { background: #0a080f; --subnav-accent: #C5050C; --subnav-accent-rgb: 197,5,12; }
 .subnav-docket   { background: #180C10; --subnav-accent: #A63446; --subnav-accent-rgb: 166,52,70; }
+.subnav-cfp      { background: #061A19; --subnav-accent: #0E6F68; --subnav-accent-rgb: 14,111,104; }
 
 /* Game label — links back to game index */
 .subnav-game-label {
@@ -20335,6 +20337,241 @@ body.game-docket .back-link:focus-visible {
   .docket-brief-fig--record { text-align: right; }
   .docket-brief-fig--wide { grid-column: taken; text-align: left; }
 }
+/* === CFP CONFIDENCE POOL === */
+/* The light bracket-teal room (games/cfp/DESIGN.md): platform substrate and
+   tokens unchanged, teal through the game slots. The sheet is one ruled
+   ladder, and the biggest thing on every row is the number you put on it. */
+body.game-cfp {
+  --game-primary: #0B4F4A;
+  --game-primary-dark: #06302E;
+  --game-primary-light: #12736B;
+  --game-accent: #0E6F68;
+  --game-accent-rgb: 14, 111, 104;
+  --game-accent-light: #6FC3BA;
+  --cfp-rule: #CBD5CF;
+}
+.cfp-hero .container, .cfp-page { max-width: 60rem; }
+.cfp-page { padding-bottom: 3rem; }
+.cfp-page > .row:first-child .cfp-heading:first-child { margin-top: 0; }
+.cfp-status, .cfp-fine, .cfp-empty { font-family: var(--font-news); max-width: 68ch; }
+.cfp-status { margin-bottom: 1rem; }
+.cfp-fine { margin-top: 1rem; color: var(--text-secondary); }
+.cfp-page a:not(.btn):not(.cfp-round-tab) { color: var(--game-accent); text-underline-offset: .15em; }
+.cfp-heading {
+  margin: 2.25rem 0 .75rem;
+  font-family: var(--font-teko);
+  font-weight: 600;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+body.game-cfp .btn-game-ghost {
+  background: transparent;
+  border: 1px solid var(--game-accent);
+  color: var(--game-accent);
+}
+body.game-cfp .btn-game-ghost:hover,
+body.game-cfp .btn-game-ghost:focus-visible {
+  background: rgba(var(--game-accent-rgb), .09);
+  color: var(--game-primary);
+}
+
+/* --- Round tabs --- */
+.cfp-rounds { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.cfp-round-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .3rem .9rem 0;
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  font-family: var(--font-teko);
+  font-weight: 500;
+  font-size: 1.1rem;
+  letter-spacing: .03em;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: border-color var(--transition), color var(--transition);
+}
+.cfp-round-tab:hover { border-color: var(--game-accent); color: var(--text-primary); }
+.cfp-round-tab.is-active {
+  border-color: var(--game-accent);
+  background: rgba(var(--game-accent-rgb), .1);
+  color: var(--game-primary);
+}
+
+/* --- The ladder --- */
+.cfp-ladder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.cfp-row {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--cfp-rule);
+}
+.cfp-row:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.cfp-row.is-locked { background: color-mix(in srgb, var(--game-accent) 6%, var(--bg-card)); }
+.cfp-num { display: grid; justify-items: center; }
+.cfp-num-select,
+.cfp-num-fixed {
+  width: 3.75rem;
+  height: 3.25rem;
+  font-family: var(--font-teko);
+  font-weight: 600;
+  font-size: 2.6rem;
+  line-height: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--game-primary);
+}
+.cfp-num-select {
+  appearance: none;
+  padding: 0;
+  text-align-last: center;
+  background: var(--bg-card);
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+.cfp-num-select:hover { border-color: var(--game-accent); }
+.cfp-num-select option { font-size: 1rem; }
+.cfp-move-btn {
+  width: 3.75rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: 1.05rem;
+  color: var(--game-accent);
+  transition: background var(--transition);
+}
+.cfp-move-btn:hover { background: rgba(var(--game-accent-rgb), .1); }
+.cfp-move-btn:disabled { background: transparent; opacity: .25; }
+.cfp-worth { font-family: var(--font-teko); font-size: .95rem; line-height: 1.2; color: var(--text-secondary); }
+.cfp-body fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.cfp-case {
+  float: none;
+  margin: 0 0 .6rem;
+  font-family: var(--font-news);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.cfp-when { display: block; font-size: .9rem; font-weight: 400; color: var(--text-secondary); }
+.cfp-sides { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.cfp-side { position: relative; display: flex; cursor: pointer; }
+.cfp-side input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cfp-side-face {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: .5rem;
+  min-height: 48px;
+  align-content: center;
+  padding: .5rem .8rem .35rem;
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius);
+  font-family: var(--font-teko);
+  font-weight: 500;
+  font-size: 1.15rem;
+  line-height: 1.1;
+  color: var(--text-primary);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.cfp-side-num { font-weight: 600; font-size: 1.3rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cfp-side:hover .cfp-side-face { border-color: var(--game-accent); }
+.cfp-side input:checked + .cfp-side-face {
+  background: var(--game-accent);
+  border-color: var(--game-accent);
+  color: var(--text-on-dark);
+}
+.cfp-side input:focus-visible + .cfp-side-face,
+.cfp-num-select:focus-visible,
+.cfp-move-btn:focus-visible,
+.cfp-round-tab:focus-visible,
+.cfp-scroll:focus-visible { outline: 2px solid var(--game-accent); outline-offset: 2px; }
+.cfp-held { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; margin: 0; font-family: var(--font-teko); font-size: 1.3rem; line-height: 1.15; }
+.cfp-held-pick { font-weight: 600; }
+.cfp-verdict { color: var(--text-secondary); }
+.is-win .cfp-verdict, .cfp-pick.is-win .cfp-pick-state { color: var(--success); }
+.is-loss .cfp-verdict, .is-missed .cfp-verdict,
+.cfp-pick.is-loss .cfp-pick-state, .cfp-pick.is-missed .cfp-pick-state { color: var(--danger); }
+.cfp-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .75rem 1.25rem calc(.75rem + env(safe-area-inset-bottom));
+  background: var(--game-primary-dark);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.cfp-savebar-note { margin: 0; font-family: var(--font-news); line-height: 1.3; color: var(--text-on-dark); }
+.cfp-savebar .btn { flex-shrink: 0; background: var(--bone); border-color: var(--bone); color: var(--game-primary-dark); }
+.cfp-savebar .btn:hover { background: #fff; border-color: #fff; color: var(--game-primary-dark); }
+.cfp-savebar .btn:focus-visible { outline: 2px solid var(--game-accent-light); outline-offset: 2px; }
+
+/* --- Tables: standings, reveals, rounds, fees --- */
+.cfp-board-body { padding: .5rem 1.25rem; }
+.cfp-scroll { overflow-x: auto; }
+.cfp-table { width: 100%; border-collapse: collapse; font-family: var(--font-news); }
+.cfp-table th, .cfp-table td { padding: .7rem .6rem; border-bottom: 1px solid var(--cfp-rule); text-align: left; vertical-align: middle; }
+.cfp-table tbody tr:last-child > * { border-bottom: 0; }
+.cfp-table thead th { font-family: var(--font-teko); font-weight: 500; font-size: 1rem; letter-spacing: .03em; color: var(--text-secondary); white-space: nowrap; }
+.cfp-table tbody th { font-weight: 600; color: var(--text-primary); }
+.cfp-table .cfp-figure { text-align: right; font-variant-numeric: tabular-nums; }
+.cfp-table tr.is-you > * { background: rgba(var(--game-accent-rgb), .09); }
+.cfp-rank { width: 3.5rem; font-family: var(--font-teko); font-size: 1.3rem; font-weight: 600; }
+.cfp-points { font-family: var(--font-teko); font-size: 1.5rem; font-weight: 600; line-height: 1; color: var(--game-primary); }
+.cfp-you { margin-left: .35rem; font-family: var(--font-teko); font-weight: 600; font-size: .95rem; color: var(--game-accent); }
+.cfp-reveal { margin-bottom: 1rem; }
+.cfp-reveal-title { margin: 0; font-family: var(--font-teko); font-weight: 600; font-size: 1.5rem; line-height: 1.1; }
+.cfp-reveal-state { margin: .2rem 0 .75rem; font-family: var(--font-news); color: var(--text-secondary); }
+.cfp-table--picks { table-layout: fixed; }
+.cfp-table--picks th:first-child { width: 26%; overflow-wrap: anywhere; }
+.cfp-pick { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .6rem; align-items: center; }
+.cfp-pick-num { font-family: var(--font-teko); font-weight: 600; font-size: 1.6rem; line-height: 1; text-align: center; color: var(--game-primary); }
+.cfp-pick-text { line-height: 1.3; }
+.cfp-pick-state { display: block; font-size: .9rem; color: var(--text-secondary); }
+
+/* --- Rules, join, admin --- */
+.cfp-ruleset { margin: 1.5rem 0; }
+.cfp-ruleset > div { margin-bottom: 1.1rem; }
+.cfp-ruleset dt { font-family: var(--font-teko); font-weight: 600; font-size: 1.3rem; line-height: 1.2; }
+.cfp-ruleset dd { margin: 0; max-width: 68ch; font-family: var(--font-news); color: var(--text-secondary); }
+.cfp-admin-forms { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 1.5rem; }
+.cfp-admin-fields { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .6rem; }
+.cfp-admin-fields label { font-family: var(--font-news); }
+.cfp-admin-fields input[type="text"] { min-width: 16rem; }
+
+@media (max-width: 575.98px) {
+  .cfp-row { gap: .75rem; padding: .9rem .75rem; }
+  .cfp-side-face { padding-inline: .6rem; }
+  .cfp-savebar { padding-inline: .75rem; }
+  .cfp-board-body { padding-inline: .5rem; }
+  .cfp-table th, .cfp-table td { padding-inline: .4rem; }
+  .cfp-reveal .card-body { padding: 1rem .6rem; }
+  .cfp-reveal-title, .cfp-reveal-state { padding-inline: .4rem; }
+  .cfp-pick { grid-template-columns: 1.1rem minmax(0, 1fr); gap: .45rem; }
+}
+
 /* === THE RECORD (core/records): every finished season, on the record ====
    The platform's light world, no new token: the Tribune's reading room
    register (Teko masthead, one Newsreader lede, a 2px gold rule, a 40rem

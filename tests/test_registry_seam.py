@@ -21,11 +21,18 @@ renders identically — tests/test_home_context.py remains the net.
 from dataclasses import replace
 from unittest.mock import MagicMock
 
+import pytest
 from sqlalchemy import select
 
 from extensions import db
 from models.user import User
-from tests._registry_helpers import set_is_featured, set_status
+from tests._registry_helpers import pin_fall_bill, set_is_featured, set_status
+
+
+@pytest.fixture
+def fall_bill(monkeypatch):
+    pin_fall_bill(monkeypatch)
+
 
 
 def _stub_lounge_context(user, state):
@@ -134,12 +141,13 @@ def test_lounge_game_none_when_sole_featured_open_lacks_resolver(app, monkeypatc
     assert registry.lounge_game() is None
 
 
-def test_lounge_game_real_config_is_cfb(app):
-    """Post-changeover lock (flipped 2026-08-11): CFB owns the lounge."""
-    from games.registry import lounge_game
-    entry = lounge_game()
-    assert entry is not None
-    assert entry.slug == 'cfb'
+def test_the_real_bill_is_cfp_then_docket(app):
+    """The live lineup since 2026-12-17 (ADR-082): the CFP pool took
+    Survivor's seat, and Survivor's room stays open off the bill."""
+    from games.registry import get_entry, lounge_game, lounge_games
+    assert lounge_game().slug == 'cfp'
+    assert [e.slug for e in lounge_games()] == ['cfp', 'docket']
+    assert get_entry('cfb').status == 'open'
 
 
 def test_worldcup_entry_lounge_state_is_worldcup_state(app):
@@ -149,7 +157,7 @@ def test_worldcup_entry_lounge_state_is_worldcup_state(app):
     assert get_entry('worldcup').lounge_state is worldcup_state
 
 
-def test_changeover_flip_hands_lounge_to_cfb(app, monkeypatch):
+def test_changeover_flip_hands_lounge_to_cfb(app, fall_bill, monkeypatch):
     """Simulate the atomic changeover (plan section 6 E) against the REAL
     registry: WC -> completed/unfeatured, CFB -> open/featured. The seam,
     not any hardcoded slug, must hand the lounge to CFB.
@@ -203,7 +211,7 @@ def test_completed_game_still_joined_for_enrolled_user(app, monkeypatch):
 
 def test_home_route_resolves_state_via_lounge_game(app, client, monkeypatch):
     """The home route must call EVERY headliner's lounge_state resolver
-    (never import a game's state function directly). Both real headliners
+    (never import a game's state function directly). Every real headliner
     get a spy so the test is wall-clock-independent."""
     from games import registry
     auth_id = _make_user(app)
@@ -217,14 +225,14 @@ def test_home_route_resolves_state_via_lounge_game(app, client, monkeypatch):
 
     patched = [
         replace(entry, lounge_state=make_resolver(entry.slug))
-        if entry.slug in ('cfb', 'docket') else entry
+        if entry.slug in ('cfp', 'cfb', 'docket') else entry
         for entry in registry.GAMES
     ]
     monkeypatch.setattr(registry, 'GAMES', patched)
     _login(client, auth_id)
     resp = client.get('/')
     assert resp.status_code == 200
-    assert sorted(calls) == ['cfb', 'docket'], (
+    assert sorted(calls) == ['cfp', 'docket'], (
         'the home route must resolve state through each headliner, '
         f'got {calls}'
     )

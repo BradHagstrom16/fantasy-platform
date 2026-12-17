@@ -30,7 +30,7 @@ Logic `games/gameday.py`, CLI group `games/gameday_cli.py`, unit `deploy/scores-
 FLASK_APP=app.py venv/bin/flask scores game-day [--scheduled]
 ```
 
-ONE `/scores` call per sport (2 credits) only when a tracked unsettled game kicked off 3-12 h ago, fanned to CFB and the Docket. Idle or floor exit 0; any fetch or game error exits 1 after both games ran. Stands down below 100 remaining credits. Sends NO mail; the daily units keep the admin summary, STUCK and the ADR-062 open retry. CFB never wants a game before its week deadline (`tests/test_gameday_pass.py`, `tests/test_scores_timers.py`).
+ONE `/scores` call per sport (2 credits) only when a tracked unsettled game kicked off 3-12 h ago, fanned to CFB, the Docket and the CFP pool. Idle or floor exit 0; any fetch or game error exits 1 after every game ran. Stands down below 100 remaining credits. Sends NO mail; the daily units keep the admin summary, STUCK and the ADR-062 open retry. CFB never wants a game before its week deadline (`tests/test_gameday_pass.py`, `tests/test_scores_timers.py`).
 
 ## Blueprint Pattern (required for all games)
 

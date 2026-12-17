@@ -30,6 +30,8 @@ from core.audiences import audience_choices, audience_labels
 from extensions import db, limiter
 from games.cfb.models import CfbEnrollment
 from games.cfb.services.announce_blocks import BOARDS as SURVIVOR_BOARDS
+from games.cfp.models import CfpEnrollment
+from games.cfp.services.rounds import SEASON_YEAR as CFP_SEASON_YEAR
 from games.docket.models import DocketEnrollment
 from games.docket.services.announce_blocks import BOARDS as DOCKET_BOARDS
 from games.docket.services.weeks import SEASON_YEAR as DOCKET_SEASON_YEAR
@@ -52,7 +54,7 @@ logger = logging.getLogger(__name__)
 
 MAX_SUBJECT = 200   # also the headline and inbox-preview cap (String(200))
 MAX_BODY = 10_000
-_AUDIENCES_LENGTH = Announcement.audiences.type.length   # String(64): every key ticked today is 53
+_AUDIENCES_LENGTH = Announcement.audiences.type.length   # String(64): every key ticked today is 57
 
 _VALID_FILTERS = ('all', 'active')
 
@@ -156,8 +158,19 @@ def _docket_recipients(active_only):
     ]
 
 
+def _cfp_recipients(active_only):
+    """CFP pool recipients for the current season. Nobody is ever knocked
+    out, so active == enrolled and ``active_only`` is ignored."""
+    enrollments = db.session.scalars(
+        select(CfpEnrollment).filter_by(season_year=CFP_SEASON_YEAR)
+        .options(joinedload(CfpEnrollment.user))).all()
+    return [Recipient(e.user.email, e.get_display_name())
+            for e in enrollments if e.user.email]
+
+
 _RESOLVERS = {
     'worldcup': _wc_recipients,
+    'cfp': _cfp_recipients,
     'cfb': _cfb_recipients,
     'docket': _docket_recipients,
     'golf': _golf_recipients,

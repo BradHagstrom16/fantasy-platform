@@ -1,0 +1,140 @@
+---
+name: CFP Confidence Pool — Design Doctrine
+description: Per-game design doctrine for the CFP Confidence Pool at cccfantasy.com. A light bracket-teal room layered on the platform foundation (repo root DESIGN.md). Palette, voice, and the .cfp-* ladder primitives.
+extends: ../../DESIGN.md
+colors:
+  # The room's palette (body.game-cfp).
+  cfp-bracket: "#0B4F4A"          # --game-primary: hero terminus, .btn-game, the numerals
+  cfp-deep: "#06302E"             # --game-primary-dark: hero origin, the save bar
+  cfp-lift: "#12736B"             # --game-primary-light: hover lift
+  cfp-teal: "#0E6F68"             # --game-accent: a held side, links, focus, "yours"
+  cfp-pale: "#6FC3BA"             # --game-accent-light: focus ring on the save bar
+  cfp-rule: "#CBD5CF"             # hairline between rungs
+  cfp-subnav-black: "#061A19"     # the .subnav-cfp bar
+# The root DESIGN.md's typography block, restated verbatim: `impeccable context
+# --target games/cfp/…` loads this file INSTEAD of the root one, so without it the
+# room has no type ramp. tests/test_design_room_frontmatter.py keeps it equal to the root.
+typography:
+  display:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "2.4rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  headline:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.9rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  title:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "0.03em"
+  body:
+    fontFamily: "'Newsreader', Georgia, serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.65
+  label:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.9rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
+  eyebrow:
+    fontFamily: "'Teko', sans-serif"
+    fontSize: "0.85rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.14em"
+  # The enumerated type ramp. The six roles above name the canonical voices;
+  # this map is the full set of steps the platform + game rooms are allowed to
+  # use, so anything off it reads as drift. Round increments only: near
+  # neighbours (0.66/0.68/0.72/0.74/0.76/0.78rem and friends) resolve to the
+  # nearest step rather than earning one of their own.
+  scale:
+    step-0-60: "0.6rem"
+    step-0-65: "0.65rem"
+    step-0-70: "0.7rem"
+    step-0-75: "0.75rem"
+    step-0-80: "0.8rem"
+    step-0-95: "0.95rem"
+    step-1-05: "1.05rem"
+    step-1-10: "1.1rem"
+    step-1-15: "1.15rem"
+    step-1-20: "1.2rem"
+    step-1-25: "1.25rem"
+    step-1-30: "1.3rem"
+    step-1-35: "1.35rem"
+    step-1-40: "1.4rem"
+    step-1-60: "1.6rem"
+    step-1-70: "1.7rem"
+    step-1-80: "1.8rem"
+    step-2-00: "2rem"
+    step-2-20: "2.2rem"
+    step-2-60: "2.6rem"
+    step-2-80: "2.8rem"
+    step-3-00: "3rem"
+    step-3-50: "3.5rem"
+    step-4-00: "4rem"
+    step-4-50: "4.5rem"
+    step-5-00: "5rem"
+    step-6-00: "6rem"
+    step-7-00: "7rem"
+components:
+  button-game:                     # .btn-game under body.game-cfp
+    backgroundColor: "{colors.cfp-bracket}"
+    textColor: "#F3EFE6"
+    rounded: "0.5rem"
+  side-held:                       # a checked .cfp-side-face
+    backgroundColor: "{colors.cfp-teal}"
+    textColor: "#F3EFE6"
+    rounded: "0.5rem"
+  save-bar:                        # .cfp-savebar, bone button on it
+    backgroundColor: "{colors.cfp-deep}"
+    textColor: "#F3EFE6"
+---
+
+# Design System: CFP Confidence Pool
+
+> Read with the root `DESIGN.md`, which owns everything this file does not name.
+
+## 1. The room
+
+A light room on the platform's bone, no token rebase. Members use it standing up,
+on a phone, in the hour before a kickoff. Teal is the one identity hue: Survivor
+owns crimson, the Docket wine, golf pen blue, the club purple and gold.
+
+## 2. The ladder (`.cfp-ladder`, `.cfp-row`)
+
+The sheet is one ruled list, one row per pick, highest number on top. Never cards.
+
+- **The number is the control and the biggest thing on the row** (`.cfp-num-select`,
+  2.6rem Teko). Arrows sit above and below it. Giving a pick a number puts it at that
+  rung and slides the others by one; nothing ever falls from the top to the bottom.
+- **A held side is a solid teal fill** (`.cfp-side input:checked + .cfp-side-face`).
+  An open pick has two outlined sides and nothing else marks it.
+- **A kicked-off row** takes a pale teal wash and loses its controls. It keeps its rung.
+- **The save bar** (`.cfp-savebar`) sticks to the bottom of the screen and says how many
+  picks are made and whether the sheet is saved. The button is "Save Sheet": the sheet
+  stays editable, so nothing here says "lock".
+- Without JavaScript the selects and radios still work, and the server checks the numbers.
+
+## 3. Results
+
+The word carries it ("Won", "Lost", "Push", "No Contest", "Missed"), then the points.
+Green and red color the word only. Half points show ("4.5"); whole ones stay whole.
+
+## 4. Voice
+
+Plain. This room borrows none of the Docket's court terms. Say pick, number, sheet, lock.
+"x2" is written with a plain x. No label sits above a heading (ADR-066).
+
+## 5. The lounge
+
+`templates/cfp/lounge/` uses the lounge's own primitives with the `--lounge-cfp-*` accents.
+The member's ladder is the shared `.hl-board`, highest number first. No `.cfp-*` class, room
+variable or hex crosses in (`tests/test_lounge_accent_firewall.py`).

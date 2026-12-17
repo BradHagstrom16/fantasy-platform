@@ -26,6 +26,9 @@ LOUNGE_TOKENS = (
     '--lounge-golf-ground:',
     '--lounge-golf-accent:',
     '--lounge-golf-accent-bright:',
+    '--lounge-cfp-ground:',
+    '--lounge-cfp-accent:',
+    '--lounge-cfp-accent-bright:',
 )
 
 # Every room-family hex, both games, bright variants included. Case-folded.
@@ -33,9 +36,10 @@ ROOM_HEXES = (
     'c5050c', 'e8282f', 'e8464c',                    # CFB crimson family
     '6e1f2e', 'a63446', '8a3b4a', '421219', 'c4707e', 'd06a7a',  # Docket wine family
     '2439c8', '1a2a8f', '4a5cd6', '8c9bff', 'e9ebe4',  # The Pay Sheet pen family + paper
+    '0b4f4a', '06302e', '12736b', '0e6f68', '6fc3ba',  # CFP bracket teal family
 )
 
-ROOM_CLASS_PREFIX = re.compile(r'^(docket|cfb|wc|golf)-')
+ROOM_CLASS_PREFIX = re.compile(r'^(docket|cfb|cfp|wc|golf)-')
 
 
 def _lounge_template_paths():
@@ -112,9 +116,11 @@ def test_hl_accent_mapping_uses_lounge_tokens_only():
     home_css = _home_region()
     for selector in ('.home-shell .hl-panel--cfb', '.home-shell .hl-panel--docket',
                      '.home-shell .hl-panel--golf', '.home-shell .join--cfb',
-                     '.home-shell .join--docket', '.home-shell .join--golf'):
+                     '.home-shell .join--docket', '.home-shell .join--golf',
+                     '.home-shell .hl-panel--cfp', '.home-shell .join--cfp'):
         assert selector in home_css, f'missing accent mapping for {selector}'
     for token in ('var(--lounge-cfb-accent)', 'var(--lounge-docket-accent)',
                   'var(--lounge-docket-ground)', 'var(--lounge-golf-accent)',
-                  'var(--lounge-golf-ground)'):
+                  'var(--lounge-golf-ground)', 'var(--lounge-cfp-accent)',
+                  'var(--lounge-cfp-ground)'):
         assert token in home_css, f'mapping does not consume {token}'

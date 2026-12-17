@@ -1,0 +1,300 @@
+"""CFP Confidence Pool: pages, the join cutoff, privacy, and the admin desk."""
+import re
+from dataclasses import replace
+
+import pytest
+
+from extensions import db
+from games.cfp.models import CfpEnrollment, CfpGame
+from games.cfp.services.enrollment import get_enrollment
+from games.cfp.services.lounge import (
+    ROSTER_COUNT_FLOOR,
+    build_lounge_context,
+    cfp_lounge_state,
+)
+from games.cfp.services.rounds import ROUNDS
+from games.cfp.services.sheet import save_sheet
+from tests._cfp_fixtures import (
+    FRIDAY_NIGHT,
+    SUNDAY,
+    THURSDAY,
+    entries_for,
+    login,
+    make_first_round,
+    make_game,
+    make_member,
+    set_now,
+)
+
+
+def form_for(entries):
+    form = {}
+    for (game_id, market), (side, rank) in entries.items():
+        form[f'num_{game_id}-{market}'] = rank
+        if side:
+            form[f'side_{game_id}-{market}'] = side
+    return form
+
+
+def test_join_then_land_on_the_sheet(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    user = make_member('newbie', enrolled=False)
+    login(client, user)
+    assert b'join-current-name' in client.get('/cfp/join').data
+    resp = client.post('/cfp/join')
+    assert resp.headers['Location'].endswith('/cfp/')
+    assert get_enrollment(user.id) is not None
+    client.post('/cfp/join')
+    assert db.session.query(CfpEnrollment).count() == 1
+
+
+@pytest.mark.parametrize(('now', 'seated'), [
+    ('2026-12-20T00:29:59', True), ('2026-12-20T00:30:00', False)])
+def test_joining_closes_at_the_last_first_round_kickoff(
+        app, client, monkeypatch, now, seated):
+    set_now(monkeypatch, now)
+    user = make_member('late', enrolled=False)
+    login(client, user)
+    client.post('/cfp/join')
+    assert (get_enrollment(user.id) is not None) is seated
+
+
+@pytest.mark.parametrize('path', ['/cfp/', '/cfp/standings'])
+def test_interior_pages_need_an_entry(app, client, monkeypatch, path):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('outsider', enrolled=False))
+    resp = client.get(path)
+    assert resp.status_code == 302
+    assert '/cfp/join' in resp.headers['Location']
+
+
+def test_every_page_renders_before_the_lines_post(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('early', is_admin=True))
+    for path in ('/cfp/', '/cfp/standings', '/cfp/rules', '/cfp/admin/',
+                 '/cfp/admin/payments'):
+        assert client.get(path).status_code == 200, path
+    assert client.get('/cfp/?round=1').status_code == 404
+
+
+def test_rules_are_public(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    body = client.get('/cfp/rules').get_data(as_text=True)
+    assert '172 points' in body
+    assert '65% to first, 25% to second, 10% to third.' in re.sub(r'\s+', ' ', body)
+
+
+def test_save_round_trip(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('saver'))
+    games = make_first_round()
+    page = client.get('/cfp/').get_data(as_text=True)
+    assert page.count('<select class="cfp-num-select"') == 8
+    assert 'Nothing is saved yet' in page
+    resp = client.post('/cfp/sheet/1', data=form_for(entries_for(games)),
+                       follow_redirects=True)
+    body = resp.get_data(as_text=True)
+    assert 'Sheet saved' in body
+    assert body.count(' checked>') == 8
+
+
+def test_a_refused_sheet_comes_back_as_the_member_left_it(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('clasher'))
+    games = make_first_round()
+    entries = entries_for(games, ranks=[8, 8, 6, 5, 4, 3, 2, 1])
+    resp = client.post('/cfp/sheet/1', data=form_for(entries))
+    body = resp.get_data(as_text=True)
+    assert resp.status_code == 409
+    assert 'share a number' in body
+    assert body.count('<option value="8" selected>') == 2
+    assert body.count(' checked>') == 8
+
+
+def test_a_number_python_cannot_read_is_refused_not_a_crash(app, client, monkeypatch):
+    """'²'.isdigit() is True and int('²') raises."""
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('superscript'))
+    games = make_first_round()
+    entries = entries_for(games, ranks=['²', 7, 6, 5, 4, 3, 2, 1])
+    resp = client.post('/cfp/sheet/1', data=form_for(entries))
+    assert resp.status_code == 409
+    assert 'needs a number from 1 to 8' in resp.get_data(as_text=True)
+
+
+def test_a_locked_row_has_no_controls(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    user = make_member('locked')
+    login(client, user)
+    games = make_first_round()
+    save_sheet(user.id, 1, entries_for(games))
+    set_now(monkeypatch, FRIDAY_NIGHT)
+    page = client.get('/cfp/').get_data(as_text=True)
+    assert f'num_{games[0].id}-spread' not in page
+    assert page.count('<select class="cfp-num-select"') == 6
+    set_now(monkeypatch, SUNDAY)
+    page = client.get('/cfp/').get_data(as_text=True)
+    assert 'Save Sheet' not in page
+
+
+def test_nobody_sees_a_pick_before_its_kickoff(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    rival = make_member('rival')
+    login(client, make_member('snoop'))
+    games = make_first_round()
+    save_sheet(rival.id, 1, entries_for(games))
+    page = client.get('/cfp/standings').get_data(as_text=True)
+    assert 'sealed until' in page
+    assert 'BYU Cougars' not in page
+    set_now(monkeypatch, FRIDAY_NIGHT)
+    page = client.get('/cfp/standings').get_data(as_text=True)
+    assert 'BYU Cougars +6.5' in page
+    for hidden in ('Tennessee', 'Texas', 'Miami'):
+        assert hidden not in page
+
+
+def test_settle_the_tab_shows_until_paid(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    app.config.update(PAYMENT_VENMO_HANDLE='commish', PAYMENT_ZELLE_PHONE='2125550123')
+    user = make_member('owes')
+    login(client, user)
+    assert b'Pay $10 on Venmo' in client.get('/cfp/').data
+    get_enrollment(user.id).has_paid = True
+    db.session.commit()
+    assert b'on Venmo' not in client.get('/cfp/').data
+
+
+# --- The admin desk ---------------------------------------------------------
+
+def test_the_desk_is_admin_only(app, client, monkeypatch):
+    set_now(monkeypatch, SUNDAY)
+    game_id = make_game().id
+    login(client, make_member('member'))
+    for method, path in (('get', '/cfp/admin/'), ('get', '/cfp/admin/payments'),
+                         ('post', f'/cfp/admin/game/{game_id}'),
+                         ('post', '/cfp/admin/update-payment/1')):
+        assert getattr(client, method)(path).status_code == 302, path
+    assert db.session.get(CfpGame, game_id).is_final is False
+
+
+def test_platform_admin_passes_without_an_entry(app, client, monkeypatch):
+    set_now(monkeypatch, SUNDAY)
+    login(client, make_member('boss', enrolled=False, platform_admin=True))
+    assert client.get('/cfp/admin/').status_code == 200
+
+
+def test_rulings(app, client, monkeypatch):
+    set_now(monkeypatch, SUNDAY)
+    game_id = make_game().id
+    login(client, make_member('clerk', is_admin=True))
+
+    def rule(**data):
+        assert client.post(f'/cfp/admin/game/{game_id}', data=data).status_code == 302
+        db.session.expire_all()
+        g = db.session.get(CfpGame, game_id)
+        return (g.away_score, g.home_score, g.is_final, g.no_contest, g.nc_reason)
+
+    untouched = (None, None, False, False, None)
+    assert rule(action='score', away_score='20', home_score='') == untouched
+    assert rule(action='no_contest', reason=' ') == untouched
+    assert rule(action='bogus') == untouched
+    assert rule(action='score', away_score='20', home_score='24') == (20, 24, True, False, None)
+    assert rule(action='no_contest', reason='Never finished') == (
+        20, 24, True, True, 'Never finished')
+    assert rule(action='clear') == untouched
+
+
+def test_no_final_before_kickoff(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    game_id = make_game().id
+    login(client, make_member('eager', is_admin=True))
+    client.post(f'/cfp/admin/game/{game_id}',
+                data={'action': 'score', 'away_score': '1', 'home_score': '0'})
+    assert db.session.get(CfpGame, game_id).is_final is False
+
+
+def test_mark_paid(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    admin = make_member('treasurer', is_admin=True)
+    login(client, admin)
+    url = f'/cfp/admin/update-payment/{admin.id}'
+    assert client.post(url, json={'has_paid': 'yes'}).status_code == 400
+    assert client.post(url, json={'has_paid': True}).get_json()['success'] is True
+    db.session.expire_all()
+    assert get_enrollment(admin.id).has_paid is True
+    assert client.post('/cfp/admin/update-payment/9999',
+                       json={'has_paid': True}).status_code == 404
+
+
+# --- The lounge panel -------------------------------------------------------
+
+def test_the_lounge_floor_matches_the_other_games():
+    from games.cfb.services.lounge import ROSTER_COUNT_FLOOR as cfb
+    from games.docket.services.lounge import ROSTER_COUNT_FLOOR as docket
+    assert ROSTER_COUNT_FLOOR == cfb == docket == 6
+
+
+def test_lounge_states(app, monkeypatch):
+    with app.app_context():
+        set_now(monkeypatch, THURSDAY)
+        assert cfp_lounge_state() == 'pre'
+        make_first_round()
+        assert cfp_lounge_state() == 'live'
+        title = make_game('ev-title', round_number=4)
+        assert cfp_lounge_state() == 'live'
+        # Ruled No Contest early: its picks stay open until the kickoff.
+        title.no_contest, title.nc_reason = True, 'Called off'
+        db.session.commit()
+        assert cfp_lounge_state() == 'live'
+        set_now(monkeypatch, title.kickoff.isoformat())
+        assert cfp_lounge_state() == 'post'
+        title.no_contest, title.nc_reason = False, None
+        db.session.commit()
+        assert cfp_lounge_state() == 'live'
+        title.home_score, title.away_score, title.is_final = 1, 2, True
+        db.session.commit()
+        assert cfp_lounge_state() == 'post'
+
+
+def test_the_panel_before_the_lines_names_the_round_from_the_catalogue(
+        app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('viewer'))
+    assert '◇ First Round, December 18' in client.get('/').get_data(as_text=True)
+    monkeypatch.setitem(ROUNDS, 1, replace(ROUNDS[1], name='Opening Round'))
+    assert '◇ Opening Round, December 18' in client.get('/').get_data(as_text=True)
+
+
+def test_the_panel_tells_the_member_where_they_stand(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    user = make_member('viewer')
+    login(client, user)
+
+    def panel():
+        body = client.get('/').get_data(as_text=True)
+        return re.search(r'<section class="hl-panel hl-panel--cfp".*?</section>',
+                         body, re.S).group(0)
+
+    assert 'Eight picks. Rank every one.' in panel()
+    games = make_first_round()
+    assert 'Your sheet is blank.' in panel()
+    entries = entries_for(games)
+    entries[games[0].id, 'spread'] = (None, '8')
+    save_sheet(user.id, 1, entries)
+    assert '1 pick still open.' in panel()
+    save_sheet(user.id, 1, entries_for(games))
+    assert 'Your sheet is full.' in panel()
+    set_now(monkeypatch, SUNDAY)
+    games[0].home_score, games[0].away_score, games[0].is_final = 30, 0, True
+    db.session.commit()
+    html = panel()
+    assert 'is-win' in html and 'is-live' in html
+    assert 'The Standings' in html
+
+
+def test_no_leaderboard_before_a_pick_settles(app, monkeypatch):
+    with app.app_context():
+        set_now(monkeypatch, THURSDAY)
+        user = make_member('viewer')
+        make_first_round()
+        assert build_lounge_context(user, 'live')['leaderboard'] is None

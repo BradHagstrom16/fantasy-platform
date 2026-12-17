@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Join the CFP Confidence Pool{% endblock %}
+
+{% block content %}
+<div class="page-hero cfp-hero">
+    <div class="container">
+        <h1>CFP Confidence Pool</h1>
+        <p class="lead mb-0">Every College Football Playoff spread and total,
+            ranked by how sure you are.</p>
+    </div>
+</div>
+
+<div class="container cfp-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-md-9">
+            <div class="card border-0 animate-in">
+                <div class="card-body p-4 p-md-5">
+                    <dl class="cfp-ruleset">
+                        <div>
+                            <dt>Pick every line</dt>
+                            <dd>Each playoff game gives you two picks: the spread
+                                and the total. The first round is 8 picks.</dd>
+                        </div>
+                        <div>
+                            <dt>Rank them</dt>
+                            <dd>Put 8 on the pick you trust most, 1 on the pick you
+                                trust least, and use every number once. Get it
+                                right and you score its number. A push pays half.</dd>
+                        </div>
+                        <div>
+                            <dt>The points double</dt>
+                            <dd>Every round is worth twice as much per number as the
+                                last: {% for r in rounds %}x{{ r.multiplier }}{{ '' if loop.last else ', ' }}{% endfor %}.
+                                Most points after the title game wins.</dd>
+                        </div>
+                    </dl>
+                    <p>Each game locks at its own kickoff, and everyone's picks on it
+                        open then. <a href="{{ url_for('cfp.rules') }}">Read the rules</a></p>
+
+                    <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <p><strong>${{ cfp_entry_fee }} to enter</strong>, one entry per
+                            member. Joining closes {{ join_closes_at|ct('%A, %b %-d at %-I:%M %p CT') }}.</p>
+                        {# One name per member (ADR-057): stated here, never collected. #}
+                        <p id="join-current-name">
+                            The standings will list you as <strong>{{ current_user.get_display_name() }}</strong>.
+                            <a href="{{ url_for('auth.profile') }}">Change your name</a> on your profile.
+                        </p>
+                        <button type="submit" class="btn btn-game btn-lg w-100">Join the Pool</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

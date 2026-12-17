@@ -12,10 +12,18 @@ import re
 from datetime import datetime
 from unittest.mock import patch
 
+import pytest
+
 from extensions import db
 from games.golf.models import GolfEnrollment, GolfPick, GolfPlayer, GolfTournament
 from models.user import User
-from tests._registry_helpers import set_is_featured, set_status
+from tests._registry_helpers import pin_fall_bill, set_is_featured, set_status
+
+
+@pytest.fixture(autouse=True)
+def _fall_bill(monkeypatch):
+    pin_fall_bill(monkeypatch)
+
 
 TRIO_PRE = {'ENVIRONMENT': 'testing',
             'CFB_FAKE_NOW': '2026-08-18T17:00:00',

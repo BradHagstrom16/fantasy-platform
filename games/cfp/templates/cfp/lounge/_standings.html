@@ -1,0 +1,22 @@
+{# The pool's top three plus the viewer, once a pick has settled. #}
+{% macro standings(rows) -%}
+<div class="hl-standings">
+  <div class="sec-head">
+    <div class="t">The Standings</div>
+    <a class="more" href="{{ url_for('cfp.board') }}">Full standings &rsaquo;</a>
+  </div>
+  <div class="rolls">
+    {%- for row in rows -%}
+    {% if row.separator_above %}<div class="roll-dots" aria-hidden="true">&middot; &middot; &middot;</div>{% endif %}
+    <div class="roll-row{% if row.is_you %} roll-row--you{% endif %}">
+      <div class="roll-rank{% if row.rank == 1 %} roll-rank--gold{% endif %}">{{ row.rank }}</div>
+      <div class="roll-meta">
+        <div class="roll-name">{{ row.avatar }}{{ row.name }}{% if row.is_you %}<span class="roll-you-chip">You</span>{% endif %}</div>
+        <div class="roll-tagline">{{ row.correct }} correct</div>
+      </div>
+      <div class="roll-pts">{{ row.points|pts }}<span class="u">pts</span></div>
+    </div>
+    {%- endfor -%}
+  </div>
+</div>
+{%- endmacro %}

@@ -1,0 +1,24 @@
+{# The pool's panel before the first round's lines post. No .cfp-* class
+   reaches the lounge (tests/test_lounge_accent_firewall.py). #}
+{% set g = h.ctx %}
+<section class="hl-panel hl-panel--cfp" aria-label="CFP Confidence Pool">
+  {% include 'main/_hl_panel_head.html' %}
+
+  <div class="decree">
+    <div class="decree-seal">
+      <div class="s">By Decree of the Commish <span class="num">No 005</span></div>
+      <div class="s decree-seal-year">CFP Confidence &rsquo;26</div>
+    </div>
+  </div>
+
+  <div class="summons">
+    <div class="summons-line">Eight picks. Rank every one.</div>
+    <div class="summons-dateline summons-dateline--info">◇ {{ g.first_round.name }}, December 18</div>
+    <p class="summons-sub">Every playoff spread and total, ranked by how sure you are. The points double each round.</p>
+    {% if g.is_enrolled %}
+    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_index) }}">Open Your Sheet</a>
+    {% elif h.join_open %}
+    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Join the Pool</a>
+    {% endif %}
+  </div>
+</section>
