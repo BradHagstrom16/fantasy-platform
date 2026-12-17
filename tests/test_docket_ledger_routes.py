@@ -342,6 +342,17 @@ def test_rules_states_d23_overtime_and_nfl_ties(app, client):
     assert 'An NFL tie' in text
 
 
+def test_rules_states_both_halves_of_the_forfeit_rule(app, client):
+    """The 2026-12-17 ruling: a finished game keeps its field score, an
+    unfinished one is No Contest."""
+    text = _text(client.get('/docket/rules').data.decode())
+    assert 'A forfeit' in text
+    assert ('A game played to a finish is graded on the score on the field, '
+            'even if a forfeit is declared afterward.') in text
+    assert ('A game forfeited before kickoff, or stopped before it finishes, '
+            'is ruled No Contest.') in text
+
+
 def test_rules_publishes_the_bookmaker_order(app, client):
     """D17-eng: "policy published on the rules page"."""
     from games.docket.services.importer import (
