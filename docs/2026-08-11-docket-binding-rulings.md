@@ -249,3 +249,22 @@ timer of its own, keep the trigger and reword the open-items block.
 Code: `games/docket/services/receipts.py` (the touch and the drain) and the receipt step in
 `games/club_desk.py`; doctrine `games/docket/DESIGN.md` §9; ADR-070.
 `tests/test_docket_sheet_receipt.py`, `tests/test_club_desk_matrix.py`.
+
+### 2026-12-17 — Forfeits (Brad)
+
+Raised by Texas Tech at Miami (Week 16, Sat Dec 19, a CFP first-round game): the CFP said Texas
+Tech forfeits if its quarterback takes a snap while ineligible, so a forfeit could be declared
+over a game that was actually played. D6-session covered a cancelled or postponed game and said
+nothing about a forfeit. A member asked whether to pull the game; it stays on the docket.
+
+- **Played to a finish: the score on the field grades,** whatever is declared afterward. The
+  same principle as D23-eng: final score means final score.
+- **Forfeited before kickoff, or stopped before it finishes: No Contest,** with the D6-session
+  reserve and push rules unchanged.
+- **The prospect of a forfeit never pulls a game.** Locked lines don't move for news, and a
+  member can leave the case until its kickoff lock.
+- No grading change: the No Contest ruling stays the commissioner's, by hand. One exposure: the
+  scores sync accepts a correction to a final game, so a feed that later reports a forfeit score
+  would overwrite the field score, and no admin screen edits a score.
+
+Published on the rules page as "A forfeit". `tests/test_docket_ledger_routes.py`.
