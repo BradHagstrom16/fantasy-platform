@@ -50,14 +50,31 @@ ROUNDS = {r.number: r for r in (
 
 POOL_POINTS = sum(r.total_points for r in ROUNDS.values())
 
-# The first round's matchups by The Odds API's participant names; the importer
-# takes these four and nothing else off the college board.
-FIRST_ROUND_MATCHUPS = (
-    frozenset({'Indiana Hoosiers', 'BYU Cougars'}),
-    frozenset({'Iowa Hawkeyes', 'Tennessee Volunteers'}),
-    frozenset({'Boise State Broncos', 'Texas Longhorns'}),
-    frozenset({'Texas Tech Red Raiders', 'Miami Hurricanes'}),
+# The 2026 bracket by The Odds API's participant names: each team with a bye,
+# and the first-round game whose winner it plays. The order is the bracket's
+# (it never reseeds): the first two quarterfinals meet in one semifinal, the
+# last two in the other.
+BRACKET = (
+    (frozenset({'Georgia Bulldogs'}), frozenset({'Indiana Hoosiers', 'BYU Cougars'})),
+    (frozenset({'Wake Forest Demon Deacons'}),
+     frozenset({'Boise State Broncos', 'Texas Longhorns'})),
+    (frozenset({'Utah Utes'}), frozenset({'Texas Tech Red Raiders', 'Miami Hurricanes'})),
+    (frozenset({'Notre Dame Fighting Irish'}),
+     frozenset({'Iowa Hawkeyes', 'Tennessee Volunteers'})),
 )
+
+
+def matchup_slots(round_number: int) -> list[tuple[frozenset, frozenset]]:
+    """Each game of a round as the two sets of teams that can meet in it. Who
+    advanced is never read from our own finals: a forfeit can send the other
+    team through, and the board being imported already names the right one."""
+    if round_number == 1:
+        return [tuple(frozenset({team}) for team in sorted(pair)) for _bye, pair in BRACKET]
+    slots = list(BRACKET)
+    for _ in range(round_number - 2):
+        survivors = [one | other for one, other in slots]
+        slots = list(zip(survivors[::2], survivors[1::2], strict=True))
+    return slots
 
 
 def round_games(round_number: int, season_year: int = SEASON_YEAR) -> list[CfpGame]:

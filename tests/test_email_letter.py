@@ -81,8 +81,10 @@ SITE = 'https://cccfantasy.com'
 PALETTE = {
     '#F3EFE6', '#FFFFFF', '#2A1150', '#C9A227', '#3A1D72', '#1C1730',
     '#E8E5F0', '#5A5470', '#1C0A3A', '#C5050C', '#A63446', '#006747',
+    '#0E6F68',
 }
-ACCENTS = {'cfb': '#C5050C', 'docket': '#A63446', 'golf': '#006747'}
+ACCENTS = {'cfb': '#C5050C', 'docket': '#A63446', 'golf': '#006747',
+           'cfp': '#0E6F68'}
 
 # Copy points that depend on the recipient: broadcasts never greet, personal
 # mail greets with the display name.
@@ -91,7 +93,7 @@ BROADCASTS = {
     'docket-picks-open', 'docket-reminder-48h', 'docket-reminder-24h',
     'docket-reminder-2h', 'docket-tiebreaker-changed', 'platform-announce',
     'golf-picks-open', 'golf-reminder-24h', 'golf-reminder-12h',
-    'golf-reminder-1h',
+    'golf-reminder-1h', 'cfp-reminder-24h', 'cfp-reminder-2h',
 }
 PERSONAL = {
     'cfb-recap-survived', 'cfb-recap-eliminated', 'cfb-recap-no-pick',
@@ -102,7 +104,8 @@ WITH_DEADLINE = {
     'cfb-picks-open', 'cfb-reminder-warning', 'cfb-reminder-final',
     'docket-picks-open', 'docket-reminder-48h', 'docket-reminder-24h',
     'docket-reminder-2h', 'golf-picks-open', 'golf-reminder-24h',
-    'golf-reminder-12h', 'golf-reminder-1h',
+    'golf-reminder-12h', 'golf-reminder-1h', 'cfp-reminder-24h',
+    'cfp-reminder-2h',
 }
 GAME_OF = {
     'cfb-picks-open': 'cfb', 'cfb-reminder-warning': 'cfb',
@@ -115,6 +118,7 @@ GAME_OF = {
     'golf-picks-open': 'golf', 'golf-reminder-24h': 'golf',
     'golf-reminder-12h': 'golf', 'golf-reminder-1h': 'golf',
     'golf-recap': 'golf', 'golf-recap-no-pick': 'golf',
+    'cfp-reminder-24h': 'cfp', 'cfp-reminder-2h': 'cfp',
     'platform-reset': None, 'platform-announce': None,
 }
 
@@ -130,8 +134,12 @@ DOCKET_DEADLINE_TEXT = 'Sunday, Sep 6 · 12:00 PM CT'
 # Golf: Thu Jun 4 2026 07:00, stored naive as league wall clock (CDT).
 GOLF_DEADLINE = datetime(2026, 6, 4, 7, 0)
 GOLF_DEADLINE_TEXT = 'Thursday, Jun 4 · 7:00 AM CT'
+# The CFP pool's title game (the round with the longest name): Mon Jan 25 2027
+# 6:30 PM CST, naive UTC like every cfp_* column.
+CFP_KICKOFF = datetime(2027, 1, 26, 0, 30)
+CFP_DEADLINE_TEXT = 'Monday, Jan 25 · 6:30 PM CT'
 DEADLINE_TEXT_OF = {'cfb': CFB_DEADLINE_TEXT, 'docket': DOCKET_DEADLINE_TEXT,
-                    'golf': GOLF_DEADLINE_TEXT}
+                    'golf': GOLF_DEADLINE_TEXT, 'cfp': CFP_DEADLINE_TEXT}
 
 
 def _text(html):
@@ -442,6 +450,23 @@ def _docket_letters(app):
     return out
 
 
+def _cfp_letters(app):
+    """Both lock reminders, sent by the desk to a member with no sheet."""
+    from tests import _cfp_fixtures as cfp
+    cfp.make_member('cfpmember')
+    cfp.make_game('ev-title', round_number=4, home='Georgia Bulldogs',
+                  away='Utah Utes', kickoff=CFP_KICKOFF)
+    out = {}
+    for hours in (24, 2):
+        sent, patcher = _capture(DESK_SEND)
+        with patcher, patch('games.cfp.services.reminders.send_push'):
+            run_desk(CFP_KICKOFF.replace(tzinfo=UTC) - timedelta(hours=hours),
+                     anchors=('cfp',))
+        assert len(sent) == 1, hours
+        out[f'cfp-reminder-{hours}h'] = sent[0]
+    return out
+
+
 def _golf_letters(app, *, league_id):
     from games.golf.models import GolfLeague
     from games.golf.services.reminders import (
@@ -529,6 +554,7 @@ def letters(app, golf_leagues):
     out.update(_platform_letters(app))
     out.update(_cfb_letters(app))
     out.update(_docket_letters(app))
+    out.update(_cfp_letters(app))
     out.update(_golf_letters(app, league_id=golf_leagues['handicap'].id))
     assert set(out) == set(GAME_OF), sorted(set(GAME_OF) ^ set(out))
     return out
@@ -618,7 +644,7 @@ def test_letters_carry_their_own_accent_and_no_other(letters):
 
 def test_subject_grammar(letters):
     game_names = {'cfb': 'CFB Survivor', 'docket': 'The Docket',
-                  'golf': 'Golf'}
+                  'golf': 'Golf', 'cfp': 'CFP'}
     for name, m in letters.items():
         slug = GAME_OF[name]
         subject = m['subject']
@@ -665,6 +691,8 @@ def test_footer_names_the_membership(letters):
             line = 'Sent to you as a member of The Docket 2026.'
         elif slug == 'golf':
             line = "Sent to you as a member of The Pay Sheet 2026."
+        elif slug == 'cfp':
+            line = 'Sent to you as a member of CFP Confidence 2026.'
         else:
             line = 'Sent to you as a member of the Corrupt Commish Club.'
         assert line in m['plain'] and line in _text(m['html']), name

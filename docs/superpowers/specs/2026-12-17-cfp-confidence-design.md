@@ -79,9 +79,12 @@ Reminder emails, receipts, push alerts and The Record. Members hear about the ga
 
 ## Step 2: before the quarterfinals (target Dec 22, hard stop Dec 30)
 
-- `import-round 2`, `3` and `4` straight from The Odds API, reusing the Docket importer's bookmaker order. The semifinals and final fall outside the Docket's calendar.
-- A deadline reminder through the Club Desk.
+Settled 2026-12-17; `games/cfp/CLAUDE.md` holds the rules as built.
+
+- `import-round 2` copies the Docket's locked lines on Tue Dec 29, about 36 hours before the first quarterfinal (Brad, over posting live lines earlier). Rounds 3 and 4 come straight from The Odds API, because they fall outside the Docket's calendar. The bracket picks each round's games.
+- A reminder through the Club Desk, 24 hours and 2 hours before each game day's first kickoff, to members with an open pick that day.
 - `season_finishes`, so the champion goes on The Record after Jan 25.
+- Rescheduled games: the admin moves the kickoff by hand, before the posted time passes. Following the feed automatically was rejected, because it would shift a lock and a reveal with nobody deciding to.
 
 ## Tests
 

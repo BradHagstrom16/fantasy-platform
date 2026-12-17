@@ -2,6 +2,7 @@
 
 Standings are derived on read, so a ruling here needs no regrade.
 """
+from datetime import datetime
 from functools import wraps
 
 from flask import (
@@ -22,9 +23,12 @@ from games.cfp.models import CfpEnrollment, CfpGame, CfpPick
 from games.cfp.services.enrollment import get_enrollment
 from games.cfp.services.rounds import ROUNDS, SEASON_YEAR
 from games.cfp.utils import now_naive
+from games.docket.utils import to_naive_utc
 from models.user import User
+from utils.time import PLATFORM_TZ, format_deadline_short
 
 MAX_SCORE = 150
+KICKOFF_FIELD = '%Y-%m-%dT%H:%M'   # what a datetime-local input sends
 
 
 def cfp_admin_required(f):
@@ -63,10 +67,32 @@ def _score(name):
     return value if value is not None and 0 <= value <= MAX_SCORE else None
 
 
+def _move_refusal(game, kickoff, now):
+    """Why this game can't move to ``kickoff``, or None. A game that has
+    kicked off never moves: everyone can already see the picks on it."""
+    if now >= game.kickoff:
+        return 'has already kicked off, so its picks stay locked.'
+    if game.is_settled:
+        return 'is already ruled on. Clear the result first.'
+    if kickoff <= now:
+        return 'can only move to a time that has not already passed.'
+    return None
+
+
+def _kickoff():
+    """The form's kickoff, Central wall clock, as naive UTC; None if unreadable."""
+    try:
+        local = datetime.strptime(request.form.get('kickoff', ''), KICKOFF_FIELD)
+    except ValueError:
+        return None
+    return to_naive_utc(local.replace(tzinfo=PLATFORM_TZ))
+
+
 @cfp_bp.route('/admin/game/<int:game_id>', methods=['POST'])
 @cfp_admin_required
 def admin_rule_game(game_id):
-    """One ruling on one game: a final score, a No Contest, or clearing it."""
+    """One ruling on one game: a final score, a No Contest, clearing either,
+    or a new kickoff."""
     game = db.get_or_404(CfpGame, game_id)
     name = f'{game.away_team} at {game.home_team}'
     action = request.form.get('action')
@@ -93,6 +119,19 @@ def admin_rule_game(game_id):
         game.home_score, game.away_score, game.is_final = home, away, True
         game.no_contest, game.nc_reason = False, None
         message = f'Final: {game.away_team} {away}, {game.home_team} {home}.'
+    elif action == 'move':
+        # The lock, the reveal and the automatic final all read this column.
+        kickoff = _kickoff()
+        if kickoff is None:
+            flash('Enter the new kickoff date and time.', 'error')
+            return redirect(url_for('cfp.admin_dashboard'))
+        refusal = _move_refusal(game, kickoff, now_naive())
+        if refusal:
+            flash(f'{name} {refusal}', 'error')
+            return redirect(url_for('cfp.admin_dashboard'))
+        game.kickoff = kickoff
+        game.last_reminder_tier = None   # the new time earns its own reminder
+        message = f'{name} now kicks off {format_deadline_short(kickoff)}.'
     else:
         flash('Unknown ruling.', 'error')
         return redirect(url_for('cfp.admin_dashboard'))

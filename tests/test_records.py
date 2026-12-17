@@ -346,7 +346,7 @@ def test_transient_user_is_never_the_champion(app):
 
 def test_registry_carries_a_season_finishes_callable_per_game():
     from games.registry import get_entry
-    for slug in ('worldcup', 'cfb', 'docket', 'golf'):
+    for slug in ('worldcup', 'cfb', 'docket', 'golf', 'cfp'):
         assert callable(get_entry(slug).season_finishes), slug
 
 

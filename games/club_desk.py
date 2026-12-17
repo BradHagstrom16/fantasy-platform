@@ -64,7 +64,7 @@ logger = logging.getLogger(__name__)
 # own; the Docket's Sunday morning has nothing left to ride).
 SLOTS = {'F': ('cfb', 'warning'), 'S': ('cfb', 'final'), 'D': ('docket', '2h')}
 SLOT_OF = {pair: name for name, pair in SLOTS.items()}
-ANCHOR_SLUGS = ('cfb', 'docket')
+ANCHOR_SLUGS = ('cfb', 'docket', 'cfp')
 
 
 class DeskNoWork(Exception):
@@ -151,8 +151,9 @@ class Say:
 def _reminder_consumers():
     """Imported lazily: each consumer module imports this one."""
     from games.cfb.services.desk import REMINDER as cfb
+    from games.cfp.services.desk import REMINDER as cfp
     from games.docket.services.desk import REMINDER as docket
-    return (cfb, docket)
+    return (cfb, docket, cfp)
 
 
 def _paper_consumers():

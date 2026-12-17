@@ -20,6 +20,7 @@ from games.cfb.services import records as _cfb_records
 from games.cfb.services import wire_preview as _cfb_wire
 from games.cfp.services import enrollment as _cfp_enrollment
 from games.cfp.services import lounge as _cfp_lounge
+from games.cfp.services import records as _cfp_records
 from games.docket.services import enrollment as _docket_enrollment
 from games.docket.services import lounge as _docket_lounge
 from games.docket.services import records as _docket_records
@@ -161,6 +162,7 @@ GAMES: list[GameRegistryEntry] = [
         lounge_state=_cfp_lounge.cfp_lounge_state,
         lounge_context=_cfp_lounge.build_lounge_context,
         join_open=_cfp_enrollment.join_window_open,
+        season_finishes=_cfp_records.season_finishes,
     ),
     GameRegistryEntry(
         slug='cfb',

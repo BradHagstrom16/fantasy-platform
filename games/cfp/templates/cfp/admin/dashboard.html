@@ -19,8 +19,11 @@
         changes a score once it is final. Enter one here only to fix it. A game
         played to the finish stands on the field score, so a forfeit declared
         afterward needs nothing. Rule No Contest only if it was never finished.</p>
+    <p class="cfp-fine">If a game is rescheduled, move its kickoff here before the posted
+        time passes. Its picks then lock and open at the new time. Once the posted
+        time passes, the picks are public and the game can't be moved.</p>
     {% if not games %}
-    <p class="cfp-empty">No round is posted yet. Post one with <code>flask cfp import-round 1</code>.</p>
+    <p class="cfp-empty">No round is posted yet. Post one with <code>flask cfp import-round</code> and its number.</p>
     {% endif %}
     {% for game in games %}
     <section class="card border-0 cfp-reveal" aria-labelledby="cfp-admin-{{ game.id }}">
@@ -42,6 +45,17 @@
                             <input class="form-control" type="number" inputmode="numeric" min="0" max="150" required name="home_score" value="{{ game.home_score if game.home_score is not none }}"></label>
                     </div>
                     <button class="btn btn-game" type="submit">Set Final Score</button>
+                </form>
+                {% endif %}
+                {% if now < game.kickoff and not game.is_settled %}
+                <form method="POST" action="{{ url_for('cfp.admin_rule_game', game_id=game.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <input type="hidden" name="action" value="move"/>
+                    <div class="cfp-admin-fields">
+                        <label>New kickoff, Central time
+                            <input class="form-control" type="datetime-local" required name="kickoff" value="{{ game.kickoff|ct('%Y-%m-%dT%H:%M') }}"></label>
+                    </div>
+                    <button class="btn btn-game-ghost" type="submit">Move Kickoff</button>
                 </form>
                 {% endif %}
                 {% if not game.no_contest %}

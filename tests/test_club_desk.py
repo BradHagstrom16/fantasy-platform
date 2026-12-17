@@ -621,9 +621,9 @@ def test_cli_desk_refuses_an_unknown_anchor(app):
                                      '--now', '2026-09-25T10:00',
                                      '--anchor', 'cfb,dockett'])
     assert result.exit_code == 1
-    assert "unknown game(s) ['dockett']; known: cfb, docket" in result.output
+    assert "unknown game(s) ['dockett']; known: cfb, docket, cfp" in result.output
     assert '->' not in result.output
-    assert set(ANCHOR_SLUGS) == {'cfb', 'docket'}
+    assert set(ANCHOR_SLUGS) == {'cfb', 'docket', 'cfp'}
 
 
 def test_cli_live_output_names_members_by_id(app):

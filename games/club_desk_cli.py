@@ -74,7 +74,7 @@ def _echo_receipts(receipts, dry_run):
 @click.option('--now', 'now_raw', default=None, metavar='ISO',
               help='The instant to run at (naive = America/Chicago). '
                    'Default: the real clock.')
-@click.option('--anchor', 'anchors', default='cfb,docket', show_default=True,
+@click.option('--anchor', 'anchors', default='cfb,docket,cfp', show_default=True,
               help='Games the desk may lead for (comma-separated slugs).')
 @click.option('--ride', 'rides', default='', show_default=True,
               help='Slots that may carry a rider: F, S (comma-separated).')

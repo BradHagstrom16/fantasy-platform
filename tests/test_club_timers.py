@@ -36,10 +36,10 @@ REMIND_SERVICE = DEPLOY / 'club-remind.service'
 
 # The reminder desk's rollout state, exactly. --anchor names the games the
 # desk leads for, --ride the slots that may carry a rider (F = Survivor's
-# Friday warning, S = its Saturday final). Step 9's end state: every game
-# anchors and both Survivor slots carry the Docket. A value drifting here is
-# a production cutover and must change this line too.
-REMIND_COMMAND = 'flask club desk --scheduled --anchor cfb,docket --ride F,S'
+# Friday warning, S = its Saturday final). Every game anchors and both
+# Survivor slots carry the Docket; the CFP pool anchors only. A value drifting
+# here is a production cutover and must change this line too.
+REMIND_COMMAND = 'flask club desk --scheduled --anchor cfb,docket,cfp --ride F,S'
 HOURLY = '*-*-* *:00:00 America/Chicago'
 
 _ONCALENDAR = re.compile(r'^OnCalendar=(.+)$', re.MULTILINE)
@@ -210,7 +210,7 @@ def test_docket_gap_fill_runs_after_the_paper():
 # ── the reminder desk (step 9) ────────────────────────────────────────────
 
 def test_remind_service_runs_the_desk_for_every_game_with_both_rides():
-    """The exact rollout state, whole-token: `--anchor cfb,docket` (every
+    """The exact rollout state, whole-token: `--anchor cfb,docket,cfp` (every
     game's tiers anchor; 1A: a Docket-only week sends its own three) and
     `--ride F,S` (the Docket rides both Survivor letters). `--scheduled` is
     the timer-only flag; never `--dry-run`."""

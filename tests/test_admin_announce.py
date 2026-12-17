@@ -547,6 +547,10 @@ def test_announce_golf_audiences_are_per_league_or_all(app, client, golf_leagues
         page = client.get(resp.location).get_data(as_text=True)
         assert 'value="golf:handicap" id="audience-golf-handicap"\n' in page
         assert 'Handicap Pay Sheet' in page
+        # The box that reaches every league says so, on this page only.
+        assert 'for="audience-golf">The Pay Sheet (both leagues)</label>' in page
+        assert _audience_line(Announcement(audiences='golf'), audience_choices()) == \
+            'To The Pay Sheet members'
         checked = page.split('id="audience-golf-handicap"')[1].split('>')[0]
         assert 'checked' in checked
 

@@ -4,8 +4,9 @@ import click
 from flask import current_app
 from flask.cli import AppGroup
 
-from games.cfp.services import gameday
-from games.cfp.services.importer import ImportRefused, import_first_round
+from games.cfp.services import gameday, importer
+from games.cfp.services.importer import ImportRefused
+from games.cfp.services.rounds import ROUNDS
 from games.cfp.services.sheet import side_label
 from games.docket.services.grading.snapshots import Side
 from games.gameday import fetch_scores
@@ -16,12 +17,13 @@ cfp_cli = AppGroup('cfp', help='CFP Confidence Pool commands.')
 
 
 @cfp_cli.command('import-round')
-@click.argument('round_number', type=click.IntRange(1, 1))
+@click.argument('round_number', type=click.IntRange(min(ROUNDS), max(ROUNDS)))
 @click.option('--dry-run', is_flag=True, help='Print the board; write nothing.')
 def import_round(round_number, dry_run):
-    """Post a round's games at the current lines (2 API credits a run)."""
+    """Post a round's games. The quarterfinals (2) copy the Docket's locked
+    lines; the others read the current ones (2 API credits a run)."""
     try:
-        games = import_first_round(dry_run=dry_run)
+        games = importer.import_round(round_number, dry_run=dry_run)
     except (ImportRefused, OddsApiError) as exc:
         raise click.ClickException(str(exc)) from exc
     for game in games:

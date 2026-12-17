@@ -7,7 +7,7 @@ Rules for code shared across games: the Club Desk (member mail), the Tuesday Pap
 Cross-game member mail. Logic `games/club_desk.py` + one consumer per game in `games/<slug>/services/desk.py`; CLI group `games/club_desk_cli.py`; design `docs/designs/unified-email.md`.
 
 ```bash
-FLASK_APP=app.py venv/bin/flask club desk --dry-run [--now ISO] [--anchor cfb,docket] [--ride F,S]
+FLASK_APP=app.py venv/bin/flask club desk --dry-run [--now ISO] [--anchor cfb,docket,cfp] [--ride F,S]
 # One firing of the reminder desk. --dry-run SENDS NOTHING, WRITES NOTHING; --now is the ONE clock the run reads (naive = CT);
 # ride slots F=cfb/warning, S=cfb/final, D=docket/2h. THE reminder pass for every game: unit deploy/club-remind.* (hourly :00 CT;
 # the D24 tiers are 48h/24h/2h ±35m, sent-flag de-duped, no API credits). The same firing drains the Docket's sheet receipts (ADR-070).
