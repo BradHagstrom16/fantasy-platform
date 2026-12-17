@@ -1,14 +1,16 @@
 # The Club Desk's reminder desk (ADR-065 step 9) — every deadline-reminder
 # tier of every game, from one unit. Fired hourly by club-remind.timer.
 #
-# --anchor cfb,docket: each game's active, unsent tier anchors a letter keyed
-# to its deadline (never a weekday); the nearest deadline owns the subject.
+# --anchor cfb,docket,cfp: each game's active, unsent tier anchors a letter
+# keyed to its deadline (never a weekday); the nearest deadline owns the
+# subject. The CFP pool's deadline is each game day's first kickoff.
 # --ride F,S: the Docket rides Survivor's Friday warning (its 48h tier) and
 # Saturday final (24h) as a footnote, and those tiers are pre-marked; its
 # Sunday 2h anchors on its own. De-dup is each game's sent flag
-# (CfbWeek.last_reminder_type, DocketWeek.last_reminder_tier), never the
-# cadence; each Survivor window spans two firings, so the second is an
-# outage retry. Rollout state lives on the ExecStart line, never in .env.
+# (CfbWeek.last_reminder_type, DocketWeek.last_reminder_tier,
+# CfpGame.last_reminder_tier), never the cadence; each Survivor window spans
+# two firings, so the second is an outage retry. Rollout state lives on the
+# ExecStart line, never in .env.
 #
 # Exits 1 only when an active tier reached NOBODY (mail is down with a
 # deadline approaching); --scheduled turns out-of-season and week-not-
@@ -48,4 +50,4 @@ Environment=FLASK_APP=app.py
 NoNewPrivileges=true
 PrivateTmp=true
 TimeoutStartSec=5m
-ExecStart=/home/deploy/fantasy-platform/venv/bin/flask club desk --scheduled --anchor cfb,docket --ride F,S
+ExecStart=/home/deploy/fantasy-platform/venv/bin/flask club desk --scheduled --anchor cfb,docket,cfp --ride F,S

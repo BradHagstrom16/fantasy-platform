@@ -1,6 +1,7 @@
 """CFP Confidence Pool: pages, the join cutoff, privacy, and the admin desk."""
 import re
 from dataclasses import replace
+from datetime import datetime
 
 import pytest
 
@@ -211,6 +212,55 @@ def test_no_final_before_kickoff(app, client, monkeypatch):
     client.post(f'/cfp/admin/game/{game_id}',
                 data={'action': 'score', 'away_score': '1', 'home_score': '0'})
     assert db.session.get(CfpGame, game_id).is_final is False
+
+
+def test_move_a_kickoff(app, client, monkeypatch):
+    """The lock, the reveal and the reminder all follow the one column."""
+    set_now(monkeypatch, THURSDAY)
+    game = make_game()                       # Fri Dec 18, 7:00 PM CT
+    game.last_reminder_tier = '24h'
+    db.session.commit()
+    game_id, posted = game.id, game.kickoff
+    login(client, make_member('clerk', is_admin=True))
+    page = client.get('/cfp/admin/').get_data(as_text=True)
+    assert 'Move Kickoff' in page and 'value="2026-12-18T19:00"' in page
+
+    def move(when):
+        resp = client.post(f'/cfp/admin/game/{game_id}', follow_redirects=True,
+                           data={'action': 'move', 'kickoff': when})
+        db.session.expire_all()
+        return db.session.get(CfpGame, game_id), resp.get_data(as_text=True)
+
+    for refused, says in (('', 'Enter the new kickoff'), ('soon', 'Enter the new kickoff'),
+                          ('2026-12-17T19:00', 'already passed'),
+                          ('2026-12-18T19:00', 'already set to that time')):
+        game, body = move(refused)
+        assert game.kickoff == posted and says in body, refused
+        assert game.last_reminder_tier == '24h'
+
+    game, body = move('2026-12-18T12:00')    # earlier
+    assert game.kickoff == datetime(2026, 12, 18, 18, 0)
+    assert game.last_reminder_tier is None   # the new time earns its own reminder
+    assert 'now kicks off Friday, Dec 18 · 12:00 PM CT' in body
+    game, _body = move('2026-12-21T19:00')   # later
+    assert game.kickoff == datetime(2026, 12, 22, 1, 0)
+
+
+@pytest.mark.parametrize('state', ['kicked off', 'ruled'])
+def test_a_locked_or_settled_game_never_moves(app, client, monkeypatch, state):
+    """Once a game has kicked off its picks are public, so it can't reopen."""
+    set_now(monkeypatch, FRIDAY_NIGHT if state == 'kicked off' else THURSDAY)
+    game = make_game()
+    if state == 'ruled':
+        game.no_contest, game.nc_reason = True, 'Called off'
+        db.session.commit()
+    game_id, posted = game.id, game.kickoff
+    login(client, make_member('clerk', is_admin=True))
+    assert 'Move Kickoff' not in client.get('/cfp/admin/').get_data(as_text=True)
+    client.post(f'/cfp/admin/game/{game_id}',
+                data={'action': 'move', 'kickoff': '2026-12-21T19:00'})
+    db.session.expire_all()
+    assert db.session.get(CfpGame, game_id).kickoff == posted
 
 
 def test_mark_paid(app, client, monkeypatch):

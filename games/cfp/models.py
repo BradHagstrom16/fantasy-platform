@@ -72,6 +72,10 @@ class CfpGame(db.Model):
     no_contest = db.Column(db.Boolean, nullable=False, default=False)
     nc_reason = db.Column(db.String(200), nullable=True)
 
+    # The closest reminder already mailed for this game's day. Written only on
+    # the day's first game (services/reminders.py).
+    last_reminder_tier = db.Column(db.String(10), nullable=True)
+
     created_at = db.Column(db.DateTime, nullable=False, default=_utc_now)
 
     __table_args__ = (

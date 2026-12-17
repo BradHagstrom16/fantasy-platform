@@ -1,4 +1,4 @@
-"""CFP Confidence Pool: the first-round import and the finals feed."""
+"""CFP Confidence Pool: the round imports and the finals feed."""
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -9,7 +9,9 @@ from extensions import db
 from games import gameday as shared
 from games.cfp.models import CfpGame
 from games.cfp.services import gameday, importer
-from games.cfp.services.importer import ImportRefused, import_first_round
+from games.cfp.services.importer import ImportRefused, import_round
+from games.cfp.services.rounds import ROUNDS, matchup_slots
+from tests import _docket_fixtures as docket
 from tests._cfp_fixtures import FIRST_ROUND, FRIDAY_NIGHT, THURSDAY, make_game, set_now
 
 
@@ -74,9 +76,9 @@ def board():
 def test_import_posts_the_four_games_at_the_live_lines(app, live_odds):
     with app.app_context():
         calls = live_odds(odds())
-        assert len(import_first_round(dry_run=True)) == 4
+        assert len(import_round(1, dry_run=True)) == 4
         assert board() == []
-        import_first_round()
+        import_round(1)
         assert [(g.api_event_id, g.away_team, g.home_team, g.kickoff,
                  g.home_spread, g.total_points) for g in board()] == list(FIRST_ROUND)
         assert {(g.round_number, g.spread_book, g.total_book) for g in board()} == {
@@ -91,7 +93,7 @@ def test_import_is_all_or_nothing(app, live_odds, kw):
     with app.app_context():
         live_odds(odds(**kw))
         with pytest.raises(ImportRefused, match='Iowa Hawkeyes vs Tennessee'):
-            import_first_round()
+            import_round(1)
         assert board() == []
 
 
@@ -107,16 +109,16 @@ def test_import_refuses_once_a_game_is_under_way(app, live_odds, monkeypatch):
             return answer(*args, **kwargs)
         monkeypatch.setattr(importer, 'odds_api_get', slow)
         with pytest.raises(ImportRefused, match='BYU Cougars vs Indiana.*kicked off'):
-            import_first_round()
+            import_round(1)
         assert board() == []
 
 
 def test_import_never_runs_twice(app, live_odds):
     with app.app_context():
         calls = live_odds(odds())
-        import_first_round()
+        import_round(1)
         with pytest.raises(ImportRefused, match='already'):
-            import_first_round()
+            import_round(1)
         assert len(board()) == 4
         assert len(calls) == 1   # refused before spending a credit
 
@@ -128,6 +130,114 @@ def test_the_command_exits_one_on_a_refusal(app, live_odds, payload, status, say
     result = app.test_cli_runner().invoke(args=['cfp', 'import-round', '1'])
     assert result.exit_code == 1
     assert says in result.output
+
+
+# --- The later rounds -------------------------------------------------------
+
+UTAH, GEORGIA = 'Utah Utes', 'Georgia Bulldogs'
+IRISH, WAKE = 'Notre Dame Fighting Irish', 'Wake Forest Demon Deacons'
+# (away, home, kickoff): the Fiesta Wednesday night, the other three Friday.
+QUARTERFINALS = (
+    ('Miami Hurricanes', UTAH, datetime(2026, 12, 31, 0, 30)),
+    ('Tennessee Volunteers', IRISH, datetime(2027, 1, 1, 17, 0)),
+    ('BYU Cougars', GEORGIA, datetime(2027, 1, 1, 21, 0)),
+    ('Texas Longhorns', WAKE, datetime(2027, 1, 2, 1, 0)),
+)
+DEC_29 = '2026-12-29T13:00:00'
+
+
+def docket_board(*games, **kw):
+    """The Docket's Week 18 slate holding ``games``, plus a bowl that isn't ours."""
+    week = docket.make_week(18)
+    made = [docket.make_game(week, away=away, home=home, kickoff=kickoff, **kw)
+            for away, home, kickoff in games]
+    docket.make_game(week, away='Ohio Bobcats', home='Toledo Rockets',
+                     kickoff=datetime(2026, 12, 31, 18, 0))
+    db.session.commit()
+    return made
+
+
+def feed_game(away, home, kickoff):
+    return {'id': f'{away[:6]}-{home[:6]}', 'home_team': home, 'away_team': away,
+            'commence_time': f'{kickoff:%Y-%m-%dT%H:%M:%SZ}',
+            'bookmakers': [book('draftkings', home, away, spread=-3.5, total=47.5)]}
+
+
+def test_the_bracket_names_every_rounds_matchups():
+    sizes = {n: [(len(a), len(b)) for a, b in matchup_slots(n)] for n in ROUNDS}
+    assert sizes == {1: [(1, 1)] * 4, 2: [(1, 2)] * 4, 3: [(3, 3)] * 2, 4: [(6, 6)]}
+    semis = [a | b for a, b in matchup_slots(3)]
+    assert {GEORGIA, WAKE} <= semis[0] and {UTAH, IRISH} <= semis[1]
+    assert len(semis[0] | semis[1]) == 12
+
+
+def test_the_quarterfinals_take_the_dockets_lines(app, live_odds, monkeypatch):
+    with app.app_context():
+        calls = live_odds([])
+        set_now(monkeypatch, DEC_29)
+        sources = docket_board(*QUARTERFINALS, home_spread=-6.5, total=55.5,
+                               total_book='fanduel')
+        assert len(import_round(2, dry_run=True)) == 4 and board() == []
+        import_round(2)
+        assert [(g.round_number, g.api_event_id, g.away_team, g.home_team, g.kickoff,
+                 g.home_spread, g.spread_book, g.total_points, g.total_book)
+                for g in board()] == [
+            (2, s.api_event_id, s.away_team, s.home_team, s.kickoff,
+             -6.5, 'draftkings', 55.5, 'fanduel') for s in sources]
+        assert calls == []       # no API credit
+
+
+def test_a_team_that_advanced_by_forfeit_still_gets_its_game(app, live_odds, monkeypatch):
+    """The import never reads the pool's own finals: Miami won on the field
+    here, and the bracket sent Texas Tech through."""
+    with app.app_context():
+        live_odds([])
+        set_now(monkeypatch, DEC_29)
+        make_game('ev-miami', home='Miami Hurricanes', away='Texas Tech Red Raiders',
+                  kickoff=datetime(2026, 12, 20, 0, 30), final=(10, 30))
+        docket_board(('Texas Tech Red Raiders', UTAH, QUARTERFINALS[0][2]),
+                     *QUARTERFINALS[1:])
+        assert import_round(2)[0].away_team == 'Texas Tech Red Raiders'
+
+
+@pytest.mark.parametrize('kw', [{'home_spread': None}, {'total': None}])
+def test_an_unlocked_docket_line_refuses_the_round(app, live_odds, monkeypatch, kw):
+    with app.app_context():
+        live_odds([])
+        set_now(monkeypatch, DEC_29)
+        docket_board(*QUARTERFINALS, **kw)
+        with pytest.raises(ImportRefused, match='the Docket has not locked both lines'):
+            import_round(2)
+        assert board() == []
+
+
+def test_two_teams_from_one_side_are_not_a_quarterfinal(app, live_odds, monkeypatch):
+    with app.app_context():
+        live_odds([])
+        set_now(monkeypatch, DEC_29)
+        docket_board(('Miami Hurricanes', 'Texas Tech Red Raiders', QUARTERFINALS[0][2]),
+                     *QUARTERFINALS[1:])
+        with pytest.raises(ImportRefused, match='Utah Utes vs Miami.*found 0 games on the Docket'):
+            import_round(2)
+
+
+def test_the_semifinals_and_final_read_the_live_board(app, live_odds, monkeypatch):
+    with app.app_context():
+        semis = [feed_game(WAKE, GEORGIA, datetime(2027, 1, 15, 0, 30)),
+                 feed_game(IRISH, UTAH, datetime(2027, 1, 16, 0, 30))]
+        final = feed_game(UTAH, GEORGIA, datetime(2027, 1, 26, 0, 30))
+        calls = live_odds([*semis, final])
+        set_now(monkeypatch, '2027-01-03T18:00:00')
+        assert [g.home_team for g in import_round(3)] == [GEORGIA, UTAH]
+        assert [(g.round_number, g.home_team) for g in import_round(4)] == [(4, GEORGIA)]
+        assert [c[1]['commenceTimeFrom'][:10] for c in calls] == ['2027-01-14', '2027-01-25']
+
+
+def test_the_command_takes_rounds_one_to_four(app, live_odds):
+    live_odds([])
+    for number, code in (('0', 2), ('3', 1), ('5', 2)):
+        result = app.test_cli_runner().invoke(args=['cfp', 'import-round', number])
+        assert result.exit_code == code, (number, result.output)
 
 
 def event(home='BYU Cougars', away='Indiana Hoosiers', home_score=20,

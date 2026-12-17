@@ -1,7 +1,8 @@
 # Runs the Club Desk's reminder desk hourly, on the hour, CT (ADR-065 step 9).
 #
 # Hourly is SAFE because each game's sent flag de-dups (CfbWeek
-# .last_reminder_type, DocketWeek.last_reminder_tier): a firing whose active
+# .last_reminder_type, DocketWeek.last_reminder_tier,
+# CfpGame.last_reminder_tier): a firing whose active
 # tier was already mailed does nothing, so the guarantee lives in the flags,
 # not in this schedule. Survivor's windows span 130 minutes, so hourly lands
 # inside each TWICE for any deadline time (a hand-scheduled CFP week

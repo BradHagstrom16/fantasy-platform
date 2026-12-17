@@ -54,11 +54,12 @@ __all__ = [
 
 CLUB_NAME = 'Corrupt Commish Club'
 GAME_NAMES = {'cfb': 'CFB Survivor', 'docket': 'The Docket',
-              'golf': "The Pay Sheet"}
+              'golf': "The Pay Sheet", 'cfp': 'CFP Confidence'}
 # The lounge accent per game (tokens.css --lounge-*-accent): the CTA fill and
 # the rule over the letter. Club business (auth, announcements) wears no game
 # color.
-GAME_ACCENTS = {'cfb': '#C5050C', 'docket': '#A63446', 'golf': '#006747'}
+GAME_ACCENTS = {'cfb': '#C5050C', 'docket': '#A63446', 'golf': '#006747',
+                'cfp': '#0E6F68'}
 PLATFORM_ACCENT = '#5A5470'
 
 # tokens.css mirrored as literals: email has no CSS variables.
