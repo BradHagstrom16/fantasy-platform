@@ -409,8 +409,13 @@ Ordered by user impact.
 
 ## Phase L — Launch
 
-- [ ] `TOURNAMENTS_2027` in `constants.py` (+ majors/team flags) and a 2027 `SEASON_CUTOFF_DATE` —
-      `seed_schedule` raises for any other year until then.
+- [x] `TOURNAMENTS_2027` in `constants.py` (+ majors/team flags) and a 2027 cutoff (`SEASON_CUTOFFS`):
+      31 events, Jan 21 to Aug 22, names and dates read from the SlashGolf feed on 2026-12-17. Purses for
+      the five new or renamed events are estimates from the events they replaced.
+- [ ] **The Sentry (week 2) runs Wed Jan 27 to Sat Jan 30**, and the `golf-*` timers assume Thursday to
+      Sunday: Wednesday's round gets no live sync, and the Wednesday-evening thin-field alert comes after
+      play has started. Picks still lock on time: the deadline is the first tee time from Tuesday's field
+      sync, else a fixed hour on the event's own start date. Read Tuesday's field by hand that week.
 - [ ] Flip `games/registry.py` golf `status` `'coming_soon'` → `'open'` (+ `launch_label`). For
       pre-launch local testing use `git update-index --skip-worktree games/registry.py` (never commit
       the flip); tests use `set_status`.

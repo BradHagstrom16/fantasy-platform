@@ -240,7 +240,7 @@ def _sync_run(mode):
 def seed_schedule_cmd():
     """Seed the locked season schedule (no API call).
 
-    Creates the 32 league tournaments for the configured season so a fresh
+    Creates the league's tournaments for the configured season so a fresh
     platform season isn't empty (sync_schedule only *updates* existing rows).
     Idempotent — safe to re-run; a real API purse already written is preserved.
 

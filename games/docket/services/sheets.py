@@ -20,7 +20,9 @@ row carries provisional points from their revealed FINAL scoring sides,
 scored by the engine's own ``slot_points`` (the x2 is visible on a revealed
 line, so nothing sealed leaks). A No Contest line adds nothing yet: the
 reserve substitution and the No Contest push resolve at the week grade,
-which stays the official number and replaces this one.
+which stays the official number and replaces this one. The record resolves
+at the same moment (Brad, 2026-12-17; ``_counted``), so it and the points
+never tell two stories.
 
 The roster is live before the deadline and as-of the deadline after it
 (ADR-048), which is what a closed week grades; a post-deadline joiner has no
@@ -132,6 +134,9 @@ class SlotMark:
     is_best: bool
     in_play: bool
     result: str | None           # 'win' | 'loss' | 'push' | 'no_contest' | None
+    # What the engine's rule says, for the record only (marks_tally): the
+    # same as ``result`` but for the reserve, whose verdict is never shown.
+    outcome: str | None = None
     pick: str | None = None      # 'Utah Utes -3.5' / 'Over 51.5'
     caption: str | None = None   # 'Idaho Vandals at Utah Utes'
     kickoff: datetime | None = None   # naive UTC; the template renders with |ct
@@ -273,6 +278,24 @@ def record_label(tally: Tally) -> str:
     return text
 
 
+def _counted(results, reserve, *, graded):
+    """The scoring results as the record counts them (Brad, 2026-12-17).
+
+    Once the week has graded, a No Contest side counts as the engine scored
+    it (``grading/engine.py::_resolve_slots``): a live reserve's result
+    replaces one of them, and every other one is a push. Which slot the
+    reserve fills decides the x2, never the count, so it is not asked here.
+    Before the grade a No Contest counts for nothing, as in points so far.
+    """
+    thrown_out = results.count('no_contest')
+    if not graded or not thrown_out:
+        return results
+    filled = ['push'] * thrown_out
+    if reserve in FINAL_RESULTS:
+        filled[0] = reserve
+    return [r for r in results if r != 'no_contest'] + filled
+
+
 def _tally(results, *, pending_extra=0) -> Tally | None:
     """A count of the marks (never a grade): None until a scoring side is
     final; ``pending`` is every scoring side without a final result."""
@@ -313,7 +336,7 @@ def _reserve_in_use(picks, games_by_id) -> bool:
 
 
 def _member_sheet(enrollment, picks, prediction_tenths, *, games_by_id,
-                  snapshots, revealed_ids, number_revealed,
+                  snapshots, revealed_ids, number_revealed, graded,
                   is_owner=False) -> MemberSheet:
     keyed = []                   # (sort key, line): kickoff order, reserve last
     owner_keyed = []             # the owner's own scoring sides, sealed or not
@@ -366,7 +389,9 @@ def _member_sheet(enrollment, picks, prediction_tenths, *, games_by_id,
             owner_keyed.append((key, line))
     lines = [line for _, line in sorted(keyed, key=lambda item: item[0])]
     scoring = [line for line in lines if not line.is_reserve]
-    tally = _tally([line.result for line in scoring], pending_extra=sealed)
+    reserve = next((line.result for line in lines if line.is_reserve), None)
+    tally = _tally(_counted([line.result for line in scoring], reserve,
+                            graded=graded), pending_extra=sealed)
     points_so_far = (sum(slot_points(Outcome(line.result), doubled=line.is_best)
                          for line in scoring if line.result in FINAL_RESULTS)
                      if tally is not None else None)
@@ -450,6 +475,7 @@ def all_sheets(week: DocketWeek, now: datetime,
             predictions.get(enrollment.user_id),
             games_by_id=games_by_id, snapshots=snapshots,
             revealed_ids=revealed_ids, number_revealed=number_revealed,
+            graded=week.default_error_tenths is not None,
             is_owner=enrollment.user_id == viewer_id)
         for enrollment in enrollments
     ]
@@ -496,7 +522,7 @@ def viewer_marks(user_id: int, week: DocketWeek, now: datetime) -> tuple[SlotMar
             continue
         pick, game = entry
         snap = _snapshot(game)
-        result = _result(pick, game, snap)
+        outcome = result = _result(pick, game, snap)
         in_play = result is None and game_locked(game, now)
         # The reserve scores only on a substitution, so it never shows a
         # win, loss or mistrial (the room's rule); a thrown-out case stays.
@@ -504,7 +530,7 @@ def viewer_marks(user_id: int, week: DocketWeek, now: datetime) -> tuple[SlotMar
             result = None
         marks.append(SlotMark(
             slot=slot, held=True, is_reserve=is_reserve, is_best=pick.is_best,
-            in_play=in_play, result=result,
+            in_play=in_play, result=result, outcome=outcome,
             pick=describe_pick(pick), caption=_caption(game),
             kickoff=game.kickoff,
             final_score=(f'{snap.away_score}-{snap.home_score}'
@@ -512,10 +538,14 @@ def viewer_marks(user_id: int, week: DocketWeek, now: datetime) -> tuple[SlotMar
     return tuple(marks)
 
 
-def marks_tally(marks: tuple[SlotMark, ...]) -> Tally | None:
-    """The record behind a board of slot marks: the scoring slots only
-    (the reserve never counts), None until one of them is final."""
-    return _tally([m.result for m in marks if m.held and not m.is_reserve])
+def marks_tally(marks: tuple[SlotMark, ...], *, graded: bool) -> Tally | None:
+    """The record behind a board of slot marks: the scoring slots, with a
+    No Contest resolved once the week is ``graded`` (``_counted``). None
+    until a counted slot is final."""
+    reserve = next((m.outcome for m in marks if m.is_reserve), None)
+    return _tally(_counted(
+        [m.outcome for m in marks if m.held and not m.is_reserve],
+        reserve, graded=graded))
 
 
 @dataclass(frozen=True, slots=True)
@@ -570,7 +600,8 @@ def viewer_sheet(
         enrollment, picks,
         prediction.prediction_tenths if prediction is not None else None,
         games_by_id=games_by_id, snapshots=snapshots,
-        revealed_ids=revealed_ids, number_revealed=now >= number_lock_at)
+        revealed_ids=revealed_ids, number_revealed=now >= number_lock_at,
+        graded=week.default_error_tenths is not None)
 
     verdicts: dict[tuple[int, str], CaseVerdict] = {}
     for pick in picks:

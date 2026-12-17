@@ -218,7 +218,7 @@ class GolfTournament(db.Model):
     # (ADR-034-adjacent ops parity; audit §6). NULL until the first reminder.
     last_reminder_type = db.Column(db.String(10), nullable=True)
 
-    # Week number in the league (1-32)
+    # Week number in the league (1 to the season's event count)
     week_number = db.Column(db.Integer, nullable=True)
 
     # Timestamps

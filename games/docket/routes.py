@@ -425,9 +425,9 @@ def _viewer_week_points(week, viewer_record):
     points so far from their final sides, the number All Sheets prints on
     the same member's row. None before any side of theirs is final.
 
-    The official figure is read first: a week whose every scoring side is a
-    No Contest grades with points but leaves no live tally. ``week_standings``
-    is None for a graded week with no rollup (an empty roster at grade)."""
+    The official figure is read first: the points so far leave out a No
+    Contest, which the grade scores. ``week_standings`` is None for a graded
+    week with no rollup (an empty roster at grade)."""
     if week.default_error_tenths is not None:          # graded
         standings = week_standings(week.week_number)
         row = None if standings is None else next(

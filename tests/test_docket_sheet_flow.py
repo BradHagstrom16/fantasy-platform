@@ -580,10 +580,10 @@ def test_the_filed_card_reads_the_official_points_once_graded(
     assert _filed_points(client.get('/docket/').data.decode()) == ('2.5', 'pts')
 
 
-def test_the_filed_card_reads_the_official_points_without_a_record(
+def test_the_filed_card_of_an_all_no_contest_week_reads_eight_pushes(
         monkeypatch, client, member):
-    """Every scoring side a No Contest: the grade awards points but no side
-    is final, so there is no record. The official figure still stands, the
+    """Every scoring side a No Contest: the grade scores eight pushes, so the
+    record says eight (Brad, 2026-12-17) beside the official figure, the
     same one All Sheets prints (PR #292 review)."""
     week = make_week(1)
     games = [make_game(week, kickoff=KICK_SAT) for _ in range(8)]
@@ -601,8 +601,9 @@ def test_the_filed_card_reads_the_official_points_without_a_record(
     at(monkeypatch, '2026-09-06T18:00:00')
     html = client.get('/docket/').data.decode()
     assert _filed_points(html) == ('4.5', 'pts')
-    assert 'docket-record-w' not in html[html.index('docket-filed-record'):
-                                         html.index('docket-filed-facts')]
+    filed = html[html.index('docket-filed-record'):
+                 html.index('docket-filed-facts')]
+    assert re.findall(r'docket-record-[wlp]">(\d+)<', filed) == ['0', '0', '8']
 
 
 def test_the_filed_card_survives_a_graded_week_with_no_standings(
