@@ -96,10 +96,16 @@ def test_import_is_all_or_nothing(app, live_odds, kw):
 
 
 def test_import_refuses_once_a_game_is_under_way(app, live_odds, monkeypatch):
-    """The feed prices a game in play: that is never a line to post."""
+    """The feed prices a game in play: that is never a line to post, even when
+    the kickoff passes while the feed is answering."""
     with app.app_context():
         live_odds(odds())
-        set_now(monkeypatch, FRIDAY_NIGHT)
+        answer = importer.odds_api_get
+
+        def slow(*args, **kwargs):
+            set_now(monkeypatch, FRIDAY_NIGHT)
+            return answer(*args, **kwargs)
+        monkeypatch.setattr(importer, 'odds_api_get', slow)
         with pytest.raises(ImportRefused, match='BYU Cougars vs Indiana.*kicked off'):
             import_first_round()
         assert board() == []

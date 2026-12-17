@@ -54,9 +54,10 @@ def import_first_round(*, dry_run: bool = False) -> list[CfpGame]:
         raise ImportRefused('The first round is already on the board, and posted '
                             'lines never move.')
     start, end = FIRST_ROUND_WINDOW
-    now = now_naive()
+    events = _live_odds(start, end)
+    now = now_naive()   # after the answer: a kickoff can pass while it loads
     slate = []
-    for event in _live_odds(start, end):
+    for event in events:
         kickoff = _parse_kickoff(event.get('commence_time'))
         if kickoff is not None and start <= kickoff < end:
             slate.append((event, kickoff))
