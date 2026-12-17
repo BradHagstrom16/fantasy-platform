@@ -59,6 +59,16 @@
     });
   }
 
+  /* A sheet refused for a shared number comes back with it still shared, and
+     place() needs every number once to slide the rows. Keep the order, and
+     number it again from the top. */
+  function untangle() {
+    var open = openRows();
+    if (new Set(open.map(number)).size === open.length) return;
+    open.forEach(function (row, i) { select(row).value = select(row).options[i].value; });
+    dirty = true;
+  }
+
   function place(row, value) {
     var open = openRows();
     var numbers = open.map(function (r) { return select(r).dataset.was; });
@@ -94,6 +104,7 @@
   window.addEventListener('beforeunload', function (e) { if (dirty) e.preventDefault(); });
 
   form.querySelectorAll('[data-dir]').forEach(function (el) { el.hidden = false; });
+  untangle();
   remember();
   paint();
 })();

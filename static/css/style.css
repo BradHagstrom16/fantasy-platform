@@ -4026,6 +4026,7 @@ body.game-golf {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  overflow-wrap: anywhere; /* a long unbroken name wraps, never widens the page */
 }
 .home-shell .roll-name-link {
   color: inherit;
@@ -4036,6 +4037,7 @@ body.game-golf {
   text-decoration: underline;
 }
 .home-shell .roll-you-chip {
+  flex-shrink: 0;
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   background: var(--gold-light);

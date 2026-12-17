@@ -6,8 +6,8 @@
 <div class="page-hero cfp-hero">
     <div class="container">
         <h1>Entry Fees</h1>
-        <p class="lead mb-0">{{ paid_count }} of {{ enrollments|length }} paid.
-            ${{ entry_fee }} a member, ${{ total_collected }} collected.</p>
+        <p class="lead mb-0"><span data-paid-count>{{ paid_count }}</span> of {{ enrollments|length }} paid.
+            ${{ entry_fee }} a member, $<span data-collected>{{ total_collected }}</span> collected.</p>
     </div>
 </div>
 
@@ -58,6 +58,7 @@
 document.querySelectorAll('.payment-toggle').forEach(function (toggle) {
     toggle.addEventListener('change', function () {
         var paid = toggle.checked;
+        toggle.disabled = true;   // one save at a time, so answers can't land out of order
         fetch('{{ url_for("cfp.admin_update_payment", user_id=0) }}'.replace('/0', '/' + toggle.dataset.userId), {
             method: 'POST',
             headers: {
@@ -70,11 +71,16 @@ document.querySelectorAll('.payment-toggle').forEach(function (toggle) {
         .then(function (data) {
             if (!data.success) { throw new Error('save refused'); }
             toggle.closest('tr').querySelector('[data-pay-status]').textContent = paid ? 'Paid' : 'Owes ${{ entry_fee }}';
+            var count = Array.from(document.querySelectorAll('[data-pay-status]'))
+                .filter(function (cell) { return cell.textContent === 'Paid'; }).length;
+            document.querySelector('[data-paid-count]').textContent = count;
+            document.querySelector('[data-collected]').textContent = count * {{ entry_fee }};
         })
         .catch(function () {
             alert('That update did not save. Reload the page and try again.');
             toggle.checked = !paid;
-        });
+        })
+        .finally(function () { toggle.disabled = false; });
     });
 });
 </script>

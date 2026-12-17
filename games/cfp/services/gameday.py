@@ -36,8 +36,11 @@ def apply(events_by_sport):
     """Write the finals in the payload. A refused matchup is raised after the
     healthy games commit, so the shared pass reports it."""
     events = {e.get('id'): e for e in events_by_sport.get(SPORT, [])}
+    # Locked, so a hand-run `flask cfp scores` and the timer take turns: the
+    # second one reads the final the first one wrote.
     games = db.session.scalars(
-        select(CfpGame).where(CfpGame.api_event_id.in_(list(events)))).all()
+        select(CfpGame).where(CfpGame.api_event_id.in_(list(events)))
+        .order_by(CfpGame.id).with_for_update()).all()
     finalized, refused = [], []
     for game in games:
         event = events[game.api_event_id]

@@ -148,6 +148,51 @@ def test_a_final_is_never_overwritten(app, caplog):
         assert 'stands' in caplog.text
 
 
+@pytest.mark.postgres
+def test_a_final_landing_mid_pass_is_not_overwritten(app):
+    """`flask cfp scores` by hand while the timer runs: the second writer
+    waits on the row, then reads the final the first one committed."""
+    from threading import Thread
+    from time import monotonic, sleep
+
+    with app.app_context():
+        game_id = seed_friday().id
+        db.session.remove()   # hold nothing the thread waits on
+
+        first = db.engine.connect()
+        held = first.begin()
+        first.execute(
+            db.update(CfpGame.__table__).where(CfpGame.__table__.c.id == game_id)
+            .values(away_score=31, home_score=20, is_final=True))
+
+        outcome = {}
+
+        def second():
+            with app.app_context():
+                outcome['finalized'] = feed(event(away_score=99))['finalized']
+                db.session.remove()
+
+        writer = Thread(target=second)
+        writer.start()
+        blocked = db.text(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = "
+            "current_database() AND wait_event_type = 'Lock'")
+        with db.engine.connect().execution_options(
+                isolation_level='AUTOCOMMIT') as watch:
+            deadline = monotonic() + 10
+            while not watch.scalar(blocked) and monotonic() < deadline:
+                sleep(0.02)
+            waited = watch.scalar(blocked)
+        held.commit()
+        first.close()
+        writer.join(timeout=10)
+
+        assert waited and not writer.is_alive()
+        game = db.session.get(CfpGame, game_id)
+        assert (game.away_score, game.home_score) == (31, 20)
+        assert outcome['finalized'] == []
+
+
 def test_a_different_matchup_is_refused_and_the_rest_still_lands(app):
     with app.app_context():
         wrong = seed_friday()
