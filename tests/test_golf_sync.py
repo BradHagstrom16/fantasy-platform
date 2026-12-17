@@ -15,11 +15,12 @@ Locks the standalone-parity fixes ported into ``games/golf/services/sync.py``,
 
 Golf tests run against in-memory SQLite via ``create_app('testing')``.
 """
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 from extensions import db
+from games.golf.constants import SEASON_CUTOFFS, SEASON_SCHEDULES
 from games.golf.models import (
     GolfPlayer,
     GolfTournament,
@@ -245,7 +246,7 @@ def test_sync_schedule_skips_event_after_cutoff(app):
                          purse=0, status='upcoming')
     api = _FakeAPI(schedule={"schedule": [
         {"tournId": "999", "name": "Late Event",
-         "date": {"start": "2026-09-01T00:00:00Z"},  # after SEASON_CUTOFF_DATE
+         "date": {"start": "2026-09-01T00:00:00Z"},  # after SEASON_CUTOFFS[2026]
          "purse": {"$numberInt": "9100000"}},
     ]})
     sync = TournamentSync(api)
@@ -539,10 +540,55 @@ def test_sync_schedule_does_not_relink_real_id(app):
         season_year=SEASON, name='Sony Open in Hawaii').count() == 1
 
 
-def test_seed_schedule_rejects_wrong_year(app):
-    with pytest.raises(ValueError):
-        seed_schedule(2027)
-    assert GolfTournament.query.filter_by(season_year=2027).count() == 0
+def test_seed_schedule_rejects_a_year_without_a_schedule(app):
+    with pytest.raises(ValueError, match='2028'):
+        seed_schedule(2028)
+    assert GolfTournament.query.filter_by(season_year=2028).count() == 0
+
+
+def test_every_schedule_has_a_cutoff_after_its_last_event():
+    """The two year-keyed tables move together: a schedule whose cutoff is
+    missing or early would leave its last events unlinked all season."""
+    assert SEASON_SCHEDULES.keys() == SEASON_CUTOFFS.keys()
+    for year, events in SEASON_SCHEDULES.items():
+        dates = [datetime.strptime(d, '%m/%d/%Y').replace(tzinfo=UTC)
+                 for d, *_ in events]
+        assert dates == sorted(dates) and {d.year for d in dates} == {year}
+        assert dates[-1] < SEASON_CUTOFFS[year]
+
+
+def test_seed_schedule_creates_the_2027_season(app):
+    assert seed_schedule(2027) == (31, 0)
+    tourneys = (GolfTournament.query.filter_by(season_year=2027)
+                .order_by(GolfTournament.week_number).all())
+    assert [t.week_number for t in tourneys] == list(range(1, 32))
+    assert tourneys[0].name == 'The American Express'
+    assert tourneys[0].start_date.date() == date(2027, 1, 21)
+    assert tourneys[-1].name == 'BMW Championship'
+    assert {t.name for t in tourneys if t.is_major} == {
+        'Masters Tournament', 'PGA Championship', 'U.S. Open',
+        'The Open Championship'}
+    assert [t.name for t in tourneys if t.is_team_event] == [
+        'Zurich Classic of New Orleans']
+    assert all(t.effective_purse for t in tourneys)      # every event estimated
+    # The Sentry is the one event that does not start on a Thursday.
+    assert [t.name for t in tourneys if t.start_date.weekday() != 3] == [
+        'The Sentry']
+
+
+def test_sync_schedule_uses_its_own_seasons_cutoff(app):
+    """A 2027 event is past the 2026 cutoff; judged by it, no event of the
+    season would ever link to its real id or purse."""
+    seed_schedule(2027)
+    api = _FakeAPI(schedule={"schedule": [
+        {"tournId": "004", "name": "The Sentry",
+         "date": {"start": {"$date": {"$numberLong": "1801008000000"}}},
+         "purse": {"$numberInt": "9600000"}, "format": "stroke"},
+    ]})
+    assert TournamentSync(api).sync_schedule(2027) == 1
+    sentry = GolfTournament.query.filter_by(
+        season_year=2027, name='The Sentry').one()
+    assert (sentry.api_tourn_id, sentry.purse) == ('004', 9_600_000)
 
 
 def test_seed_schedule_is_idempotent(app):

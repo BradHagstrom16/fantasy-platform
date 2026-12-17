@@ -40,11 +40,10 @@ EXCLUDED_TOURNAMENTS = {
 # against this (services/api_usage.py).
 API_MONTHLY_LIMIT = 250
 
-# Ignore any API events starting on or after this date
-SEASON_CUTOFF_DATE = datetime(2026, 8, 24, tzinfo=UTC)
-
-# 2026 PGA Tour purse amounts (in dollars)
-# Names must match exactly what API returns or what's in database
+# PGA Tour purse amounts (in dollars), shown until the API posts the real one.
+# Names must match exactly what API returns or what's in database. These are
+# the 2026 figures; an event new or renamed in 2027 carries the purse of the
+# event it replaced, since most 2027 purses were not yet published.
 PURSE_ESTIMATES = {
     'Sony Open in Hawaii': 9_100_000,
     'The American Express': 9_200_000,
@@ -78,6 +77,12 @@ PURSE_ESTIMATES = {
     'Wyndham Championship': 8_500_000,
     'FedEx St. Jude Championship': 20_000_000,
     'BMW Championship': 20_000_000,
+    # 2027 names
+    'The Sentry': 9_600_000,                              # was Farmers Insurance Open
+    'Cognizant Classic in The Palm Beaches': 9_600_000,   # was Cognizant Classic
+    'The Players Championship': 25_000_000,               # was THE PLAYERS Championship
+    'Sompo Championship': 10_000_000,                     # Rocket Classic's week
+    'GO by Raymond James': 8_500_000,                     # was Wyndham Championship
 }
 DEFAULT_PURSE = 10_000_000  # Fallback for tournaments not in PURSE_ESTIMATES
 
@@ -85,9 +90,9 @@ DEFAULT_PURSE = 10_000_000  # Fallback for tournaments not in PURSE_ESTIMATES
 MIN_FIELD_SIZE = 50
 
 # ============================================================================
-# Locked 2026 schedule — seeded by `flask golf seed-schedule`
+# Locked season schedules — seeded by `flask golf seed-schedule`
 # ============================================================================
-# The league's 32-tournament season is fixed. Mirrors the standalone
+# The league's season is fixed before it starts. 2026 mirrors the standalone
 # `import_tournaments.py` (start dates, team-event flag) and additionally
 # carries the major flag so the x1.5 multiplier + penalty apply from seed.
 # Format: (start_date "M/D/YYYY", name, is_team_event, is_major).
@@ -126,3 +131,51 @@ TOURNAMENTS_2026 = [
     ("8/13/2026", "FedEx St. Jude Championship", False, False),
     ("8/20/2026", "BMW Championship", False, False),
 ]
+
+# 2027: 31 events. Names and dates are the SlashGolf feed's own (its 2027
+# schedule, read 2026-12-17), so every row links to its real id by name.
+# Left out, as in 2026: opposite-field events and the Tour Championship.
+TOURNAMENTS_2027 = [
+    ("1/21/2027", "The American Express", False, False),
+    ("1/27/2027", "The Sentry", False, False),  # Wednesday to Saturday
+    ("2/4/2027", "AT&T Pebble Beach Pro-Am", False, False),
+    ("2/11/2027", "WM Phoenix Open", False, False),
+    ("2/18/2027", "The Genesis Invitational", False, False),
+    ("2/25/2027", "Cognizant Classic in The Palm Beaches", False, False),
+    ("3/4/2027", "Cadillac Championship", False, False),
+    ("3/11/2027", "The Players Championship", False, False),
+    ("3/18/2027", "Arnold Palmer Invitational presented by Mastercard", False, False),
+    ("3/25/2027", "Texas Children's Houston Open", False, False),
+    ("4/1/2027", "Valero Texas Open", False, False),
+    ("4/8/2027", "Masters Tournament", False, True),
+    ("4/15/2027", "RBC Heritage", False, False),
+    ("4/22/2027", "Zurich Classic of New Orleans", True, False),
+    ("4/29/2027", "THE CJ CUP Byron Nelson", False, False),
+    ("5/6/2027", "Valspar Championship", False, False),
+    ("5/13/2027", "Truist Championship", False, False),
+    ("5/20/2027", "PGA Championship", False, True),
+    ("5/27/2027", "Charles Schwab Challenge", False, False),
+    ("6/3/2027", "the Memorial Tournament presented by Workday", False, False),
+    ("6/10/2027", "RBC Canadian Open", False, False),
+    ("6/17/2027", "U.S. Open", False, True),
+    ("6/24/2027", "Travelers Championship", False, False),
+    ("7/1/2027", "John Deere Classic", False, False),
+    ("7/8/2027", "Genesis Scottish Open", False, False),
+    ("7/15/2027", "The Open Championship", False, True),
+    ("7/22/2027", "3M Open", False, False),
+    ("7/29/2027", "Sompo Championship", False, False),
+    ("8/5/2027", "GO by Raymond James", False, False),
+    ("8/12/2027", "FedEx St. Jude Championship", False, False),
+    ("8/19/2027", "BMW Championship", False, False),
+]
+
+# A new season adds a row to both. A missing year raises, never borrows
+# another season's dates.
+SEASON_SCHEDULES = {2026: TOURNAMENTS_2026, 2027: TOURNAMENTS_2027}
+
+# Ignore any API event starting on or after this date (the Tour Championship
+# and the fall events).
+SEASON_CUTOFFS = {
+    2026: datetime(2026, 8, 24, tzinfo=UTC),
+    2027: datetime(2027, 8, 24, tzinfo=UTC),
+}

@@ -39,8 +39,8 @@ from games.golf.constants import (
     DEFAULT_PURSE,
     EXCLUDED_TOURNAMENTS,
     MIN_FIELD_SIZE,
-    SEASON_CUTOFF_DATE,
-    TOURNAMENTS_2026,
+    SEASON_CUTOFFS,
+    SEASON_SCHEDULES,
 )
 from games.golf.models import (
     GolfEnrollment,
@@ -394,9 +394,9 @@ class TournamentSync:
         Update season schedule from API.
 
         Only updates tournaments that already exist in the database.
-        Will NOT create new tournaments — our 32-tournament schedule is locked.
+        Will NOT create new tournaments — our season schedule is locked.
         Skips events in EXCLUDED_TOURNAMENTS and events starting on or after
-        SEASON_CUTOFF_DATE.
+        the season's own SEASON_CUTOFFS date.
 
         Args:
             year: Season year (e.g., 2026)
@@ -406,6 +406,7 @@ class TournamentSync:
         Returns:
             Number of tournaments updated
         """
+        cutoff = SEASON_CUTOFFS[year]       # before the call: it costs budget
         data = self.api.get_schedule(str(year))
         if not data or "schedule" not in data:
             print("Failed to fetch schedule")
@@ -428,7 +429,7 @@ class TournamentSync:
             # date.start arrives as epoch-ms, EJSON, or ISO 8601 — the shared
             # timestamp parser handles all three (the endpoint migrated to ISO).
             start_date = self._parse_tee_time_timestamp(event.get("date", {}).get("start"))
-            if start_date is None or start_date >= SEASON_CUTOFF_DATE:
+            if start_date is None or start_date >= cutoff:
                 continue
 
             # Only update existing tournaments — never create new ones. Match on
@@ -1149,8 +1150,8 @@ def get_tournaments_pending_finalization(season_year: int | None = None) -> list
     ).order_by(GolfTournament.end_date.desc()).all()
 
 
-def seed_schedule(year: int = 2026) -> tuple[int, int]:
-    """Seed (or refresh) the locked season schedule from ``TOURNAMENTS_2026``.
+def seed_schedule(year: int) -> tuple[int, int]:
+    """Seed (or refresh) the season's locked schedule (``SEASON_SCHEDULES``).
 
     Idempotent upsert keyed on (name, season_year) — mirrors the standalone
     ``import_tournaments.py`` and additionally sets ``is_major`` so the x1.5
@@ -1172,22 +1173,22 @@ def seed_schedule(year: int = 2026) -> tuple[int, int]:
         (created, updated) counts.
 
     Raises:
-        ValueError: for any year other than 2026 — ``TOURNAMENTS_2026`` carries
-        2026 dates, so seeding it under a different ``season_year`` would persist
-        the wrong schedule. A future season needs its own ``TOURNAMENTS_<year>``.
+        ValueError: for a year with no schedule — seeding another season's
+        dates under it would persist the wrong schedule. A future season needs
+        its own ``TOURNAMENTS_<year>``.
     """
-    if year != 2026:
+    if year not in SEASON_SCHEDULES:
         raise ValueError(
-            f"seed_schedule only knows the 2026 locked schedule (got year={year}); "
-            "add a TOURNAMENTS_<year> list before seeding another season."
+            f"no locked schedule for {year}; add a TOURNAMENTS_{year} list and "
+            "its SEASON_CUTOFFS date before seeding the season."
         )
 
     created = 0
     updated = 0
 
-    for week_num, (date_str, name, is_team, is_major) in enumerate(TOURNAMENTS_2026, start=1):
+    for week_num, (date_str, name, is_team, is_major) in enumerate(SEASON_SCHEDULES[year], start=1):
         start_date = datetime.strptime(date_str, "%m/%d/%Y")
-        end_date = start_date + timedelta(days=3)  # Thu–Sun
+        end_date = start_date + timedelta(days=3)  # four rounds, usually Thu–Sun
 
         existing = GolfTournament.query.filter_by(name=name, season_year=year).first()
         if existing:
