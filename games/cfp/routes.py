@@ -31,6 +31,8 @@ from games.cfp.services.sheet import (
 from games.cfp.services.standings import (
     SHARE,
     member_count,
+    own_sealed_picks,
+    picks_by_member,
     points_for,
     result_for,
     revealed_board,
@@ -181,10 +183,21 @@ def board():
     """The standings, and every pick on a game that has kicked off."""
     now = now_naive()
     rnd = _requested_round()
+    games = revealed_board(rnd.number, now) if rnd else []
+    by_member = picks_by_member(games)
+    round_list = round_games(rnd.number) if rnd else []
+    if rnd:
+        # The member's own sheet opens in their line before kickoff too;
+        # nobody else's sealed pick is ever loaded.
+        mine = by_member.setdefault(current_user.id, [])
+        mine.extend(own_sealed_picks(current_user.id, rnd.number, now))
+        mine.sort(key=lambda p: -p['rank'])
     return render_template(
         'cfp/standings.html', rnd=rnd, rows=standings(now),
-        posted_rounds=_posted_rounds(),
-        games=revealed_board(rnd.number, now) if rnd else [],
+        posted_rounds=_posted_rounds(), games=games, by_member=by_member,
+        # By kickoff, not by revealed rows: a game nobody picked has none.
+        sealed_games=sum(1 for g in round_list if now < g.kickoff),
+        round_game_count=len(round_list),
         pot=pot(member_count()))
 
 

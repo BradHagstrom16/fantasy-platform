@@ -15,9 +15,10 @@
     <div class="container">
         <h1>{{ rnd.name if rnd else 'Your Sheet' }}</h1>
         {% if rnd %}
-        <p class="lead mb-0">Pick every spread and total. Put {{ rnd.picks }} on the one
-            you trust most and 1 on the one you trust least.
-            {%- if rnd.multiplier > 1 %} Every number pays x{{ rnd.multiplier }} this round.{% endif %}</p>
+        <p class="lead mb-0">Pick every spread and total. The number on a pick is
+            the points it pays if it wins{% if rnd.multiplier > 1 %}, times {{ rnd.multiplier }} this round{% endif %}:
+            put {{ rnd.picks }} on the one you trust most and 1 on the one you trust
+            least, each number once.</p>
         {% else %}
         <p class="lead mb-0">The first round's lines have not posted yet. Your
             sheet opens here as soon as they do.</p>
@@ -44,6 +45,15 @@
     <form method="POST" action="{{ url_for('cfp.save', round_number=rnd.number) }}"
           class="cfp-form" autocomplete="off" data-cfp-sheet data-multiplier="{{ rnd.multiplier }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        {#- The column head says what the big number is. In round 1 it is the
+            points outright; from round 2 it is the number, and each row's
+            worth line under it says the points. Every control carries the
+            same word in its own label, so the head is for the eye only. -#}
+        {% set num_word = 'Points' if rnd.multiplier == 1 else 'Number' %}
+        <div class="cfp-ladder-head" aria-hidden="true">
+            <span class="cfp-ladder-head-num">{{ num_word }}</span>
+            <span>Your pick{% if rnd.multiplier > 1 %} · each number pays x{{ rnd.multiplier }}{% endif %}</span>
+        </div>
         <ol class="cfp-ladder">
             {% for r in rows %}
             {% set row = r.row %}{% set game = row.game %}
@@ -52,11 +62,11 @@
             <li class="cfp-row{% if row.locked %} is-locked{% endif %}{% if r.result %} is-{{ r.result }}{% endif %}" data-row>
                 <div class="cfp-num">
                     {% if row.locked %}
-                    <span class="cfp-num-fixed"><span class="visually-hidden">Number </span>{{ r.rank }}</span>
+                    <span class="cfp-num-fixed"><span class="visually-hidden">{{ num_word }} </span>{{ r.rank }}</span>
                     {% else %}
                     <button type="button" class="cfp-move-btn" data-dir="up" hidden aria-label="Move up: {{ matchup }}, {{ kind|lower }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
                     <select class="cfp-num-select" name="num_{{ row.key }}" data-num
-                            aria-label="Number on {{ matchup }}, {{ kind|lower }}">
+                            aria-label="{{ num_word }} on {{ matchup }}, {{ kind|lower }}">
                         {% for n in open_numbers %}
                         <option value="{{ n }}"{% if n == r.rank %} selected{% endif %}>{{ n }}</option>
                         {% endfor %}

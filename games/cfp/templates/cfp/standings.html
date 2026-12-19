@@ -14,6 +14,25 @@
 {% endif %}
 {% endmacro %}
 
+{#- One pick in a member's drawer: the number, the side and its game, then
+    what it did. A sealed pick only ever reaches here on the viewer's own
+    line (routes.board). -#}
+{% macro pick_line(pick) %}
+{% set game = pick.game %}
+<li class="cfp-line{% if pick.result %} is-{{ pick.result }}{% endif %}{% if pick.sealed %} is-sealed{% endif %}">
+    <span class="cfp-line-num">{{ pick.rank }}</span>
+    <span class="cfp-line-pick">
+        <span class="cfp-line-side">{{ pick.label }}</span>
+        <span class="cfp-line-game">{{ pick.market|capitalize }} · {{ game.away_team }} at {{ game.home_team }}</span>
+    </span>
+    <span class="cfp-line-state">
+        {%- if pick.result %}{{ result_words[pick.result] }} · {{ pick.points|pts }} pt{{ '' if pick.points == 1 else 's' }}
+        {%- elif pick.sealed %}Locks {{ game.kickoff|ct('%a %-I:%M %p') }}
+        {%- else %}In play{% if pick.value != pick.rank %} · worth {{ pick.value }}{% endif %}{% endif -%}
+    </span>
+</li>
+{% endmacro %}
+
 {% block content %}
 <div class="page-hero cfp-hero">
     <div class="container">
@@ -24,52 +43,96 @@
 </div>
 
 <div class="container cfp-page">
-    <div class="card border-0 animate-in">
-        <div class="card-body cfp-board-body">
-            <div class="cfp-scroll" tabindex="0" role="region" aria-label="Standings">
-            <table class="cfp-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Rank</th>
-                        <th scope="col">Member</th>
-                        <th scope="col" class="cfp-figure">Points</th>
-                        <th scope="col" class="cfp-figure">Correct</th>
-                        {% if rnd %}<th scope="col" class="cfp-figure">Still to play</th>{% endif %}
-                    </tr>
-                </thead>
-                <tbody>
-                {% for row in rows %}
-                    {% set is_you = row.enrollment.user_id == current_user.id %}
-                    <tr{% if is_you %} class="is-you"{% endif %}>
-                        <td class="cfp-rank">{{ row.rank }}</td>
-                        <th scope="row"><span aria-hidden="true">{{ row.enrollment.user.get_avatar() }}</span>
-                            {{ row.enrollment.get_display_name() }}{% if is_you %} <span class="cfp-you">You</span>{% endif %}</th>
-                        <td class="cfp-figure cfp-points">{{ row.points|pts }}</td>
-                        <td class="cfp-figure">{{ row.correct }}</td>
-                        {% if rnd %}<td class="cfp-figure">{{ row.to_play|pts }}</td>{% endif %}
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-            </div>
+    {% if rnd %}
+    {{ round_tabs(posted_rounds, rnd, 'cfp.board') }}
+    <p class="cfp-status">Open a member to see their {{ rnd.name }} picks.
+        Everyone's picks on a game show once it kicks off; yours always show to you.</p>
+    {% endif %}
+
+    {#- The leaderboard: one <details> per member, not a <table>, because a
+        native <details> cannot open a <tr> without script. The head and every
+        summary share one grid, so the columns line up (the Docket's ledger
+        board is the precedent). The head is for the eye; each summary says
+        its own figures in words for a screen reader. -#}
+    <div class="cfp-board animate-in">
+        <div class="cfp-board-head" aria-hidden="true">
+            <span class="cfp-lb-rank">Rank</span>
+            <span class="cfp-lb-name">Member</span>
+            <span class="cfp-lb-fig">Points</span>
+            <span class="cfp-lb-fig">Correct</span>
+            <span class="cfp-lb-fig">{% if rnd %}Still to play{% endif %}</span>
+            <span></span>
         </div>
+        {% for row in rows %}
+        {% set is_you = row.enrollment.user_id == current_user.id %}
+        {% set tag = 'details' if rnd else 'div' %}
+        {% set head = 'summary' if rnd else 'div' %}
+        <{{ tag }} class="cfp-lb-row{% if is_you %} is-you{% endif %}">
+            <{{ head }} class="cfp-lb-summary">
+                <span class="cfp-lb-rank"><span class="visually-hidden">Rank </span>{{ row.rank }}</span>
+                <span class="cfp-lb-name">
+                    <span aria-hidden="true">{{ row.enrollment.user.get_avatar() }}</span>
+                    <span class="cfp-lb-member">{{ row.enrollment.get_display_name() }}</span>{% if is_you %} <span class="cfp-you">You</span>{% endif %}
+                </span>
+                <span class="cfp-lb-fig cfp-lb-points">{{ row.points|pts }}<span class="cfp-lb-unit"> pt{{ '' if row.points == 1 else 's' }}</span></span>
+                <span class="cfp-lb-keys">
+                    <span class="cfp-lb-fig">{{ row.correct }}<span class="cfp-lb-unit"> correct</span></span>
+                    <span class="cfp-lb-fig">{% if rnd %}{{ row.to_play|pts }}<span class="cfp-lb-unit"> still to play</span>{% endif %}</span>
+                </span>
+                {% if rnd %}<span class="cfp-lb-caret" aria-hidden="true"></span>{% endif %}
+            </{{ head }}>
+            {% if rnd %}
+            {% set picks = by_member.get(row.enrollment.user_id, []) %}
+            <div class="cfp-lb-detail">
+                <p class="cfp-lb-round">{{ rnd.name }}: <strong>{{ row.by_round.get(rnd.number, 0)|pts }}</strong> pt{{ '' if row.by_round.get(rnd.number, 0) == 1 else 's' }}</p>
+                {% if picks %}
+                <ol class="cfp-lines">
+                    {% for pick in picks %}{{ pick_line(pick) }}{% endfor %}
+                </ol>
+                {% endif %}
+                {% if is_you %}
+                    {% if picks|selectattr('sealed')|list %}
+                    <p class="cfp-lb-note">Only you can see a pick until its game kicks off. <a href="{{ url_for('cfp.index', round=rnd.number) }}">Change them on your sheet</a></p>
+                    {% elif not picks %}
+                    <p class="cfp-lb-note">You have no sheet saved this round. <a href="{{ url_for('cfp.index', round=rnd.number) }}">Make your picks</a></p>
+                    {% endif %}
+                {% elif not picks and sealed_games < round_game_count %}
+                <p class="cfp-lb-note">No sheet saved this round.</p>
+                {% elif sealed_games and picks %}
+                <p class="cfp-lb-note">The other {{ sealed_games * 2 }} picks show as their games kick off.</p>
+                {% elif sealed_games %}
+                <p class="cfp-lb-note">Every pick is sealed until its game kicks off.</p>
+                {% endif %}
+            </div>
+            {% endif %}
+        </{{ tag }}>
+        {% endfor %}
     </div>
     <p class="cfp-fine">Still to play is what this round can still pay. Level on
         points, the most correct picks wins; level on both, the money is split.</p>
 
     {% if rnd %}
-    <h2 class="cfp-heading">Everyone's picks{% if posted_rounds|length > 1 %}, {{ rnd.name }}{% endif %}</h2>
-    {{ round_tabs(posted_rounds, rnd, 'cfp.board') }}
-    {% if not games %}
+    <h2 class="cfp-heading">Everyone's picks, game by game</h2>
+    {% if not games and sealed_games == round_game_count %}
     <p class="cfp-empty">Every pick is sealed until its game kicks off. Both
         picks on a game open here the moment it does.</p>
+    {% elif not games %}
+    <p class="cfp-empty">Nobody has a pick on the games played so far.</p>
     {% endif %}
+    {#- Newest game first. It and any game still in play start open; a
+        final folds to its score line. -#}
     {% for entry in games|reverse %}
     {% set game = entry.game %}
-    <section class="card border-0 cfp-reveal" aria-labelledby="cfp-game-{{ game.id }}">
-        <div class="card-body">
-            <h3 class="cfp-reveal-title" id="cfp-game-{{ game.id }}">{{ game.away_team }} at {{ game.home_team }}</h3>
-            <p class="cfp-reveal-state">{% if game.no_contest %}No Contest: {{ game.nc_reason }}. Every pick pays half.{% elif game.is_final %}Final, {{ game.away_score }}-{{ game.home_score }}.{% else %}In play.{% endif %}</p>
+    {% set settled = game.is_final or game.no_contest %}
+    <details class="cfp-reveal"{% if loop.first or not settled %} open{% endif %}>
+        <summary class="cfp-reveal-summary">
+            <span class="cfp-reveal-heading">
+                <h3 class="cfp-reveal-title" id="cfp-game-{{ game.id }}">{{ game.away_team }} at {{ game.home_team }}</h3>
+                <span class="cfp-reveal-state">{% if game.no_contest %}No Contest: {{ game.nc_reason }}. Every pick pays half.{% elif game.is_final %}Final, {{ game.away_score }}-{{ game.home_score }}.{% else %}In play.{% endif %}</span>
+            </span>
+            <span class="cfp-lb-caret" aria-hidden="true"></span>
+        </summary>
+        <div class="cfp-reveal-body">
             <div class="cfp-scroll" tabindex="0" role="region" aria-label="Picks on {{ game.away_team }} at {{ game.home_team }}">
             <table class="cfp-table cfp-table--picks">
                 <thead><tr><th scope="col">Member</th><th scope="col">Spread</th><th scope="col">Total</th></tr></thead>
@@ -85,7 +148,7 @@
             </table>
             </div>
         </div>
-    </section>
+    </details>
     {% endfor %}
     {% endif %}
 </div>

@@ -131,6 +131,47 @@ def _set_to_play(rows, live: Round, spent, has_sheet, now):
             spent[user_id] if user_id in has_sheet else missed)
 
 
+def _pick_view(pick: CfpPick, now) -> dict:
+    """One pick as the standings page prints it."""
+    result = result_for(pick.game, pick.market, pick.side, now)
+    return {
+        'game': pick.game,
+        'market': pick.market,
+        'label': side_label(pick.game, Side(pick.side)) if pick.side else 'No pick',
+        'rank': pick.rank,
+        'value': pick.rank * ROUNDS[pick.round_number].multiplier,
+        'result': result,
+        'points': points_for(result, pick.rank, pick.round_number) if result else None,
+        'sealed': now < pick.game.kickoff,
+    }
+
+
+def picks_by_member(board: list[dict]) -> dict[int, list[dict]]:
+    """The revealed board turned around: each member's picks, highest number
+    first, keyed by user id."""
+    by_member = {}
+    for entry in board:
+        for member in entry['members']:
+            by_member.setdefault(member['user'].id, []).extend(member['picks'].values())
+    for picks in by_member.values():
+        picks.sort(key=lambda p: -p['rank'])
+    return by_member
+
+
+def own_sealed_picks(user_id: int, round_number: int, now=None) -> list[dict]:
+    """The viewer's own picks on games not yet kicked off. Only ever called
+    with the signed-in member's own id: nobody else's sealed pick is loaded."""
+    now = now or now_naive()
+    picks = db.session.scalars(
+        select(CfpPick).join(CfpPick.game)
+        .filter(CfpPick.season_year == SEASON_YEAR,
+                CfpPick.round_number == round_number,
+                CfpPick.user_id == user_id,
+                CfpGame.kickoff > now)
+        .options(contains_eager(CfpPick.game)))
+    return [_pick_view(pick, now) for pick in picks]
+
+
 def revealed_board(round_number: int, now=None) -> list[dict]:
     """Everyone's picks on the games that have kicked off, latest kickoff
     last. The kickoff test is in the query: a sealed pick is never loaded."""
@@ -147,14 +188,7 @@ def revealed_board(round_number: int, now=None) -> list[dict]:
         game = board.setdefault(pick.game_id, {'game': pick.game, 'members': {}})
         member = game['members'].setdefault(
             pick.user_id, {'user': pick.user, 'picks': {}})
-        result = result_for(pick.game, pick.market, pick.side, now)
-        member['picks'][pick.market] = {
-            'label': side_label(pick.game, Side(pick.side)) if pick.side else 'No pick',
-            'rank': pick.rank,
-            'value': pick.rank * ROUNDS[round_number].multiplier,
-            'result': result,
-            'points': points_for(result, pick.rank, round_number) if result else None,
-        }
+        member['picks'][pick.market] = _pick_view(pick, now)
     return [
         {'game': entry['game'],
          'members': sorted(entry['members'].values(),

@@ -128,6 +128,16 @@ The sheet is one ruled list, one row per pick, highest number on top. Never card
 The word carries it ("Won", "Lost", "Push", "No Contest", "Missed"), then the points.
 Green and red color the word only. Half points show ("4.5"); whole ones stay whole.
 
+- **The number says it is points.** The sheet's hero says the number on a pick is what it
+  pays, and the ladder's column head reads "Points" in round 1 ("Number" from round 2, where
+  each row's worth line gives the points).
+- **The leaderboard folds open per member** (`.cfp-board`, `.cfp-lb-row`): one `<details>`
+  per member on a shared grid, never a `<table>`. A drawer lists that member's picks for the
+  round, highest number first (`.cfp-line`). Others' picks show only after kickoff; the
+  viewer's own line also shows their sealed picks, with the lock time.
+- **Everyone's picks fold per game** (`details.cfp-reveal`): the newest game and any game in
+  play start open; a final folds to its score line.
+
 ## 4. Voice
 
 Plain. This room borrows none of the Docket's court terms. Say pick, number, sheet, lock.
