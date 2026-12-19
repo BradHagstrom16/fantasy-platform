@@ -20421,6 +20421,27 @@ body.game-cfp .btn-game-ghost:focus-visible {
 }
 .cfp-row:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .cfp-row.is-locked { background: color-mix(in srgb, var(--game-accent) 6%, var(--bg-card)); }
+/* The column head: says what the big number is ("Points" in round 1). It
+   takes the ladder's top edge, so the ladder under it squares off. */
+.cfp-ladder-head {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: .6rem 1.25rem .4rem;
+  background: var(--bg-card);
+  border: 1px solid var(--cfp-rule);
+  border-bottom: 2px solid var(--game-primary);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  font-family: var(--font-teko);
+  font-weight: 500;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  letter-spacing: .04em;
+  color: var(--text-secondary);
+}
+.cfp-ladder-head-num { text-align: center; font-weight: 600; color: var(--game-primary); }
+.cfp-ladder-head + .cfp-ladder,
+.cfp-ladder-head + .cfp-ladder .cfp-row:first-child { border-top: 0; border-radius: 0; }
 .cfp-num { display: grid; justify-items: center; }
 .cfp-num-select,
 .cfp-num-fixed {
@@ -20538,8 +20559,6 @@ body.game-cfp .btn-game-ghost:focus-visible {
 .cfp-table tbody th { font-weight: 600; color: var(--text-primary); }
 .cfp-table .cfp-figure { text-align: right; font-variant-numeric: tabular-nums; }
 .cfp-table tr.is-you > * { background: rgba(var(--game-accent-rgb), .09); }
-.cfp-rank { width: 3.5rem; font-family: var(--font-teko); font-size: 1.3rem; font-weight: 600; }
-.cfp-points { font-family: var(--font-teko); font-size: 1.5rem; font-weight: 600; line-height: 1; color: var(--game-primary); }
 .cfp-you { margin-left: .35rem; font-family: var(--font-teko); font-weight: 600; font-size: .95rem; color: var(--game-accent); }
 .cfp-reveal { margin-bottom: 1rem; }
 .cfp-reveal-title { margin: 0; font-family: var(--font-teko); font-weight: 600; font-size: 1.5rem; line-height: 1.1; }
@@ -20550,6 +20569,115 @@ body.game-cfp .btn-game-ghost:focus-visible {
 .cfp-pick-num { font-family: var(--font-teko); font-weight: 600; font-size: 1.6rem; line-height: 1; text-align: center; color: var(--game-primary); }
 .cfp-pick-text { line-height: 1.3; }
 .cfp-pick-state { display: block; font-size: .9rem; color: var(--text-secondary); }
+
+/* --- The leaderboard: one <details> per member (standings.html) ---
+   Not a <table>: a <details> cannot open a <tr> without script. The head and
+   every summary share one grid so the columns line up. Each summary's units
+   ("pts", "correct") are for a screen reader on desktop, where the head
+   names the columns, and show on a phone, where the head is gone. */
+.cfp-board {
+  background: var(--bg-card);
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.cfp-board-head,
+.cfp-lb-summary {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 4.5rem 4.5rem 6.5rem .75rem;
+  align-items: center;
+  column-gap: .75rem;
+  padding: .55rem 1.25rem;
+}
+.cfp-board-head {
+  padding-block: .6rem .4rem;
+  border-bottom: 2px solid var(--game-primary);
+  font-family: var(--font-teko);
+  font-weight: 500;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  letter-spacing: .04em;
+  color: var(--text-secondary);
+}
+.cfp-board-head .cfp-lb-rank { font-weight: inherit; font-size: inherit; line-height: inherit; }
+.cfp-lb-keys { display: contents; }
+.cfp-lb-row + .cfp-lb-row { border-top: 1px solid var(--cfp-rule); }
+.cfp-lb-row.is-you { background: rgba(var(--game-accent-rgb), .09); }
+.cfp-lb-summary { min-height: 52px; font-family: var(--font-news); list-style: none; }
+summary.cfp-lb-summary { cursor: pointer; transition: background var(--transition); }
+.cfp-lb-summary::-webkit-details-marker,
+.cfp-reveal-summary::-webkit-details-marker { display: none; }
+summary.cfp-lb-summary:hover,
+.cfp-lb-row[open] > summary.cfp-lb-summary { background: rgba(var(--game-accent-rgb), .05); }
+summary.cfp-lb-summary:focus-visible { outline: 2px solid var(--game-accent); outline-offset: -2px; }
+.cfp-lb-rank { font-family: var(--font-teko); font-weight: 600; font-size: 1.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.cfp-lb-name { display: flex; align-items: center; gap: .4rem; min-width: 0; font-weight: 600; color: var(--text-primary); }
+.cfp-lb-member { min-width: 0; overflow-wrap: anywhere; }
+.cfp-lb-fig { text-align: right; font-variant-numeric: tabular-nums; }
+.cfp-lb-points { font-family: var(--font-teko); font-weight: 600; font-size: 1.5rem; line-height: 1; color: var(--game-primary); }
+.cfp-lb-unit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The fold's caret: drawn with clip-path (the Docket's entry caret), never a
+   rotated two-border chevron, which the side-stripe scan cannot tell apart. */
+.cfp-lb-caret {
+  justify-self: end;
+  width: .7rem;
+  height: .45rem;
+  background: var(--game-accent);
+  clip-path: polygon(0 15%, 16% 0, 50% 45%, 84% 0, 100% 15%, 50% 100%);
+  transition: transform var(--transition);
+}
+details[open] > summary > .cfp-lb-caret { transform: rotate(180deg); }
+.cfp-lb-detail { padding: .35rem 1.25rem 1rem 4.75rem; }
+.cfp-lb-round { margin: 0 0 .4rem; font-family: var(--font-news); color: var(--text-secondary); }
+.cfp-lb-round strong { color: var(--text-primary); }
+.cfp-lb-note { margin: .6rem 0 0; max-width: 68ch; font-family: var(--font-news); font-size: .95rem; color: var(--text-secondary); }
+.cfp-lines { list-style: none; margin: 0; padding: 0; }
+.cfp-line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .15rem .75rem;
+  padding: .5rem 0;
+  border-top: 1px solid var(--cfp-rule);
+}
+.cfp-line-num { font-family: var(--font-teko); font-weight: 600; font-size: 1.6rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; color: var(--game-primary); }
+.cfp-line-pick { min-width: 0; }
+.cfp-line-side { display: block; font-family: var(--font-teko); font-weight: 500; font-size: 1.2rem; line-height: 1.1; color: var(--text-primary); }
+.cfp-line-game { display: block; font-family: var(--font-news); font-size: .9rem; line-height: 1.3; color: var(--text-secondary); }
+.cfp-line-state { font-family: var(--font-news); font-size: .95rem; text-align: right; white-space: nowrap; color: var(--text-secondary); }
+.cfp-line.is-win .cfp-line-state { color: var(--success); }
+.cfp-line.is-loss .cfp-line-state, .cfp-line.is-missed .cfp-line-state { color: var(--danger); }
+
+/* --- Everyone's picks: one fold per game, newest and in-play open --- */
+details.cfp-reveal {
+  background: var(--bg-card);
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius-lg);
+}
+.cfp-reveal-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  list-style: none;
+  transition: background var(--transition);
+}
+.cfp-reveal-summary:hover { background: rgba(var(--game-accent-rgb), .05); }
+.cfp-reveal-summary:focus-visible { outline: 2px solid var(--game-accent); outline-offset: 2px; }
+details.cfp-reveal[open] > .cfp-reveal-summary { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.cfp-reveal-heading { min-width: 0; }
+.cfp-reveal-summary .cfp-reveal-state { display: block; margin: .2rem 0 0; }
+.cfp-reveal-body { padding: 0 1.25rem .75rem; }
 
 /* --- Rules, join, admin --- */
 .cfp-ruleset { margin: 1.5rem 0; }
@@ -20570,6 +20698,29 @@ body.game-cfp .btn-game-ghost:focus-visible {
   .cfp-reveal .card-body { padding: 1rem .6rem; }
   .cfp-reveal-title, .cfp-reveal-state { padding-inline: .4rem; }
   .cfp-pick { grid-template-columns: 1.1rem minmax(0, 1fr); gap: .45rem; }
+  .cfp-ladder-head { gap: .75rem; padding-inline: .75rem; }
+  /* The leaderboard on a phone: no head; each line says its own figures. */
+  .cfp-board-head { display: none; }
+  .cfp-lb-summary {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto .7rem;
+    grid-template-areas: "rank name points caret" ". keys keys caret";
+    row-gap: .15rem;
+    padding: .65rem .75rem;
+  }
+  .cfp-lb-rank { grid-area: rank; }
+  .cfp-lb-name { grid-area: name; }
+  .cfp-lb-points { grid-area: points; }
+  .cfp-lb-caret { grid-area: caret; }
+  .cfp-lb-keys { grid-area: keys; display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: .9rem; color: var(--text-secondary); }
+  .cfp-lb-keys .cfp-lb-fig { text-align: left; }
+  .cfp-lb-unit { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .cfp-lb-points .cfp-lb-unit { font-weight: 500; font-size: 1rem; color: var(--text-secondary); }
+  .cfp-lb-detail { padding: .25rem .75rem .9rem; }
+  .cfp-line { grid-template-columns: 1.75rem minmax(0, 1fr); }
+  .cfp-line-state { grid-column: 2; text-align: left; white-space: normal; }
+  .cfp-reveal-summary { padding: .9rem .35rem .9rem .35rem; }
+  .cfp-reveal-summary .cfp-lb-caret { margin-right: .4rem; }
+  .cfp-reveal-body { padding: 0 .35rem .5rem; }
 }
 
 /* === THE RECORD (core/records): every finished season, on the record ====

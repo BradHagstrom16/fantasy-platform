@@ -154,6 +154,41 @@ def test_nobody_sees_a_pick_before_its_kickoff(app, client, monkeypatch):
         assert hidden not in page
 
 
+def test_a_members_line_opens_on_their_picks(app, client, monkeypatch):
+    """The leaderboard folds open per member. Before a kickoff the viewer's
+    own line shows their own sheet and nobody else's; after it, everyone's
+    picks on that game show and the rest are counted, never named."""
+    set_now(monkeypatch, THURSDAY)
+    rival = make_member('rival')
+    me = make_member('me')
+    login(client, me)
+    games = make_first_round()
+    save_sheet(me.id, 1, entries_for(games))
+    save_sheet(rival.id, 1, entries_for(games, side=('away', 'under')))
+    page = client.get('/cfp/standings').get_data(as_text=True)
+    assert page.count('<details class="cfp-lb-row') == 2
+    assert 'Tennessee Volunteers -7.5' in page          # my own, sealed
+    assert 'Only you can see a pick until its game kicks off.' in page
+    assert 'Iowa Hawkeyes +7.5' not in page              # the rival's, sealed
+    assert 'Indiana Hoosiers -6.5' not in page
+
+    set_now(monkeypatch, FRIDAY_NIGHT)
+    page = client.get('/cfp/standings').get_data(as_text=True)
+    assert 'Indiana Hoosiers -6.5' in page               # the rival's, revealed
+    assert 'Iowa Hawkeyes +7.5' not in page
+    assert 'The other 6 picks show as their games kick off.' in page
+    assert '<details class="cfp-reveal" open>' in page
+
+
+def test_the_sheet_says_a_number_is_points(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('reader'))
+    make_first_round()
+    page = re.sub(r'\s+', ' ', client.get('/cfp/').get_data(as_text=True))
+    assert 'The number on a pick is the points it pays if it wins' in page
+    assert 'aria-label="Points on Iowa Hawkeyes at Tennessee Volunteers, spread"' in page
+
+
 def test_settle_the_tab_shows_until_paid(app, client, monkeypatch):
     set_now(monkeypatch, THURSDAY)
     app.config.update(PAYMENT_VENMO_HANDLE='commish', PAYMENT_ZELLE_PHONE='2125550123')
