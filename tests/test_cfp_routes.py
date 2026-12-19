@@ -180,6 +180,19 @@ def test_a_members_line_opens_on_their_picks(app, client, monkeypatch):
     assert '<details class="cfp-reveal" open>' in page
 
 
+def test_a_game_nobody_picked_is_not_called_sealed(app, client, monkeypatch):
+    """Sealed is read off the kickoff, not off revealed rows: with no sheets
+    and every game kicked off, nothing is sealed."""
+    set_now(monkeypatch, SUNDAY)
+    make_member('rival')
+    login(client, make_member('me'))
+    make_first_round()
+    page = client.get('/cfp/standings').get_data(as_text=True)
+    assert 'sealed until' not in page
+    assert 'No sheet saved this round.' in page
+    assert 'Nobody has a pick on the games played so far.' in page
+
+
 def test_the_sheet_says_a_number_is_points(app, client, monkeypatch):
     set_now(monkeypatch, THURSDAY)
     login(client, make_member('reader'))

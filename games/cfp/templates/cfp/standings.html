@@ -96,7 +96,7 @@
                     {% elif not picks %}
                     <p class="cfp-lb-note">You have no sheet saved this round. <a href="{{ url_for('cfp.index', round=rnd.number) }}">Make your picks</a></p>
                     {% endif %}
-                {% elif not picks and games %}
+                {% elif not picks and sealed_games < round_game_count %}
                 <p class="cfp-lb-note">No sheet saved this round.</p>
                 {% elif sealed_games and picks %}
                 <p class="cfp-lb-note">The other {{ sealed_games * 2 }} picks show as their games kick off.</p>
@@ -113,9 +113,11 @@
 
     {% if rnd %}
     <h2 class="cfp-heading">Everyone's picks, game by game</h2>
-    {% if not games %}
+    {% if not games and sealed_games == round_game_count %}
     <p class="cfp-empty">Every pick is sealed until its game kicks off. Both
         picks on a game open here the moment it does.</p>
+    {% elif not games %}
+    <p class="cfp-empty">Nobody has a pick on the games played so far.</p>
     {% endif %}
     {#- Newest game first. It and any game still in play start open; a
         final folds to its score line. -#}
