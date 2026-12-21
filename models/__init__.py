@@ -66,12 +66,13 @@ from games.docket.models import (
 )
 
 # CFP Confidence Pool models
-from games.cfp.models import CfpEnrollment, CfpGame, CfpPick
+from games.cfp.models import CfpEnrollment, CfpGame, CfpPick, CfpSheetReceipt
 
 __all__ = [
     'CfpEnrollment',
     'CfpGame',
     'CfpPick',
+    'CfpSheetReceipt',
     'User',
     'Announcement',
     'CommishNote',

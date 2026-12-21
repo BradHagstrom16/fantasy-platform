@@ -31,6 +31,11 @@ from games.docket.services.grading.snapshots import (
 )
 
 SHARE = {'win': 1.0, 'push': 0.5, 'no_contest': 0.5, 'loss': 0.0, 'missed': 0.0}
+# The word a result is printed as, on every page and in every letter.
+RESULT_WORDS = {
+    'win': 'Won', 'loss': 'Lost', 'push': 'Push',
+    'no_contest': 'No Contest', 'missed': 'Missed',
+}
 
 
 def result_for(game: CfpGame, market: str, side: str | None, now) -> str | None:

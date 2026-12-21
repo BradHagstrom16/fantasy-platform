@@ -37,10 +37,12 @@ JAN_5 = '2027-01-05T13:30:00'
 
 
 def settle(games):
-    """Every game final, and the round announced, as the pool leaves it."""
+    """Every game final, the round announced and its record sent, as the pool
+    leaves it."""
     for game in games:
         game.home_score, game.away_score, game.is_final = 24, 17, True
         game.announced_at = datetime(2026, 12, 17, 18, 0)
+        game.record_sent_at = datetime(2026, 12, 20, 13, 30)
     db.session.commit()
 
 

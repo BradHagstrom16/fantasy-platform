@@ -10,9 +10,10 @@ FLASK_APP=app.py venv/bin/flask cfp import-round N [--dry-run]   # Post round N 
 FLASK_APP=app.py venv/bin/flask cfp scores                       # Fetch finals now (2 credits; the feed looks back 3 days)
 ```
 
-**The pool runs itself after the first round (Brad, 2026-12-17).** `cfp sync` (`services/autopilot.py`; hand-fire on the droplet with `sudo systemctl start cfp-sync.service`) does three things, each whatever happened to the one before (`tests/test_cfp_autopilot.py`, `tests/test_cfp_timers.py`):
+**The pool runs itself after the first round (Brad, 2026-12-17).** `cfp sync` (`services/autopilot.py`; hand-fire on the droplet with `sudo systemctl start cfp-sync.service`) does four things, each whatever happened to the one before (`tests/test_cfp_autopilot.py`, `tests/test_cfp_timers.py`):
 
 - **Finals** the `scores-gameday` pass missed. A game with no final 8 hours after kickoff fails the run, which emails Brad, every morning until it has a score or a No Contest.
+- **The record letter**, one per member, for a round whose every game is settled (`services/record.py`, ADR-083). The latch is `CfpGame.record_sent_at`, set with the first accepted letter. After the title game it is the final standings.
 - **The next round**, once every game of the posted one has kicked off. A missing matchup or line waits for the next morning; from its `importer.DUE` date it fails the run.
 - **The announcement**, email and push to every member, once per round (`services/notifications.py`). The latch is `CfpGame.announced_at`, set after the first accepted letter. A round posted by hand is announced by the next run, so don't also send one from `/admin/announce`.
 
@@ -35,6 +36,8 @@ Finals arrive on the shared `scores-gameday` pass (`services/gameday.py`); the r
 - **A kickoff moves only by hand, at `/cfp/admin/`, and only before the posted time passes.** The feed never moves one. The lock, the reveal, the reminder and the automatic final all read `CfpGame.kickoff`, so they follow. Once the posted time has passed the picks are public, so the game stays locked whatever happens on the field: a delay past the feed's 3 days needs the score entered by hand (`tests/test_cfp_routes.py`).
 - **A round's games come from `rounds.BRACKET`, never from our own finals.** A forfeit can send the other team through; the board being imported already names the right one (`tests/test_cfp_feed.py`). Next season needs a new bracket and new `importer.WINDOWS` and `importer.DUE`.
 - **Reminders are per game day, not per round** (`services/reminders.py`, `services/desk.py`): 24h and 2h before the day's first kickoff, only to a member with an open pick on that day's games. The sent flag is `last_reminder_tier` on the day's first game (`tests/test_cfp_reminders.py`).
+- **Nothing mails from a route.** A sheet save stamps `cfp_sheet_receipt` (`services/receipts.py::touch`); the receipt goes out on a `club-remind` firing, once per sitting, after ten quiet minutes, and only for a filed sheet (ADR-083, the Docket's ADR-070). Once every game day of the round has begun, the desk's week is the round's last day (`reminders.last_game_day`), which drains receipts and never anchors a reminder (`tests/test_cfp_receipts.py`).
+- **The record letter counts through its own round only** and never re-sends after a ruling: the standings page is the truth (`tests/test_cfp_record.py`). A tied podium place names no dollars (no tie split has been ruled).
 - **The feed's home/away labels are never trusted**: scores are read by stored team name, and a different pair under a known id is refused (the Docket's rule and its helpers).
 - **Time:** `games/cfp/utils.now_naive()` honors `CFP_FAKE_NOW`, naive ISO = **UTC**. Every `cfp_*` datetime is naive UTC.
 - Round names, multipliers, the join cutoff and the bracket live in `services/rounds.py`; pages print them from there. The pot is `services/payment.py::pot` (`CFP_ENTRY_FEE`, `CFP_PODIUM_SPLIT`).

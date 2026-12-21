@@ -148,3 +148,25 @@ Plain. This room borrows none of the Docket's court terms. Say pick, number, she
 `templates/cfp/lounge/` uses the lounge's own primitives with the `--lounge-cfp-*` accents.
 The member's ladder is the shared `.hl-board`, highest number first. No `.cfp-*` class, room
 variable or hex crosses in (`tests/test_lounge_accent_firewall.py`).
+
+## 6. Letters
+
+Every letter is a Club Letter (`render_letter`, `game_slug='cfp'`: the teal strip and
+button). The headline names the pool and the round, with digits after the colon.
+
+- **One pick, one line**, highest number first, the same in every letter:
+  `8. Texas Longhorns -13 (Boise State Broncos at Texas Longhorns)`, then `· Locked` once
+  the game is under way, or its verdict: `· Final 17-30 · Push, 2 points`. A pick never
+  taken reads `No pick on the total`. Points always say "points".
+- **The receipt** (`services/receipts.py`): "your sheet is saved" (or updated, or in, once
+  every game has kicked off). Two facts: the next lock and the top pick, "8 · Utah Utes -3,
+  worth 16 points" (the multiplier is said only past x1).
+- **The record** (`services/record.py`): "First Round: 3-1-3, 24.5 points". The record is
+  won-lost, then pushes and No Contests together, since both pay half. Facts: the round
+  (record, points, place), the pool (from round 2 on: after one round the pool is the
+  round), and "Still in play", the points the later rounds can still pay: the doubling is
+  what keeps a trailing member in it. Around the pool: best sheet, pool leader (from
+  round 2), best call. The closing line says what the next round pays.
+- **The final standings**: the place, the pool's points out of 172, and the podium.
+  A tied place names no dollars.
+- "You" stands in for the reader's own name wherever the pool is named.

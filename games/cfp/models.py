@@ -1,8 +1,9 @@
 """
 CFP Confidence Pool — Database Models
 =====================================
-Three tables and no results table: standings are derived from picks and
-final scores on every read (services/standings.py).
+Four tables and no results table: standings are derived from picks and
+final scores on every read (services/standings.py). The fourth only tracks
+which sheet receipts are owed (services/receipts.py).
 
 Every datetime column stores naive UTC (the Docket's D6 contract).
 """
@@ -80,6 +81,10 @@ class CfpGame(db.Model):
     # game of the round at once (services/notifications.py).
     announced_at = db.Column(db.DateTime, nullable=True)
 
+    # When the members were sent their record for this game's round. Written
+    # on every game of the round at once (services/record.py).
+    record_sent_at = db.Column(db.DateTime, nullable=True)
+
     created_at = db.Column(db.DateTime, nullable=False, default=_utc_now)
 
     __table_args__ = (
@@ -135,3 +140,33 @@ class CfpPick(db.Model):
     def __repr__(self):
         return (f'<CfpPick u{self.user_id} R{self.round_number} '
                 f'#{self.rank} {self.market}/{self.side}>')
+
+
+class CfpSheetReceipt(db.Model):
+    """The receipt owed for one member's sheet in one round (the Docket's
+    ADR-070, services/receipts.py).
+
+    ``touched_at`` is the member's last save of the round's sheet;
+    ``sent_at`` is when the Club Desk last mailed it. The receipt is OWED
+    while ``sent_at`` is null or behind ``touched_at``.
+    """
+    __tablename__ = 'cfp_sheet_receipt'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    season_year = db.Column(db.Integer, nullable=False)
+    round_number = db.Column(db.Integer, nullable=False)
+    touched_at = db.Column(db.DateTime, nullable=False)
+    sent_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=_utc_now)
+
+    user = db.relationship('User', foreign_keys=[user_id])
+
+    __table_args__ = (
+        db.UniqueConstraint('user_id', 'season_year', 'round_number',
+                            name='uq_cfp_sheet_receipt_user_round'),
+    )
+
+    def __repr__(self):
+        return f'<CfpSheetReceipt u{self.user_id} R{self.round_number}>'

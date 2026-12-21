@@ -75,7 +75,7 @@ Run `impeccable` for all of these, and write a short `games/cfp/DESIGN.md` with 
 
 ### Not in step 1
 
-Reminder emails, receipts, push alerts and The Record. Members hear about the game through `/admin/announce`; I'll draft that letter for Brad to send.
+Reminder emails, receipts, push alerts and The Record. Members hear about the game through `/admin/announce`; I'll draft that letter for Brad to send. (Since built: reminders and The Record in step 2, the round announcement on the morning run, and on 2026-12-20 the sheet receipt and the per-round record letter, ADR-083.)
 
 ## Step 2: before the quarterfinals (target Dec 22, hard stop Dec 30)
 
