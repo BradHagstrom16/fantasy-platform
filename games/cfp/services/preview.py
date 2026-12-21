@@ -87,7 +87,7 @@ def _favorite(line: CfpPreviewLine) -> str | None:
 def preview(now: datetime) -> dict | None:
     """What the sheet page shows, or None when there is nothing to preview."""
     rnd = due_round(now)
-    lines = _stored(rnd) if rnd else []
+    lines = [line for line in _stored(rnd) if line.kickoff > now] if rnd else []
     if not lines:
         return None
     return {

@@ -173,6 +173,7 @@ def test_a_game_in_play_is_never_an_early_line(app, pool, monkeypatch):  # noqa:
     ('2026-12-20T00:30:00', True, 'Final lines post Tuesday, Dec 29'),
     ('2026-12-30T05:59:00', True, 'Final lines post Tuesday, Dec 29'),   # 11:59 PM CT
     ('2026-12-30T06:00:00', True, 'Final lines are running late.'),
+    ('2027-01-01T17:00:00', False, ''),   # its own kickoff
 ])
 def test_the_preview_runs_from_the_last_kickoff_until_the_round_posts(
         app, client, monkeypatch, now, shown, says):
