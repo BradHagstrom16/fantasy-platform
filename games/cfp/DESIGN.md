@@ -149,6 +149,24 @@ Plain. This room borrows none of the Docket's court terms. Say pick, number, she
 The member's ladder is the shared `.hl-board`, highest number first. No `.cfp-*` class, room
 variable or hex crosses in (`tests/test_lounge_accent_firewall.py`).
 
+- **The board is the ladder (2026-12-21, `.hl-board--ranked`).** Each tile stands as tall as
+  its number, so the sheet's shape is the board's. What the pick pays (number × multiplier) sits
+  under it, struck through once lost or missed. A face carries only its verdict letter; before
+  that a picked tile is a tinted bar, one in play has the live dot, an open pick a dashed outline.
+- **Every tile opens its slip** (the Docket's `hl-board.js`): the pick and its state (the lock
+  time, In play, the final, No Contest), the game, then the points in the letters' words
+  ("Won, 8 points", "Worth 8 points"). An open pick reads "No pick on the total". Slip ids carry
+  `cfp` so they never meet the Docket's on the same page.
+- **Hit area: the Docket board's informed trade-off** (games/docket/DESIGN.md §3, the slip). The
+  ladder is one row or it is not a ladder, so 8 tiles at 375px are about 27px wide: the `::before`
+  reaches half of each gap (about 33px wide, past WCAG 2.5.8's 24px, short of the 44px AAA target)
+  and 48px tall at the shortest rung. The semifinals' 4 tiles and the final's 2 clear 44px. The
+  board is a read-back, never an obligation: the sheet holds every pick, the toolbar's arrow keys
+  reach every tile, and adjacent hit areas meet at the gap without overlapping.
+- **Once a pick settles, the round's points lead** (`.hl-points`: "16 of 36 points", the record
+  over it as a ◇ label over a value), and "to play · points still live" sits under the board
+  until the round is decided. Before that the sentence stays.
+
 ## 6. Letters
 
 Every letter is a Club Letter (`render_letter`, `game_slug='cfp'`: the teal strip and

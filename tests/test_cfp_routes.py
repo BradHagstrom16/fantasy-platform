@@ -390,6 +390,85 @@ def test_the_panel_tells_the_member_where_they_stand(app, client, monkeypatch):
     assert 'The Standings' in html
 
 
+def _cfp_panel(client):
+    body = client.get('/').get_data(as_text=True)
+    return re.search(r'<section class="hl-panel hl-panel--cfp".*?</section>',
+                     body, re.S).group(0)
+
+
+def _slip(html, rank):
+    start = html.index(f'<div class="hl-slip" id="hl-slip-cfp-{rank}" hidden>')
+    return ' '.join(html[start:html.index('</div>\n', html.index('hl-slip-points', start))].split())
+
+
+def test_the_board_is_a_ladder_that_reads_back_each_pick(app, client, monkeypatch):
+    """Every tile is a slip button standing as tall as its number, with the
+    points it pays under it; once a pick settles, the round's points and
+    record take the sentence's place."""
+    set_now(monkeypatch, THURSDAY)
+    user = make_member('viewer')
+    login(client, user)
+    games = make_first_round()
+    save_sheet(user.id, 1, entries_for(games))
+    set_now(monkeypatch, SUNDAY)
+    # BYU (+6.5 at home) wins 30-0: the spread on 8 wins, the over on 7 loses.
+    games[0].home_score, games[0].away_score, games[0].is_final = 30, 0, True
+    db.session.commit()
+    html = _cfp_panel(client)
+
+    assert ('<button type="button" class="hl-tile is-win" style="--rung: 1.000" inert '
+            'data-slip="hl-slip-cfp-8" aria-label="8, W: BYU Cougars +6.5. Won, 8 points">'
+            'W<span class="hl-tile-worth">8</span></button>') in html
+    assert 'class="hl-tile is-loss" style="--rung: 0.875"' in html
+    assert 'class="hl-tile is-live" style="--rung: 0.125"' in html
+    assert _slip(html, 8) == (
+        '<div class="hl-slip" id="hl-slip-cfp-8" hidden> <div class="hl-slip-head"> '
+        '<span class="hl-slip-pick">BYU Cougars&nbsp;+6.5</span> '
+        '<span class="hl-slip-state">Final 0-30</span> </div> '
+        '<div class="hl-slip-case">Indiana Hoosiers at BYU Cougars</div> '
+        '<div class="hl-slip-points">Won, 8 points')
+    assert 'Over&nbsp;48.5' in _slip(html, 7) and 'Lost, 0 points' in _slip(html, 7)
+    assert 'Worth 1 point' in _slip(html, 1)
+
+    # The points and the record replace "Every game has kicked off."
+    assert '◇ First Round &middot; 1-1' in html
+    assert 'aria-label="8 of 36 points"' in html
+    assert 'Every game has kicked off.' not in html
+    assert '<span class="num">6</span> to play' in html
+    assert '<span class="num">21</span> points still live' in html
+    assert html.count('js/hl-board.js') == 1
+
+
+def test_an_open_pick_still_opens_its_slip(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    user = make_member('viewer')
+    login(client, user)
+    games = make_first_round()
+    entries = entries_for(games)
+    entries[games[0].id, 'spread'] = (None, '8')
+    save_sheet(user.id, 1, entries)
+    html = _cfp_panel(client)
+    assert 'class="hl-tile is-open" style="--rung: 1.000" inert data-slip="hl-slip-cfp-8"' in html
+    slip = _slip(html, 8)
+    assert 'No pick on the&nbsp;spread' in slip
+    assert 'Locks Fri 7:00 PM CT' in slip and 'Worth 8 points' in slip
+    assert 'class="hl-tile is-held"' in html
+    # Nothing has settled: the sentence stays and there is no points numeral.
+    assert '1 pick still open.' in html and 'hl-points' not in html
+
+
+def test_a_later_round_pays_its_multiplier_under_the_tile(app, monkeypatch):
+    with app.app_context():
+        set_now(monkeypatch, THURSDAY)
+        user = make_member('viewer')
+        make_first_round()
+        game = make_game('ev-qf', round_number=2, kickoff=datetime(2026, 12, 31, 1, 0))
+        save_sheet(user.id, 2, entries_for([game], ranks=[2, 1]))
+        tiles = build_lounge_context(user, 'live')['sheet']['tiles']
+        assert [(t['rank'], t['worth'], t['points_line']) for t in tiles] == [
+            (2, 4, 'Worth 4 points'), (1, 2, 'Worth 2 points')]
+
+
 def test_no_leaderboard_before_a_pick_settles(app, monkeypatch):
     with app.app_context():
         set_now(monkeypatch, THURSDAY)

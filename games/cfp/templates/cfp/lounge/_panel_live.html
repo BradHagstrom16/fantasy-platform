@@ -1,9 +1,38 @@
 {# The pool's live panel: the viewer's own ladder as tiles, highest number
    first, then the one action. The letters and the live dot are the lounge's
    shared tile grammar. A visitor without an entry gets the pitch while
-   joining is open. #}
+   joining is open.
+
+   The ladder (2026-12-21): each tile stands as tall as its number, so the
+   board is the sheet's own shape, and the points it pays sit under it
+   (struck through once lost). Every tile is a button that opens its slip,
+   the Docket's machinery (static/js/hl-board.js): the pick with its state,
+   the game, then the points in the letters' own words. Once a pick has
+   settled, the round's points take the sentence's place, the record over
+   them. The slip ids carry the game so they never meet the Docket's. #}
 {% set g = h.ctx %}
 {% from 'cfp/lounge/_standings.html' import standings with context %}
+{% macro board(s) -%}
+<div class="hl-board-wrap" data-hl-board>
+<div class="hl-board hl-board--ranked" role="group" aria-label="{{ s.label }}">
+  {%- for t in s.tiles -%}
+  <button type="button" class="hl-tile{% if t.result %} is-{{ t.result }}{% elif t.in_play %} is-live{% elif t.picked %} is-held{% else %} is-open{% endif %}" style="--rung: {{ t.rung }}" inert data-slip="hl-slip-cfp-{{ t.rank }}" aria-label="{{ t.aria }}">{{ t.letter or '' }}<span class="hl-tile-worth">{{ t.worth }}</span></button>
+  {%- endfor -%}
+</div>
+{%- for t in s.tiles %}
+<div class="hl-slip" id="hl-slip-cfp-{{ t.rank }}" hidden>
+  <div class="hl-slip-head">
+    {%- set side, number = t.pick.rsplit(' ', 1) %}
+    <span class="hl-slip-pick">{{ side }}&nbsp;{{ number }}</span>
+    <span class="hl-slip-state">{% if t.result == 'no_contest' %}No Contest{% elif t.final_score %}Final {{ t.final_score }}{% elif t.in_play %}<span class="hl-slip-live" aria-hidden="true"></span>In play{% elif t.result == 'missed' %}Locked{% else %}{{ 'Locks ' if not t.picked }}{{ t.kickoff|ct('%a %-I:%M %p CT') }}{% endif %}</span>
+  </div>
+  <div class="hl-slip-case">{{ t.caption }}</div>
+  <div class="hl-slip-points">{{ t.points_line }}</div>
+</div>
+{%- endfor %}
+</div>
+<script src="{{ url_for('static', filename='js/hl-board.js') }}?v={{ asset_version }}" defer></script>
+{%- endmacro %}
 <section class="hl-panel hl-panel--cfp" aria-label="CFP Confidence Pool">
   {% include 'main/_hl_panel_head.html' %}
 
@@ -23,18 +52,29 @@
   {% else %}
   {% set s = g.sheet %}
   <div class="summons">
+    {% if s.settled %}
+    {# A label over a value stays above it (ADR-076). #}
+    <div class="summons-eyebrow summons-eyebrow--info">◇ {{ g.rnd.name }}{% if g.rnd.multiplier > 1 %} &middot; x{{ g.rnd.multiplier }}{% endif %} &middot; {{ s.record }}</div>
+    <div class="hl-points" role="img" aria-label="{{ s.round_points }} of {{ s.round_max }} points">
+      <span class="hl-points-got" aria-hidden="true">{{ s.round_points }}</span><span class="hl-points-of" aria-hidden="true">of {{ s.round_max }} points</span>
+    </div>
+    {% else %}
     <div class="summons-line">
       {%- if not s.next_lock %}Every game has kicked off.
       {%- elif not s.saved %}Your sheet is blank.
       {%- elif s.unpicked %}{{ s.unpicked }} pick{{ '' if s.unpicked == 1 else 's' }} still open.
       {%- else %}Your sheet is full.{% endif -%}
     </div>
-    <div class="summons-dateline summons-dateline--info">◇ {% if s.next_lock %}Next lock: {{ s.next_lock|ct('%A at %-I:%M %p CT') }}{% else %}Points x{{ g.rnd.multiplier }} this round{% endif %}</div>
-    <div class="hl-board" role="img" aria-label="{{ s.label }}">
-      {%- for t in s.tiles -%}
-      <span class="hl-tile{% if t.result == 'missed' %}{% elif t.result %} is-{{ t.result }}{% elif t.in_play %} is-live{% elif t.picked %} is-held{% endif %}" aria-hidden="true">{{ t.letter or t.rank }}</span>
-      {%- endfor -%}
+    <div class="summons-dateline summons-dateline--info">◇ {% if s.next_lock %}Next lock: {{ s.next_lock|ct('%A at %-I:%M %p CT') }}{% else %}{{ s.live_points }} points in play{% endif %}</div>
+    {% endif %}
+    {{ board(s) }}
+    {% if s.settled and s.pending %}
+    <div class="summons-meta">
+      <span><span class="num">{{ s.pending }}</span> to play</span>
+      {%- if s.live_points %}<span><span class="num">{{ s.live_points }}</span> points still live</span>{% endif %}
+      {%- if s.next_lock %}<span>Next lock {{ s.next_lock|ct('%A at %-I:%M %p CT') }}</span>{% endif %}
     </div>
+    {% endif %}
     <a class="hl-cta" href="{{ url_for(h.entry.blueprint_index) }}">{{ 'Open Your Sheet' if s.next_lock else 'See Your Sheet' }}</a>
   </div>
   {% endif %}

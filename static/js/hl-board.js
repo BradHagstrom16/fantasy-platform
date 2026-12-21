@@ -12,6 +12,10 @@
   'use strict';
 
   function wire(wrap) {
+    // Each panel with a board brings its own copy of this script, so the
+    // lounge can run it twice: a board is wired once, or a click would
+    // open its slip and close it again.
+    if (wrap.classList.contains('is-wired')) { return; }
     var tiles = Array.prototype.slice.call(wrap.querySelectorAll('button.hl-tile'));
     if (!tiles.length) { return; }
     var shown = null;     // the tile whose slip is showing

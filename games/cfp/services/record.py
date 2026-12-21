@@ -58,6 +58,15 @@ def pts(value: float) -> str:
     return f'{value:g}'
 
 
+def record_text(by_result: dict) -> str:
+    """'5-2' / '5-2-1': won, lost, then pushes and No Contests (both pay half).
+    The letters and the lounge panel both print it from here."""
+    wins = by_result.get('win', 0)
+    losses = by_result.get('loss', 0)
+    halves = by_result.get('push', 0) + by_result.get('no_contest', 0)
+    return f'{wins}-{losses}' + (f'-{halves}' if halves else '')
+
+
 def row_result(row: SheetRow, now) -> str | None:
     return result_for(row.game, row.market.value,
                       row.side.value if row.side else None, now)
@@ -108,11 +117,7 @@ class Line:
 
     @property
     def record(self) -> str:
-        """'5-2' / '5-2-1': won, lost, then pushes and No Contests (both pay half)."""
-        wins = self.by_result.get('win', 0)
-        losses = self.by_result.get('loss', 0)
-        halves = self.by_result.get('push', 0) + self.by_result.get('no_contest', 0)
-        return f'{wins}-{losses}' + (f'-{halves}' if halves else '')
+        return record_text(self.by_result)
 
     @property
     def missed(self) -> int:
