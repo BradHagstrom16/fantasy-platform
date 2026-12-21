@@ -46,8 +46,9 @@
     {#- Look-only: no control, no number, nothing that reads as a pick. -#}
     <section class="cfp-preview" aria-labelledby="cfp-preview-title">
         <h2 class="cfp-heading" id="cfp-preview-title">{{ preview.round.name }} preview</h2>
-        <p class="cfp-status">Early lines, and they will move. Final lines post
-            {{ preview.posts_on.strftime('%A, %b %-d') }}, and picks open then.</p>
+        <p class="cfp-status">Early lines, and they will move. {% if preview.late %}Final lines are
+            running late. Picks open as soon as they post.{% else %}Final lines post
+            {{ preview.posts_on.strftime('%A, %b %-d') }}, and picks open then.{% endif %}</p>
         <ul class="cfp-preview-list">
             {% for g in preview.games %}
             <li class="cfp-preview-game">

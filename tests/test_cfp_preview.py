@@ -150,14 +150,32 @@ def test_the_real_round_replaces_the_preview(app, client, pool, monkeypatch):  #
     assert 'preview' not in client.get('/cfp/?round=1').get_data(as_text=True)
 
 
-@pytest.mark.parametrize(('now', 'shown'), [
-    ('2026-12-20T00:29:00', False),   # the last first-round game is ahead
-    ('2026-12-20T00:30:00', True),
-    ('2026-12-30T05:59:00', True),    # 11:59 PM CT on the 29th
-    ('2026-12-30T06:00:00', False),
+def test_a_malformed_event_is_a_dead_feed(app, pool, monkeypatch):  # noqa: F811
+    events = early()
+    del events[0]['home_team']
+    pool(events)
+    set_now(monkeypatch, DEC_22)
+    result, _sent, _pushes, _ = morning(app)
+    assert result.exit_code == 0, result.output
+    assert 'without its id or teams' in result.output
+    assert stored() == []
+
+
+def test_a_game_in_play_is_never_an_early_line(app, pool, monkeypatch):  # noqa: F811
+    pool(early())
+    set_now(monkeypatch, '2026-12-31T13:30:00')   # Wednesday's has been played
+    morning(app)
+    assert len(stored()) == 3
+
+
+@pytest.mark.parametrize(('now', 'shown', 'says'), [
+    ('2026-12-20T00:29:00', False, ''),   # the last first-round game is ahead
+    ('2026-12-20T00:30:00', True, 'Final lines post Tuesday, Dec 29'),
+    ('2026-12-30T05:59:00', True, 'Final lines post Tuesday, Dec 29'),   # 11:59 PM CT
+    ('2026-12-30T06:00:00', True, 'Final lines are running late.'),
 ])
-def test_the_preview_runs_from_the_last_kickoff_through_posting_day(
-        app, client, monkeypatch, now, shown):
+def test_the_preview_runs_from_the_last_kickoff_until_the_round_posts(
+        app, client, monkeypatch, now, shown, says):
     set_now(monkeypatch, now)
     make_first_round()
     db.session.add(CfpPreviewLine(
@@ -169,3 +187,4 @@ def test_the_preview_runs_from_the_last_kickoff_through_posting_day(
     page = sheet(client)
     assert ('Quarterfinals preview' in page) is shown
     assert (f'{IRISH} PK' in page) is shown
+    assert says in page

@@ -34,14 +34,14 @@ from utils.time import to_ct
 
 
 def due_round(now: datetime) -> Round | None:
-    """The quarterfinals, from the last first-round kickoff until they post or
-    their posting day ends; otherwise None."""
+    """The quarterfinals, from the last first-round kickoff until they post;
+    otherwise None."""
     current = current_round()
     if current is None or current.number != DOCKET_ROUND - 1:
         return None
     if any(game.kickoff > now for game in round_games(current.number)):
         return None
-    return ROUNDS[DOCKET_ROUND] if to_ct(now).date() <= DUE[DOCKET_ROUND] else None
+    return ROUNDS[DOCKET_ROUND]
 
 
 def _stored(rnd: Round) -> list[CfpPreviewLine]:
@@ -58,7 +58,8 @@ def refresh(rnd: Round, now: datetime) -> int:
     stored = {line.slot: line for line in _stored(rnd)}
     seen = 0
     for number, slot in enumerate(matchup_slots(rnd.number)):
-        found = [game for game in board if _fits(game, slot)]
+        # The feed prices a game in play; that is not an early line.
+        found = [game for game in board if game.kickoff > now and _fits(game, slot)]
         if len(found) != 1:
             continue
         game, line = found[0], stored.get(number)
@@ -93,6 +94,8 @@ def preview(now: datetime) -> dict | None:
         'round': rnd,
         'games': [{'line': line, 'spread': _favorite(line)} for line in lines],
         'posts_on': DUE[rnd.number],
+        # The day passed with no round up: the page stops naming it.
+        'late': to_ct(now).date() > DUE[rnd.number],
         # The oldest read: the page never calls a line fresher than it is.
         'as_of': min(line.refreshed_at for line in lines),
     }
