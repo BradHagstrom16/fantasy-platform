@@ -77,6 +77,7 @@ def pool(app, live_odds, monkeypatch):  # noqa: F811
     app.config['SITE_URL'] = 'https://cccfantasy.com'
     app.config['PAYMENT_VENMO_HANDLE'] = 'ccc'
     app.config['PAYMENT_ZELLE_PHONE'] = '(312) 555-0100'
+    live_odds([])   # the preview reads the feed on any morning before the 29th
     with app.app_context():
         settle(make_first_round())
         make_member('owes')

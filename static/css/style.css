@@ -20731,6 +20731,38 @@ details[open] > summary > .cfp-lb-caret { transform: rotate(180deg); }
 .cfp-line.is-win .cfp-line-state { color: var(--success); }
 .cfp-line.is-loss .cfp-line-state, .cfp-line.is-missed .cfp-line-state { color: var(--danger); }
 
+/* --- The preview: early lines to look at, outlined and never filled --- */
+.cfp-preview-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius-lg);
+}
+.cfp-preview-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem 1.5rem;
+  padding: .85rem 0;
+}
+.cfp-preview-game + .cfp-preview-game { border-top: 1px solid var(--cfp-rule); }
+.cfp-preview-game .cfp-case { margin: 0; }
+.cfp-preview-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+  font-family: var(--font-teko);
+  font-weight: 500;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--game-primary);
+}
+
 /* --- Everyone's picks: one fold per game, newest and in-play open --- */
 details.cfp-reveal {
   background: var(--bg-card);

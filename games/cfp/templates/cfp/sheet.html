@@ -42,6 +42,29 @@
         {% endif %}
     </p>
 
+    {% if preview %}
+    {#- Look-only: no control, no number, nothing that reads as a pick. -#}
+    <section class="cfp-preview" aria-labelledby="cfp-preview-title">
+        <h2 class="cfp-heading" id="cfp-preview-title">{{ preview.round.name }} preview</h2>
+        <p class="cfp-status">Early lines, and they will move. Final lines post
+            {{ preview.posts_on.strftime('%A, %b %-d') }}, and picks open then.</p>
+        <ul class="cfp-preview-list">
+            {% for g in preview.games %}
+            <li class="cfp-preview-game">
+                <p class="cfp-case">{{ g.line.away_team }} at {{ g.line.home_team }}
+                    <span class="cfp-when">{{ g.line.kickoff|ct('%a, %b %-d, %-I:%M %p CT') }}</span></p>
+                <p class="cfp-preview-lines">
+                    <span>{{ g.spread or 'No spread yet' }}</span>
+                    <span>{% if g.line.total_points is not none %}Over/under {{ g.line.total_points|pts }}{% else %}No total yet{% endif %}</span>
+                </p>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="cfp-fine">Lines as of {{ preview.as_of|ct('%a, %b %-d at %-I:%M %p CT') }}.</p>
+    </section>
+    <h2 class="cfp-heading">Your {{ rnd.name }} sheet</h2>
+    {% endif %}
+
     <form method="POST" action="{{ url_for('cfp.save', round_number=rnd.number) }}"
           class="cfp-form" autocomplete="off" data-cfp-sheet data-multiplier="{{ rnd.multiplier }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>

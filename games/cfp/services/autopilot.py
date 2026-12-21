@@ -1,7 +1,7 @@
 """The morning run: what keeps the pool going with nobody at the keyboard.
 
 Fired daily at 7:30 AM CT (``deploy/cfp-sync.*``), after the Docket's 7:00 line
-run whose lines the quarterfinals copy. Four steps, in this order:
+run whose lines the quarterfinals copy. Five steps, in this order:
 
 1. Finals the game-day pass missed. That pass gives up on a game 12 hours after
    kickoff, so without this one a late final would wait for a person.
@@ -9,6 +9,8 @@ run whose lines the quarterfinals copy. Four steps, in this order:
    (``services/record.py``; after the title game, the final standings).
 3. The next round, once every game of the posted one has kicked off.
 4. The announcement, for a posted round nobody has been told about.
+5. The quarterfinals preview's early lines, until that round posts
+   (``services/preview.py``). Look-only, so a dead feed is a wait, not a problem.
 
 Each step runs whatever happened to the one before. A round that can't post yet
 is a wait until its due date (``importer.DUE``) and a problem after it; any
@@ -25,12 +27,13 @@ from sqlalchemy import select
 
 from extensions import db
 from games.cfp.models import CfpGame
-from games.cfp.services import gameday
+from games.cfp.services import gameday, preview
 from games.cfp.services.importer import DUE, ImportRefused, import_round
 from games.cfp.services.notifications import announce_round
 from games.cfp.services.record import owed_rounds, send_round_record
 from games.cfp.services.rounds import ROUNDS, SEASON_YEAR, current_round, round_games
 from games.gameday import DAYS_FROM, GAME_COULD_HAVE_ENDED, fetch_scores
+from utils.odds_api import OddsApiError
 from utils.time import to_ct
 
 logger = logging.getLogger(__name__)
@@ -53,7 +56,7 @@ def run(now: datetime) -> Report:
     if current_round() is None:
         report.stood_down = 'no round is posted yet; the first is posted by hand'
         return report
-    for step in (_finals, _record, _next_round, _announce):
+    for step in (_finals, _record, _next_round, _announce, _preview):
         # Deliberately broad: a dead odds feed must not keep the members from
         # hearing about a round, nor a mail failure keep a final from landing.
         try:
@@ -123,6 +126,21 @@ def _announce(now, report):
         report.done.append(f'{rnd.name} announced: {sent} letters')
     elif sent == 0:
         report.problems.append(f'{rnd.name}: the announcement reached nobody')
+
+
+def _preview(now, report):
+    rnd = preview.due_round(now)
+    if rnd is None:
+        return
+    try:
+        seen = preview.refresh(rnd, now)
+    except OddsApiError as exc:
+        report.waiting.append(f'{rnd.name} preview not refreshed. {exc}')
+        return
+    if seen:
+        report.done.append(f'{rnd.name} preview: early lines on {seen} of {rnd.games} games')
+    else:
+        report.waiting.append(f'{rnd.name} preview: the feed has none of its games')
 
 
 def _season_over(now) -> bool:
