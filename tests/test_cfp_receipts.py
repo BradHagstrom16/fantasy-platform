@@ -188,3 +188,18 @@ def test_touch_upserts_one_row(quarterfinals):
     touch(user.id, 2, now=POSTED + MINUTE)
     rows = db.session.scalars(select(CfpSheetReceipt)).all()
     assert len(rows) == 1 and rows[0].touched_at == POSTED + MINUTE
+
+
+def test_a_late_landing_older_touch_never_moves_the_stamp_back(quarterfinals):
+    """A touch that read the clock first but wrote second (two tabs saving at
+    once) must not hide the newer save from the receipt."""
+    user = make_member('two_tabs')
+    saved(user, quarterfinals, POSTED)
+    fire(POSTED + timedelta(hours=1))                  # receipt sent
+    newer = POSTED + timedelta(hours=2)
+    touch(user.id, 2, now=newer)
+    touch(user.id, 2, now=newer - MINUTE)              # the paused one lands last
+    db.session.expire_all()
+    assert row(user).touched_at == newer
+    sent, _run = fire(newer + timedelta(hours=1))
+    assert [m['subject'] for m in sent] == ['Sheet updated: CFP, Quarterfinals']

@@ -21,7 +21,7 @@ leaves the row owed for the next firing.
 import logging
 from datetime import timedelta
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db
@@ -52,11 +52,24 @@ def _row(user_id, round_number):
             user_id=user_id, season_year=SEASON_YEAR, round_number=round_number))
 
 
+def _advance(user_id, round_number, now) -> bool:
+    """Move ``touched_at`` forward to ``now``, never back, in one statement: a
+    touch that read the clock before another save's touch can't land after it
+    and hide the newer save. True when a row exists (moved or already newer)."""
+    db.session.execute(
+        update(CfpSheetReceipt)
+        .where(CfpSheetReceipt.user_id == user_id,
+               CfpSheetReceipt.season_year == SEASON_YEAR,
+               CfpSheetReceipt.round_number == round_number,
+               CfpSheetReceipt.touched_at < now)
+        .values(touched_at=now)
+        .execution_options(synchronize_session=False))
+    db.session.commit()
+    return _row(user_id, round_number) is not None
+
+
 def _stamp(user_id, round_number, now):
-    row = _row(user_id, round_number)
-    if row is not None:
-        row.touched_at = now
-        db.session.commit()
+    if _advance(user_id, round_number, now):
         return
     db.session.add(CfpSheetReceipt(
         user_id=user_id, season_year=SEASON_YEAR, round_number=round_number,
@@ -66,8 +79,7 @@ def _stamp(user_id, round_number, now):
     except IntegrityError:
         # Two saves raced to insert the member's row; the other one won.
         db.session.rollback()
-        _row(user_id, round_number).touched_at = now
-        db.session.commit()
+        _advance(user_id, round_number, now)
 
 
 def touch(user_id, round_number, now=None):
