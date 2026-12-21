@@ -1,9 +1,10 @@
 """
 CFP Confidence Pool — Database Models
 =====================================
-Four tables and no results table: standings are derived from picks and
+Five tables and no results table: standings are derived from picks and
 final scores on every read (services/standings.py). The fourth only tracks
-which sheet receipts are owed (services/receipts.py).
+which sheet receipts are owed (services/receipts.py); the fifth holds the
+early lines nobody can pick on (services/preview.py).
 
 Every datetime column stores naive UTC (the Docket's D6 contract).
 """
@@ -102,6 +103,34 @@ class CfpGame(db.Model):
 
     def __repr__(self):
         return f'<CfpGame R{self.round_number} {self.away_team} @ {self.home_team}>'
+
+
+class CfpPreviewLine(db.Model):
+    """One matchup of a round that has not posted, at the market's early lines
+    (services/preview.py). Look-only: nothing picks, grades or mails from it,
+    and unlike a ``CfpGame`` it is rewritten every morning. ``slot`` is the
+    game's place in ``rounds.matchup_slots``. A market with no line is NULL.
+    """
+    __tablename__ = 'cfp_preview_line'
+
+    id = db.Column(db.Integer, primary_key=True)
+    season_year = db.Column(db.Integer, nullable=False)
+    round_number = db.Column(db.Integer, nullable=False)
+    slot = db.Column(db.Integer, nullable=False)
+    home_team = db.Column(db.String(100), nullable=False)
+    away_team = db.Column(db.String(100), nullable=False)
+    kickoff = db.Column(db.DateTime, nullable=False)
+    home_spread = db.Column(db.Float, nullable=True)
+    total_points = db.Column(db.Float, nullable=True)
+    refreshed_at = db.Column(db.DateTime, nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint('season_year', 'round_number', 'slot',
+                            name='uq_cfp_preview_line_slot'),
+    )
+
+    def __repr__(self):
+        return f'<CfpPreviewLine R{self.round_number} {self.away_team} @ {self.home_team}>'
 
 
 class CfpPick(db.Model):

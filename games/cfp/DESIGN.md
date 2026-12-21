@@ -138,6 +138,11 @@ Green and red color the word only. Half points show ("4.5"); whole ones stay who
 - **Everyone's picks fold per game** (`details.cfp-reveal`): the newest game and any game in
   play start open; a final folds to its score line.
 
+- **The preview is read, never picked** (`.cfp-preview-list`, on the sheet page between rounds 1
+  and 2): one ruled list, a game a row, with the favorite's spread and the total in teal Teko. No
+  number, no outlined side, no fill: those mean a pick. The line above says the lines will move
+  and when the final ones post; the line below says when they were read.
+
 ## 4. Voice
 
 Plain. This room borrows none of the Docket's court terms. Say pick, number, sheet, lock.

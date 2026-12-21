@@ -14,6 +14,7 @@ from games.cfp.blueprint import cfp_bp
 from games.cfp.models import CfpEnrollment
 from games.cfp.services.enrollment import get_enrollment, join_window_open
 from games.cfp.services.payment import payment_nudge_for, pot
+from games.cfp.services.preview import preview
 from games.cfp.services.receipts import touch
 from games.cfp.services.rounds import (
     JOIN_CLOSES_AT,
@@ -126,6 +127,7 @@ def _render_sheet(rnd, submitted=None):
     open_rows = [r for r in rows if not r['row'].locked]
     return render_template(
         'cfp/sheet.html', rnd=rnd, rows=rows, posted_rounds=_posted_rounds(),
+        preview=preview(now),
         open_numbers=sorted((r['row'].rank for r in open_rows), reverse=True),
         unpicked=sum(1 for r in open_rows if r['side'] is None),
         saved=bool(rnd) and has_sheet(current_user.id, rnd.number),

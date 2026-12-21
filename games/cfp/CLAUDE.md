@@ -10,18 +10,19 @@ FLASK_APP=app.py venv/bin/flask cfp import-round N [--dry-run]   # Post round N 
 FLASK_APP=app.py venv/bin/flask cfp scores                       # Fetch finals now (2 credits; the feed looks back 3 days)
 ```
 
-**The pool runs itself after the first round (Brad, 2026-12-17).** `cfp sync` (`services/autopilot.py`; hand-fire on the droplet with `sudo systemctl start cfp-sync.service`) does four things, each whatever happened to the one before (`tests/test_cfp_autopilot.py`, `tests/test_cfp_timers.py`):
+**The pool runs itself after the first round (Brad, 2026-12-17).** `cfp sync` (`services/autopilot.py`; hand-fire on the droplet with `sudo systemctl start cfp-sync.service`) does five things, each whatever happened to the one before (`tests/test_cfp_autopilot.py`, `tests/test_cfp_timers.py`):
 
 - **Finals** the `scores-gameday` pass missed. A game with no final 8 hours after kickoff fails the run, which emails Brad, every morning until it has a score or a No Contest.
 - **The record letter**, one per member, for a round whose every game is settled (`services/record.py`, ADR-083). The latch is `CfpGame.record_sent_at`, set with the first accepted letter. After the title game it is the final standings.
 - **The next round**, once every game of the posted one has kicked off. A missing matchup or line waits for the next morning; from its `importer.DUE` date it fails the run.
 - **The announcement**, email and push to every member, once per round (`services/notifications.py`). The latch is `CfpGame.announced_at`, set after the first accepted letter. A round posted by hand is announced by the next run, so don't also send one from `/admin/announce`.
+- **The quarterfinals preview** (ADR-084, `services/preview.py`): early lines on the sheet page from the last first-round kickoff until the round posts, 2 credits a morning. Look-only, and in its own table (`cfp_preview_line`): a preview row in `cfp_game` would open the sheets, mail everyone, and refuse the real import. A dead feed never fails the run (`tests/test_cfp_preview.py`).
 
 By hand: the first round of a season, rulings and moved kickoffs (`/cfp/admin/`), and `flask records close cfp 2026` after the title game (then disable `cfp-sync.timer`).
 
 **Where a round's lines come from (Brad, 2026-12-17):**
 
-- **Round 2 copies the Docket's locked lines**, which exist from Tue Dec 29, 7:00 AM CT. No credits.
+- **Round 2 copies the Docket's locked lines**, which exist from Tue Dec 29, 7:00 AM CT. No credits (the preview before it reads the market).
 - **Rounds 1, 3 and 4 take the current lines from The Odds API**, 2 credits a try, dry runs included. The Docket's season ends Jan 12, before the semifinals.
 
 Finals arrive on the shared `scores-gameday` pass (`services/gameday.py`); the reminders go out on `club-remind` (below).

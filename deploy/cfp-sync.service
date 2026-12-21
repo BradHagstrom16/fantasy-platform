@@ -2,8 +2,9 @@
 # the next round's games and lines, and the "picks are open" letter and push
 # for a round nobody has been told about (games/cfp/services/autopilot.py).
 #
-# Costs 2 API credits on a morning with a late final, and 2 on a morning the
-# semifinals or the final are waiting for lines; otherwise none.
+# Costs 2 API credits on a morning with a late final, 2 on a morning the
+# semifinals or the final are waiting for lines, and 2 on a morning before the
+# quarterfinals post (their preview's early lines); otherwise none.
 #
 # Exits 1, which emails the Commish, when a person is needed: a game with no
 # final 8 hours after kickoff, a round not up by its due date (importer.DUE),

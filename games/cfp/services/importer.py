@@ -68,6 +68,8 @@ def _live_board(start: datetime, end: datetime) -> list[CfpGame]:
         kickoff = _parse_kickoff(event.get('commence_time'))
         if kickoff is None or not start <= kickoff < end:
             continue
+        if not all(event.get(key) for key in ('id', 'home_team', 'away_team')):
+            raise OddsApiError('/odds returned an event without its id or teams')
         spread, spread_book = _select_market(event, 'spreads', event['home_team'])
         total, total_book = _select_market(event, 'totals', 'Over')
         games.append(CfpGame(
