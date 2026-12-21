@@ -5570,6 +5570,82 @@ html:active-view-transition-type(door-out)::view-transition-new(root) {
 .home-shell .hl-record .m { color: var(--bone-dim); }
 .home-shell .hl-record .sep { color: var(--bone-mute); padding: 0 .06em; }
 
+/* --- The ranked board (the CFP pool, 2026-12-21) ---
+   A confidence ladder drawn as tiles: each stands as tall as its number
+   (--rung, 1/N to 1, set per tile by the template), highest first, so the
+   board steps down the way the sheet does. What the pick pays sits under
+   its tile in Teko tabular figures; a lost or missed number is struck
+   through and muted, a won one turns warm white. Every tile is a slip
+   button (above); the shortest still clears 44px with its hit area. */
+.home-shell .hl-board--ranked {
+  align-items: flex-end;
+  padding-bottom: 1.35rem;
+}
+.home-shell .hl-board--ranked .hl-tile {
+  aspect-ratio: auto;
+  height: calc(1.8rem + var(--rung, 1) * 2.6rem);
+}
+.home-shell .hl-board--ranked .hl-tile.is-open { border-style: dashed; }
+.home-shell .hl-board--ranked .hl-tile.is-missed {
+  border-style: dashed;
+  color: var(--bone-dim);
+}
+.home-shell .hl-tile-worth {
+  position: absolute;
+  top: calc(100% + .3rem);
+  left: 0;
+  right: 0;
+  font-weight: 500;
+  font-size: .95rem;
+  line-height: 1;
+  text-align: center;
+  color: var(--bone-dim);
+}
+.home-shell .hl-tile.is-win .hl-tile-worth { color: var(--lounge-warm-white); }
+.home-shell .hl-tile.is-loss .hl-tile-worth,
+.home-shell .hl-tile.is-missed .hl-tile-worth {
+  color: var(--bone-mute);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+/* The slip's third line: the points, in the letters' own words. */
+.home-shell .hl-slip-points {
+  margin-top: .3rem;
+  padding-top: .3rem;
+  border-top: 1px solid rgba(243, 239, 230, .1);
+  font-family: var(--font-teko);
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.1;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+}
+/* The round's points as the panel's numeral: the hl-record register, the
+   total it is out of beside it in the meta voice. */
+.home-shell .hl-points {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin: .55rem 0 .35rem;
+  font-family: var(--font-teko);
+  line-height: 1;
+}
+.home-shell .hl-points-got {
+  font-weight: 700;
+  font-size: 2.7rem;
+  letter-spacing: .03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lounge-warm-white);
+}
+.home-shell .hl-points-of {
+  font-weight: 500;
+  font-size: 1.1rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+}
+
 /* --- The lounge standings board (Brad, 2026-09-12) ---
    The field below the viewer's own line, the survivor .rolls shape reused.
    Both boards lead with the roll-pts figure they rank by: the season's points,

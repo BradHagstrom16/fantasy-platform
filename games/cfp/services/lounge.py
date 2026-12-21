@@ -4,6 +4,7 @@ Read-only, and safe against empty tables: before the first round is posted
 the state is 'pre'. 'post' is the title game kicked off and settled;
 everything between is 'live'.
 """
+from collections import Counter
 from typing import Any, Literal
 
 from sqlalchemy import select
@@ -11,10 +12,18 @@ from sqlalchemy import select
 from extensions import db
 from games.cfp.models import CfpGame
 from games.cfp.services.enrollment import get_enrollment
+from games.cfp.services.record import pts, record_text
 from games.cfp.services.rounds import JOIN_CLOSES_AT, ROUNDS, SEASON_YEAR, current_round
-from games.cfp.services.sheet import has_sheet, sheet_rows
-from games.cfp.services.standings import member_count, result_for, standings
+from games.cfp.services.sheet import has_sheet, sheet_rows, side_label
+from games.cfp.services.standings import (
+    RESULT_WORDS,
+    member_count,
+    points_for,
+    result_for,
+    standings,
+)
 from games.cfp.utils import now_naive
+from games.docket.services.record import points_text
 
 CfpLoungeState = Literal['pre', 'live', 'post']
 
@@ -69,30 +78,65 @@ def build_lounge_context(user: Any, state: CfpLoungeState | None) -> dict:
 
 
 def _sheet_summary(user_id: int, rnd) -> dict:
-    """The viewer's own ladder, highest number first. The owner always sees
-    their own picks, so nothing here needs the reveal rule."""
+    """The viewer's own ladder, highest number first, each tile carrying what
+    its slip reads back: the pick, the game, its state and its points. The
+    owner always sees their own picks, so nothing here needs the reveal rule."""
     now = now_naive()
     rows = sheet_rows(user_id, rnd.number, now)
     open_rows = [r for r in rows if not r.locked]
-    tiles = []
-    for row in rows:
-        result = result_for(row.game, row.market.value, row.side, now)
-        tiles.append({
-            'rank': row.rank, 'result': result,
-            'letter': RESULT_LETTERS.get(result),
-            'picked': row.side is not None,
-            'in_play': row.locked and result is None,
-        })
+    tiles = [_tile(row, rnd, now) for row in rows]
     picked = sum(1 for t in tiles if t['picked'])
     settled = [t for t in tiles if t['result']]
+    pending = [t for t in tiles if not t['result']]
+    round_points = sum(t['earned'] for t in settled)
     label = f'{picked} of {len(tiles)} picks made'
     if settled:
-        label += f', {sum(1 for t in settled if t["result"] == "win")} won of {len(settled)} decided'
+        label += (f', {sum(1 for t in settled if t["result"] == "win")} won of '
+                  f'{len(settled)} decided, {pts(round_points)} of '
+                  f'{points_text(rnd.total_points)}')
     return {
         'tiles': tiles, 'label': label,
         'saved': has_sheet(user_id, rnd.number),
         'unpicked': sum(1 for r in open_rows if r.side is None),
         'next_lock': min((r.game.kickoff for r in open_rows), default=None),
+        'settled': len(settled),
+        'record': record_text(Counter(t['result'] for t in settled)),
+        'round_points': pts(round_points),
+        'round_max': rnd.total_points,
+        'pending': len(pending),
+        # What the undecided picks can still pay: a missed pick pays nothing,
+        # and it is settled at kickoff, so it is never in here.
+        'live_points': sum(t['worth'] for t in pending if t['picked']),
+    }
+
+
+def _tile(row, rnd, now) -> dict:
+    """One rung of the board: its face, its height and its slip."""
+    game = row.game
+    result = result_for(game, row.market.value, row.side, now)
+    worth = row.rank * rnd.multiplier
+    pick = (side_label(game, row.side) if row.side
+            else f'No pick on the {row.market.value}')
+    earned = points_for(result, row.rank, rnd.number) if result else 0.0
+    points_line = (f'{RESULT_WORDS[result]}, {points_text(earned)}' if result
+                   else f'Worth {points_text(worth)}')
+    letter = RESULT_LETTERS.get(result)
+    in_play = row.locked and result is None
+    # The name opens with what the tile shows (the worth under it, then its
+    # letter), so a voice command for either reaches it; then the pick and
+    # its points: "16, W: Utah Utes -3. Won, 16 points".
+    state_words = f', {letter}' if letter else ', in play' if in_play else ''
+    return {
+        'rank': row.rank, 'result': result, 'letter': letter,
+        'picked': row.side is not None, 'in_play': in_play,
+        'pick': pick, 'caption': f'{game.away_team} at {game.home_team}',
+        'kickoff': game.kickoff,
+        'final_score': (f'{game.away_score}-{game.home_score}'
+                        if game.is_final else None),
+        'worth': worth, 'earned': earned, 'points_line': points_line,
+        # The tile's height on the ladder, 1/N to 1.
+        'rung': f'{row.rank / rnd.picks:.3f}',
+        'aria': f'{worth}{state_words}: {pick}. {points_line}',
     }
 
 

@@ -8,7 +8,12 @@ from sqlalchemy import select
 from extensions import db
 from games.cfp.models import CfpGame
 from games.cfp.services import autopilot
-from games.cfp.services.record import owed_rounds, round_lines, send_round_record
+from games.cfp.services.record import (
+    owed_rounds,
+    record_text,
+    round_lines,
+    send_round_record,
+)
 from games.cfp.services.rounds import POOL_POINTS, ROUNDS
 from games.docket.services.purse import podium_dollars
 from models.user import User
@@ -75,6 +80,14 @@ def test_the_round_counts_like_the_standings(first_round):
     assert (carl.round_points, carl.missed) == (0, 8)
     # Level on points: more correct picks ranks first; rank is competition rank.
     assert [bob.round_rank, alice.round_rank, carl.round_rank] == [1, 2, 3]
+
+
+def test_the_record_folds_pushes_and_no_contests_together():
+    """One formatter for the letters and the lounge panel; a missed pick is
+    neither a win nor a loss."""
+    assert record_text({'win': 2, 'loss': 1}) == '2-1'
+    assert record_text({'win': 2, 'loss': 1, 'push': 1, 'no_contest': 1, 'missed': 3}) == '2-1-2'
+    assert record_text({}) == '0-0'
 
 
 def test_each_member_gets_their_own_round(first_round):
