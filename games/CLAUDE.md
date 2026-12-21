@@ -10,7 +10,7 @@ Cross-game member mail. Logic `games/club_desk.py` + one consumer per game in `g
 FLASK_APP=app.py venv/bin/flask club desk --dry-run [--now ISO] [--anchor cfb,docket,cfp] [--ride F,S]
 # One firing of the reminder desk. --dry-run SENDS NOTHING, WRITES NOTHING; --now is the ONE clock the run reads (naive = CT);
 # ride slots F=cfb/warning, S=cfb/final, D=docket/2h. THE reminder pass for every game: unit deploy/club-remind.* (hourly :00 CT;
-# the D24 tiers are 48h/24h/2h ±35m, sent-flag de-duped, no API credits). The same firing drains the Docket's sheet receipts (ADR-070).
+# the D24 tiers are 48h/24h/2h ±35m, sent-flag de-duped, no API credits). The same firing drains the Docket's and the CFP pool's sheet receipts (ADR-070, ADR-083).
 FLASK_APP=app.py venv/bin/flask club paper --dry-run [--now ISO]
 # The Tuesday Paper. --dry-run composes from whatever is open now (the openers are NOT called), sends nothing, writes nothing.
 # Without it: opens the Docket first, then Survivor, sends, latches picks_open_notified per game + record_notified on the

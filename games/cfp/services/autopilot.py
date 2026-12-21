@@ -1,12 +1,14 @@
 """The morning run: what keeps the pool going with nobody at the keyboard.
 
 Fired daily at 7:30 AM CT (``deploy/cfp-sync.*``), after the Docket's 7:00 line
-run whose lines the quarterfinals copy. Three steps, in this order:
+run whose lines the quarterfinals copy. Four steps, in this order:
 
 1. Finals the game-day pass missed. That pass gives up on a game 12 hours after
    kickoff, so without this one a late final would wait for a person.
-2. The next round, once every game of the posted one has kicked off.
-3. The announcement, for a posted round nobody has been told about.
+2. The record letter, for a settled round nobody has been sent
+   (``services/record.py``; after the title game, the final standings).
+3. The next round, once every game of the posted one has kicked off.
+4. The announcement, for a posted round nobody has been told about.
 
 Each step runs whatever happened to the one before. A round that can't post yet
 is a wait until its due date (``importer.DUE``) and a problem after it; any
@@ -26,6 +28,7 @@ from games.cfp.models import CfpGame
 from games.cfp.services import gameday
 from games.cfp.services.importer import DUE, ImportRefused, import_round
 from games.cfp.services.notifications import announce_round
+from games.cfp.services.record import owed_rounds, send_round_record
 from games.cfp.services.rounds import ROUNDS, SEASON_YEAR, current_round, round_games
 from games.gameday import DAYS_FROM, GAME_COULD_HAVE_ENDED, fetch_scores
 from utils.time import to_ct
@@ -50,7 +53,7 @@ def run(now: datetime) -> Report:
     if current_round() is None:
         report.stood_down = 'no round is posted yet; the first is posted by hand'
         return report
-    for step in (_finals, _next_round, _announce):
+    for step in (_finals, _record, _next_round, _announce):
         # Deliberately broad: a dead odds feed must not keep the members from
         # hearing about a round, nor a mail failure keep a final from landing.
         try:
@@ -85,6 +88,15 @@ def _finals(now, report):
         f'{game.away_team} at {game.home_team} has no final. Enter the score or '
         'rule it No Contest at /cfp/admin/'
         for game in _open_games(now) if game.kickoff <= now - STUCK_AFTER]
+
+
+def _record(now, report):
+    for rnd in owed_rounds(now):
+        sent = send_round_record(rnd, now)
+        if sent:
+            report.done.append(f'{rnd.name} record: {sent} letters')
+        elif sent == 0:
+            report.problems.append(f'{rnd.name}: the record letter reached nobody')
 
 
 def _next_round(now, report):

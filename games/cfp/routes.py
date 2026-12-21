@@ -14,6 +14,7 @@ from games.cfp.blueprint import cfp_bp
 from games.cfp.models import CfpEnrollment
 from games.cfp.services.enrollment import get_enrollment, join_window_open
 from games.cfp.services.payment import payment_nudge_for, pot
+from games.cfp.services.receipts import touch
 from games.cfp.services.rounds import (
     JOIN_CLOSES_AT,
     POOL_POINTS,
@@ -29,6 +30,7 @@ from games.cfp.services.sheet import (
     sheet_rows,
 )
 from games.cfp.services.standings import (
+    RESULT_WORDS,
     SHARE,
     member_count,
     own_sealed_picks,
@@ -40,11 +42,6 @@ from games.cfp.services.standings import (
 )
 from games.cfp.utils import now_naive
 from games.common import enrollment_required, game_must_be_open
-
-RESULT_WORDS = {
-    'win': 'Won', 'loss': 'Lost', 'push': 'Push',
-    'no_contest': 'No Contest', 'missed': 'Missed',
-}
 
 
 @cfp_bp.context_processor
@@ -163,6 +160,8 @@ def save(round_number):
         db.session.rollback()
         flash(str(exc), 'error')
         return _render_sheet(rnd, submitted=entries), 409
+    # The receipt goes out from the hourly desk, never from here.
+    touch(current_user.id, round_number)
     if late:
         flash('A game kicked off before you saved, so its picks stayed as they '
               'were. The rest of your sheet is saved. Check your numbers.', 'warning')

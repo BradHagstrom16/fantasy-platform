@@ -68,17 +68,28 @@ def next_game_day(now) -> GameDay | None:
     kickoff behind them yet, the one with a tier due and unsent, else the
     nearest. A Saturday morning game's 24-hour mark comes before Friday
     night's kickoff, so the nearest day alone would skip it."""
-    rnd = current_round()
-    if rnd is None:
-        return None
-    by_date = groupby(round_games(rnd.number), key=lambda g: to_ct(g.kickoff).date())
-    days = [day for day in (_game_day(rnd, games) for _date, games in by_date)
-            if day.locks_at > now]
+    days = [day for day in _round_days() if day.locks_at > now]
     for day in days:
         tier = active_tier(day, now)
         if tier is not None and not tier_sent(day, tier):
             return day
     return days[0] if days else None
+
+
+def last_game_day(now) -> GameDay | None:
+    """The current round's last day once every day has begun, else None. The
+    desk answers for it only to drain sheet receipts: games later that day
+    can still be saved, and no reminder tier is ever due on a day begun."""
+    days = _round_days()
+    return days[-1] if days and days[-1].locks_at <= now else None
+
+
+def _round_days() -> list[GameDay]:
+    rnd = current_round()
+    if rnd is None:
+        return []
+    by_date = groupby(round_games(rnd.number), key=lambda g: to_ct(g.kickoff).date())
+    return [_game_day(rnd, games) for _date, games in by_date]
 
 
 def _game_day(rnd: Round, games) -> GameDay:
