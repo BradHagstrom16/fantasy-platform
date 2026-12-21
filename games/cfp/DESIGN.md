@@ -157,6 +157,12 @@ variable or hex crosses in (`tests/test_lounge_accent_firewall.py`).
   time, In play, the final, No Contest), the game, then the points in the letters' words
   ("Won, 8 points", "Worth 8 points"). An open pick reads "No pick on the total". Slip ids carry
   `cfp` so they never meet the Docket's on the same page.
+- **Hit area: the Docket board's informed trade-off** (games/docket/DESIGN.md §3, the slip). The
+  ladder is one row or it is not a ladder, so 8 tiles at 375px are about 27px wide: the `::before`
+  reaches half of each gap (about 33px wide, past WCAG 2.5.8's 24px, short of the 44px AAA target)
+  and 48px tall at the shortest rung. The semifinals' 4 tiles and the final's 2 clear 44px. The
+  board is a read-back, never an obligation: the sheet holds every pick, the toolbar's arrow keys
+  reach every tile, and adjacent hit areas meet at the gap without overlapping.
 - **Once a pick settles, the round's points lead** (`.hl-points`: "16 of 36 points", the record
   over it as a ◇ label over a value), and "to play · points still live" sits under the board
   until the round is decided. Before that the sentence stays.
