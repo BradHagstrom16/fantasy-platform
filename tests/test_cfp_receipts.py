@@ -101,6 +101,21 @@ def test_a_sheet_saved_with_an_open_pick_gets_no_receipt(quarterfinals):
     assert row(user).sent_at is None
 
 
+def test_a_first_save_after_a_kickoff_never_claims_every_pick(quarterfinals, monkeypatch):
+    """The game already gone takes the lowest numbers with no side: missed."""
+    user = make_member('latecomer')
+    set_now(monkeypatch, (FIESTA + MINUTE).isoformat())
+    games = quarterfinals[1:]
+    save_sheet(user.id, 2, entries_for(games, ranks=range(8, 2, -1)))
+    touch(user.id, 2, now=FIESTA + MINUTE)
+    sent, _run = fire(FIESTA + timedelta(hours=1))
+    plain = sent[0]['plain']
+    assert 'Every pick has a side' not in plain
+    assert 'This is your saved sheet. Change any pick until its game kicks off.' in plain
+    assert ('- 2. No pick on the spread (Miami Hurricanes at Utah Utes) · '
+            'Missed, 0 points') in plain
+
+
 def test_a_refused_receipt_stays_owed(quarterfinals):
     user = make_member('bounced')
     saved(user, quarterfinals, POSTED)

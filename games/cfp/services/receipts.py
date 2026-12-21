@@ -165,11 +165,13 @@ def receipt_letter(rnd: Round, rows, now, nudge, *, changed=False,
     else:
         lock = format_deadline_short(ahead[0])
         headline = 'your sheet is updated' if changed else 'your sheet is saved'
-        preheader = f'Every pick has a side. The next game locks {lock}.'
+        # Not "every pick has a side": a first save after a kickoff keeps that
+        # game's picks open, and missed.
+        preheader = f'Your sheet is saved. The next game locks {lock}.'
         lede = ['This is your sheet as it stands after your latest save. '
                 'Change any pick until its game kicks off.' if changed else
-                'Every pick has a side. This is your sheet as it stands; '
-                'change any pick until its game kicks off.']
+                'This is your saved sheet. Change any pick until its game '
+                'kicks off.']
         when = ('Next lock', lock)
     return Letter(
         subject=f'{what}: CFP, {rnd.name}',

@@ -296,16 +296,22 @@ def letter_for(rnd: Round, line: Line, lines, now, nudge) -> Letter:
 # ---------------------------------------------------------------------------
 
 def owed_rounds(now) -> list[Round]:
-    """Posted rounds whose every game has kicked off and is settled, and whose
-    record has not gone out, in order."""
+    """Posted rounds whose record has not gone out and whose every game, and
+    every earlier round's, has kicked off and is settled, in order. A game
+    still waiting for a ruling holds its round and every later one: the pool
+    line and the podium count the earlier rounds too, and a letter, once
+    latched, is never corrected."""
     latest = current_round()
     if latest is None:
         return []
     owed = []
     for number in range(1, latest.number + 1):
         games = round_games(number)
-        if games and not any(game.record_sent_at for game in games) and all(
-                game.is_settled and game.kickoff <= now for game in games):
+        if not all(game.is_settled and game.kickoff <= now for game in games):
+            break
+        if not games:
+            continue
+        if not any(game.record_sent_at for game in games):
             owed.append(ROUNDS[number])
     return owed
 

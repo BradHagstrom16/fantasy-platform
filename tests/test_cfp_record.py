@@ -129,6 +129,19 @@ def test_nothing_goes_out_while_a_game_is_unsettled(first_round):
     assert owed_rounds(SUNDAY_MORNING) == []
 
 
+def test_an_earlier_game_awaiting_a_ruling_holds_every_later_round(first_round):
+    """The final standings count every round: they wait for the last ruling."""
+    first_round['ev-miami'].no_contest = False
+    title = make_game('ev-title', round_number=4, kickoff=datetime(2027, 1, 26, 0, 30),
+                      final=(20, 27))
+    after = datetime(2027, 1, 27, 13, 30)
+    assert owed_rounds(after) == []
+    first_round['ev-miami'].no_contest = True
+    db.session.commit()
+    assert owed_rounds(after) == [ROUNDS[1], ROUNDS[4]]
+    assert title.record_sent_at is None
+
+
 def test_the_morning_run_sends_the_record(first_round, monkeypatch):
     def morning(app):
         sent, mail = capture(SEND)
