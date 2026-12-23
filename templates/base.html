@@ -297,7 +297,7 @@
             </a>
             <div class="subnav-scroll">
                 <div class="subnav-pills">
-                    <a class="subnav-pill {% if request.endpoint in ['cfp.index', 'cfp.save'] %}active{% endif %}"
+                    <a class="subnav-pill {% if request.endpoint in ['cfp.index', 'cfp.save', 'cfp.draft'] %}active{% endif %}"
                        href="{{ url_for('cfp.index') }}">My Sheet</a>
                     <a class="subnav-pill {% if request.endpoint == 'cfp.board' %}active{% endif %}"
                        href="{{ url_for('cfp.board') }}">Standings</a>

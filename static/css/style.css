@@ -20597,6 +20597,14 @@ body.game-cfp .btn-game-ghost:focus-visible {
   border-color: var(--game-accent);
   color: var(--text-on-dark);
 }
+/* A drafted side is ringed, never filled: a solid fill is a pick that counts. */
+.is-draft .cfp-side input:checked + .cfp-side-face {
+  background: rgba(var(--game-accent-rgb), .1);
+  box-shadow: inset 0 0 0 1px var(--game-accent);
+  color: var(--game-primary);
+}
+/* The line a draft was made on, once the final one is different. */
+.cfp-moved { display: block; font-size: .95rem; font-weight: 600; color: var(--game-accent); }
 .cfp-side input:focus-visible + .cfp-side-face,
 .cfp-num-select:focus-visible,
 .cfp-move-btn:focus-visible,
@@ -20621,6 +20629,7 @@ body.game-cfp .btn-game-ghost:focus-visible {
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 .cfp-savebar-note { margin: 0; font-family: var(--font-news); line-height: 1.3; color: var(--text-on-dark); }
+.cfp-savebar-warning { display: block; font-weight: 600; }
 .cfp-savebar .btn { flex-shrink: 0; background: var(--bone); border-color: var(--bone); color: var(--game-primary-dark); }
 .cfp-savebar .btn:hover { background: #fff; border-color: #fff; color: var(--game-primary-dark); }
 .cfp-savebar .btn:focus-visible { outline: 2px solid var(--game-accent-light); outline-offset: 2px; }
@@ -20731,6 +20740,28 @@ details[open] > summary > .cfp-lb-caret { transform: rotate(180deg); }
 .cfp-line.is-win .cfp-line-state { color: var(--success); }
 .cfp-line.is-loss .cfp-line-state, .cfp-line.is-missed .cfp-line-state { color: var(--danger); }
 
+/* --- The notice: a draft does not count. The room's one filled block, so it
+   is read before the ladder under it --- */
+.cfp-notice {
+  margin-bottom: 1.25rem;
+  padding: 1.1rem 1.25rem 1.2rem;
+  background: var(--game-primary-dark);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-news);
+  color: var(--text-on-dark);
+}
+.cfp-notice p { margin: 0; max-width: 68ch; }
+.cfp-notice p + p { margin-top: .6rem; }
+.cfp-notice .cfp-notice-title {
+  margin: 0 0 .35rem;
+  font-family: var(--font-teko);
+  font-weight: 600;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  text-wrap: balance;
+  color: var(--text-on-dark);
+}
+
 /* --- The preview: early lines to look at, outlined and never filled --- */
 .cfp-preview-list {
   list-style: none;
@@ -20800,7 +20831,7 @@ details.cfp-reveal[open] > .cfp-reveal-summary { border-radius: var(--radius-lg)
 @media (max-width: 575.98px) {
   .cfp-row { gap: .75rem; padding: .9rem .75rem; }
   .cfp-side-face { padding-inline: .6rem; }
-  .cfp-savebar { padding-inline: .75rem; }
+  .cfp-savebar, .cfp-notice { padding-inline: .75rem; }
   .cfp-board-body { padding-inline: .5rem; }
   .cfp-table th, .cfp-table td { padding-inline: .4rem; }
   .cfp-reveal .card-body { padding: 1rem .6rem; }

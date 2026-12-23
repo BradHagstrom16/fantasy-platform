@@ -52,7 +52,10 @@
   {% else %}
   {% set s = g.sheet %}
   <div class="summons">
-    {% if s.settled %}
+    {# A draft nobody saved has only missed picks behind it, so while a game is
+       still open the warning keeps the points' place. #}
+    {% set draft_owed = s.drafted and s.next_lock %}
+    {% if s.settled and not draft_owed %}
     {# A label over a value stays above it (ADR-076). #}
     <div class="summons-eyebrow summons-eyebrow--info">◇ {{ g.rnd.name }}{% if g.rnd.multiplier > 1 %} &middot; x{{ g.rnd.multiplier }}{% endif %} &middot; {{ s.record }}</div>
     <div class="hl-points" role="img" aria-label="{{ s.round_points }} of {{ s.round_max }} points">
@@ -61,6 +64,7 @@
     {% else %}
     <div class="summons-line">
       {%- if not s.next_lock %}Every game has kicked off.
+      {%- elif s.drafted %}Your draft is not saved.
       {%- elif not s.saved %}Your sheet is blank.
       {%- elif s.unpicked %}{{ s.unpicked }} pick{{ '' if s.unpicked == 1 else 's' }} still open.
       {%- else %}Your sheet is full.{% endif -%}
@@ -68,7 +72,7 @@
     <div class="summons-dateline summons-dateline--info">◇ {% if s.next_lock %}Next lock: {{ s.next_lock|ct('%A at %-I:%M %p CT') }}{% else %}{{ s.live_points }} points in play{% endif %}</div>
     {% endif %}
     {{ board(s) }}
-    {% if s.settled and s.pending %}
+    {% if s.settled and s.pending and not draft_owed %}
     <div class="summons-meta">
       <span><span class="num">{{ s.pending }}</span> to play</span>
       {%- if s.live_points %}<span><span class="num">{{ s.live_points }}</span> points still live</span>{% endif %}

@@ -56,14 +56,27 @@ def is_locked(game: CfpGame, now) -> bool:
     return now >= game.kickoff
 
 
+def side_line(game: CfpGame, side: Side) -> float:
+    """The number a side is taken at: its own spread, or the total."""
+    if side in (Side.OVER, Side.UNDER):
+        return game.total_points
+    return game.home_spread if side is Side.HOME else -game.home_spread
+
+
+def line_text(market: Market, line: float) -> str:
+    """'-19.5', 'PK' or '43'."""
+    if market is Market.TOTAL:
+        return f'{line:g}'
+    return 'PK' if line == 0 else f'{line:+g}'
+
+
 def side_label(game: CfpGame, side: Side) -> str:
     """'Texas Longhorns -19.5' / 'Over 43'."""
+    line = side_line(game, side)
     if side in (Side.OVER, Side.UNDER):
-        return f'{side.value.capitalize()} {game.total_points:g}'
-    is_home = side is Side.HOME
-    team = game.home_team if is_home else game.away_team
-    number = game.home_spread if is_home else -game.home_spread
-    return f'{team} PK' if number == 0 else f'{team} {number:+g}'
+        return f'{side.value.capitalize()} {line_text(Market.TOTAL, line)}'
+    team = game.home_team if side is Side.HOME else game.away_team
+    return f'{team} {line_text(Market.SPREAD, line)}'
 
 
 def _markets(games) -> list[tuple[CfpGame, Market]]:

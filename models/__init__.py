@@ -67,6 +67,7 @@ from games.docket.models import (
 
 # CFP Confidence Pool models
 from games.cfp.models import (
+    CfpDraftPick,
     CfpEnrollment,
     CfpGame,
     CfpPick,
@@ -75,6 +76,7 @@ from games.cfp.models import (
 )
 
 __all__ = [
+    'CfpDraftPick',
     'CfpEnrollment',
     'CfpGame',
     'CfpPick',

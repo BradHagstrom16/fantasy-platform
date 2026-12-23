@@ -14,6 +14,7 @@ from sqlalchemy.orm import joinedload
 
 from extensions import db
 from games.cfp.models import CfpEnrollment, CfpGame
+from games.cfp.services.draft import has_unsaved_draft
 from games.cfp.services.importer import DOCKET_ROUND
 from games.cfp.services.payment import payment_nudge_for
 from games.cfp.services.rounds import SEASON_YEAR, Round, round_games
@@ -50,7 +51,8 @@ def announce_round(rnd: Round, now: datetime) -> int | None:
     for enrollment in enrollments:
         user = enrollment.user
         letter = open_letter(
-            rnd, ahead, payment_nudge_for(enrollment, bool(user.is_admin)))
+            rnd, ahead, payment_nudge_for(enrollment, bool(user.is_admin)),
+            drafted=has_unsaved_draft(user.id, rnd.number))
         letters.append((user.id, user.email, letter.subject, *render_letter(letter)))
 
     sent = 0
@@ -81,23 +83,33 @@ def _line(game: CfpGame) -> str:
             f'{side_label(game, Side.HOME)}, over/under {game.total_points:g}')
 
 
-def open_letter(rnd: Round, ahead: list[CfpGame], nudge) -> Letter:
+def open_letter(rnd: Round, ahead: list[CfpGame], nudge, *, drafted=False) -> Letter:
+    """``drafted``: the member's sheet is filled in from a draft they have not
+    saved, so the letter leads with what they still have to do."""
     locks = format_deadline_short(ahead[0].kickoff)
     source = ('The lines are the same ones on the Docket this week.'
               if rnd.number == DOCKET_ROUND else
               "The lines are the sportsbooks' from when the round posted. They never move.")
+    lede = [f'Every number pays x{rnd.multiplier} this round, so your {rnd.picks} '
+            f'is worth {rnd.top_points} points. {source}']
+    fresh = 'Every round starts with a new sheet. '
+    if drafted:
+        lede.insert(0, 'Your draft is filled in on your sheet at the final lines, but it '
+                       'does not count until you save it. Check the lines, then press '
+                       'Save Sheet. If a game kicks off first, its picks score 0, even if '
+                       'you drafted them.')
+        fresh = ''
     return Letter(
         subject=f'Picks are open: CFP, {rnd.name}',
         headline=f'CFP Confidence, {rnd.name}: your sheet is open',
         game_slug='cfp',
         season=SEASON_YEAR,
         preheader=f'The first game locks {locks}.',
-        lede=[f'Every number pays x{rnd.multiplier} this round, so your {rnd.picks} '
-              f'is worth {rnd.top_points} points. {source}'],
+        lede=lede,
         facts=[('Deadline', locks)],
         extras=[items_block([_line(game) for game in ahead], title='On the board')],
         cta=('Open Your Sheet', f'{site_url()}/cfp/?round={rnd.number}'),
-        supporting=['Every round starts with a new sheet. Each game locks at its own '
-                    'kickoff, and a pick left open then scores 0.'],
+        supporting=[f'{fresh}Each game locks at its own kickoff, and a pick left open '
+                    'then scores 0.'],
         notes=[tab_block(nudge, 'cfp')],
     )

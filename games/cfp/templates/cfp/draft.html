@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}{{ rnd.name }} Draft · CFP Confidence Pool{% endblock %}
+
+{#- The sheet's ladder on the early lines. Everything around it says two
+    things: these lines change, and nothing here counts. -#}
+{% block content %}
+{% set day = preview.posts_on.strftime('%A, %b %-d') %}
+<div class="page-hero cfp-hero">
+    <div class="container">
+        <h1>{{ rnd.name }} Draft</h1>
+        <p class="lead mb-0">Rank your picks early. This is a draft, and it does not
+            count yet.</p>
+    </div>
+</div>
+
+<div class="container cfp-page">
+    <section class="cfp-notice" aria-labelledby="cfp-notice-title">
+        {% if preview.late %}
+        <h2 class="cfp-notice-title" id="cfp-notice-title">These lines will change</h2>
+        <p>Every spread and total here is an early line. The final ones are running
+            late, and they replace these as soon as they post. Your sheet then opens
+            with this draft filled in.</p>
+        {% else %}
+        <h2 class="cfp-notice-title" id="cfp-notice-title">These lines change {{ day }}</h2>
+        <p>Every spread and total here is an early line. The final ones replace them on
+            {{ day }}, and your sheet opens with this draft filled in.</p>
+        {% endif %}
+        <p>Check the new lines, then press Save Sheet before the first game kicks off,
+            {{ next_lock|ct('%A, %b %-d at %-I:%M %p CT') }}. <strong>If a game kicks off
+            before you save your sheet, its picks score 0, even if you drafted them.</strong></p>
+    </section>
+
+    <p class="cfp-status">The number on a pick is the points it pays if it wins, times {{ rnd.multiplier }}
+        this round. Use each number once.</p>
+
+    {% with action=url_for('cfp.draft'), is_draft=true,
+            lines_change='These lines will change' if preview.late
+                         else 'Lines change ' ~ preview.posts_on.strftime('%a, %b %-d') %}
+    {% include 'cfp/_ladder.html' %}
+    {% endwith %}
+    <p class="cfp-fine">Early lines as of {{ preview.as_of|ct('%a, %b %-d at %-I:%M %p CT') }}.
+        They update every morning. Nobody else can see your draft.
+        <a href="{{ url_for('cfp.index') }}">Back to your sheet</a></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cfp-sheet.js') }}?v={{ asset_version }}" defer></script>
+{% endblock %}

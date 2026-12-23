@@ -1,5 +1,7 @@
-/* The CFP sheet (games/cfp/templates/cfp/sheet.html). Enhancement only: the
-   form saves without it, and the server checks every number either way.
+/* The CFP ladder (games/cfp/templates/cfp/_ladder.html), on the sheet and on
+   the draft. Enhancement only: the form saves without it, and the server
+   checks every number either way. A sheet filled in from a draft
+   (data-unsaved) starts out unsaved.
 
    Giving a pick a number puts it at that rung and slides the open picks in
    between by one, so nothing falls from the top to the bottom and the open
@@ -12,7 +14,7 @@
   var note = form.querySelector('[data-note]');
   var multiplier = Number(form.dataset.multiplier);
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var dirty = false;
+  var dirty = 'unsaved' in form.dataset;
 
   function rows() { return Array.from(ladder.querySelectorAll('[data-row]')); }
   function select(row) { return row.querySelector('[data-num]'); }
@@ -29,7 +31,7 @@
   function describe() {
     var open = openRows();
     var made = open.filter(function (row) { return row.querySelector('input:checked'); }).length;
-    note.textContent = made + ' of ' + open.length + ' open picks made' + (dirty ? '. Not saved yet' : '');
+    note.textContent = made + ' of ' + open.length + ' ' + form.dataset.counted + (dirty ? '. Not saved yet' : '');
   }
 
   function paint() {

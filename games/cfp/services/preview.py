@@ -1,4 +1,5 @@
-"""The quarterfinals preview: early lines to look at, never to pick on.
+"""The quarterfinals preview: early lines to look at and to draft on
+(``services/draft.py``), never to pick on.
 
 The quarterfinals post on the Docket's locked lines, ten days after the first
 round ends. Until then the room shows the matchups at the market's current
