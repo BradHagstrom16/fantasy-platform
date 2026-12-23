@@ -24,9 +24,13 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pip-audit==2.10.1
-      # The two files together name every package production installs, each at an
-      # exact version, so nothing needs resolving (--no-deps --disable-pip).
-      # requirements-dev.txt is left out: its tools never reach the server.
+      # Audit what deploy.sh installs, by installing it the same way. Reading
+      # constraints.txt directly would also audit the test tools it pins, which
+      # never reach the server.
+      - run: |
+          python -m venv "$RUNNER_TEMP/prod"
+          "$RUNNER_TEMP/prod/bin/pip" install --quiet -r requirements.txt -c constraints.txt
+          "$RUNNER_TEMP/prod/bin/pip" freeze > "$RUNNER_TEMP/prod.txt"
       # An advisory with no fix that this app cannot reach: --ignore-vuln <ID>,
       # with the reason beside it.
-      - run: pip-audit --no-deps --disable-pip -r requirements.txt -r constraints.txt
+      - run: pip-audit --no-deps --disable-pip -r "$RUNNER_TEMP/prod.txt"
