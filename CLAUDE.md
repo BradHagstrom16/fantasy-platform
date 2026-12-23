@@ -20,7 +20,7 @@ A unified fantasy sports platform consolidating multiple games under one domain,
 - `games/worldcup/` — World Cup Fantasy Pool — **archived** (2026 tournament concluded 2026-07-19; permanent post-state; registry `'completed'`). Frozen.
 - `games/golf/`: The Pay Sheet (Golf One & Done, ADR-072; `short_name='Golf'` string-locked), `coming_soon` (launches ~Jan 2027), two leagues inside the one game (ADR-075). Phase L, the leagues and the SlashGolf free-tier budget gate (**the `golf-*` timer cadence**): `games/golf/CLAUDE.md`.
 
-**Engineering backlog: none.** Deferred by date: **Python 3.14 pass** (after the CFP pool closes on Jan 26 2027, when no football game is live; bump droplet venv, `test.yml` `python-version`, and `ruff.toml` `target-version` together). **The Wire** (installable app + web push) is live since 2026-09-14; its design record `docs/designs/installable-app-push.md` carries the dated deferrals in its NOT-in-scope list.
+**Engineering backlog: none.** Deferred by date: **Python 3.14 pass** (after the CFP pool closes on Jan 26 2027, when no football game is live; bump droplet venv, `test.yml` `python-version`, and `ruff.toml` `target-version` together), and with it SQLAlchemy 2.1 and sentry-sdk 3 (ADR-086). **The Wire** (installable app + web push) is live since 2026-09-14; its design record `docs/designs/installable-app-push.md` carries the dated deferrals in its NOT-in-scope list.
 
 **Production:** Live at `cccfantasy.com`. CCC design system shipped at tag `impeccable-v1`. **Any UI work invokes the `impeccable` skill.** Its loader resolves **exactly one** `DESIGN.md`: with `--target` it walks up to the nearest dir holding `PRODUCT.md` *or* `DESIGN.md`, falling back to the root only for what that dir lacks — so `--target games/<slug>/…` loads `games/<slug>/DESIGN.md` + root `PRODUCT.md` and **drops** the top-level `DESIGN.md`; no `--target` loads only the top-level pair. **Hard rule: when working any UI surface under `games/<slug>/`, read `games/<slug>/DESIGN.md` alongside the top-level `DESIGN.md`** (top-level owns cross-game/platform concerns; the per-game file owns that game's palette/accent-rank/register/primitives). Impeccable is **one user-level install**; update it via **`/update-plugins`** (also bumps the CLI and syncs the four `impeccable-*` subagents). A bare `npx impeccable update` is safe anywhere but leaves the subagents stale; a bare `npx impeccable install` in a repo can create a project copy, so a hook blocks it without `--user`. `.impeccable/config.json` (detector exceptions, each with its `--reason`), the `design.json` sidecar and `games/<slug>/.impeccable/surfaces/` briefs are committed; `config.local.json` and session output stay ignored.
 
@@ -69,7 +69,7 @@ Per-area suites are `tests/test_<game>_*.py` + `tests/test_design_*.py`. Postgre
 
 **CI runs the suite twice** (ADR-064, `.github/workflows/test.yml`): `pytest` on in-memory SQLite and `pytest-postgres` on a Postgres 18 service container (production's engine and major version), which first runs `flask db upgrade` on an empty database and then `flask db check` (fails when a model change ships without its migration).
 
-**Dependencies: exact `==` pins, never `>=` floors** (ADR-037). Anything app code imports by name is a direct dep in `requirements.txt`. **Transitives pinned in `constraints.txt`** (ADR-042); `deploy.sh` and CI install with `-c constraints.txt`; constraints resolve from `requirements-dev.txt` (the superset). Refresh recipe in `constraints.txt`'s header (the `--upgrade-strategy eager` flag is load-bearing). Held back: Werkzeug 3.2, SQLAlchemy 2.1 (beta), Flask-SQLAlchemy 4 (removes `Model.query`) — ADR-039.
+**Dependencies: exact `==` pins, never `>=` floors** (ADR-037). Anything app code imports by name is a direct dep in `requirements.txt`. **Transitives pinned in `constraints.txt`** (ADR-042); `deploy.sh` and CI install with `-c constraints.txt`; constraints resolve from `requirements-dev.txt` (the superset). Refresh recipe in `constraints.txt`'s header (the `--upgrade-strategy eager` flag is load-bearing). Held back (ADR-039, ADR-086): Werkzeug 3.2, Flask-SQLAlchemy 4 (removes `Model.query`), SQLAlchemy 2.1 (a bare `postgresql://` becomes psycopg 3), sentry-sdk 3 (drops the options that keep member data out). `.github/workflows/audit.yml` runs `pip-audit` on the production pins every Monday; it is not a required check.
 
 ---
 
@@ -185,7 +185,7 @@ deploy.sh        # one-command deploy, runs on the server
 scripts/         # utility scripts (logo rasters, 2025 history export, WC scoring audit, Docket manual unenroll, the NFL margin refit)
 tests/           # pytest suite (+ tests/test-deploy-guards.sh, a bash harness)
 docs/            # rulings, roadmaps, designs/, superpowers/{plans,specs}, archive/
-.github/workflows/  # test.yml (pytest + pytest-postgres), lint.yml (ruff) — job names are the required checks
+.github/workflows/  # test.yml (pytest + pytest-postgres), lint.yml (ruff) — job names are the required checks; audit.yml (weekly pip-audit, not required)
 instance/        # GITIGNORED local-only: sandbox seeders (seed_cfb_sandbox.py, seed_docket_*.py), the golf legacy archive DB
 ```
 

@@ -145,13 +145,13 @@ class TestRoute:
 
 
 class TestDesignLocks:
-    @staticmethod
     @pytest.fixture(scope="class")
+    @staticmethod
     def css():
         return CSS_PATH.read_text(encoding="utf-8")
 
-    @staticmethod
     @pytest.fixture(scope="class")
+    @staticmethod
     def tpl():
         return TPL_PATH.read_text(encoding="utf-8")
 
