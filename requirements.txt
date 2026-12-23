@@ -8,18 +8,19 @@ Flask-Login==0.6.3
 Flask-WTF==1.3.0
 Flask-Limiter==4.1.1
 Flask-Migrate==4.1.0
-SQLAlchemy==2.0.51
-Werkzeug==3.1.8
-python-dotenv==1.2.2
-email-validator==2.3.0
+# Held on 2.0.x: 2.1 makes a bare postgresql:// URL mean psycopg 3, which is not
+# installed here (ADR-086).
+SQLAlchemy==2.0.59
+Werkzeug==3.1.9
+python-dotenv==1.2.4
 requests==2.34.2
-gunicorn==26.0.0
-psycopg2-binary==2.9.12
+gunicorn==27.0.1
+psycopg2-binary==2.9.13
 # Backend client for the production rate-limit store (limits' RedisStorage,
 # via RATELIMIT_STORAGE_URI). Nothing else pulls it in, so it is pinned here
 # as a deliberate direct dep — same footing as psycopg2-binary: a driver the
 # app needs in prod but never imports by name. Zero transitive deps.
-redis==8.1.0
+redis==8.2.1
 # Web Push (installable-app "The Wire" — utils/push.py imports it by name). Pulls
 # py-vapid, http-ece, cryptography, aiohttp and requests; all transitives are
 # pinned in constraints.txt. VAPID keys are generated locally (`vapid --gen`),
@@ -28,7 +29,9 @@ pywebpush==2.5.0
 # Error tracking (utils/observability.py imports it by name; off while
 # SENTRY_DSN is blank). The [flask] extra adds nothing new: blinker, Flask and
 # MarkupSafe are already here, and its own urllib3/certifi are in constraints.txt.
-sentry-sdk[flask]==2.71.0
+# Held on 2.x: 3.0 removes the options utils/observability.py keeps member data
+# out with, and its defaults collect more (ADR-086).
+sentry-sdk[flask]==2.78.0
 
 # Imported directly by application code, so they are direct dependencies even
 # though pip installs them anyway as Flask transitives. Undeclared, they were
@@ -38,10 +41,7 @@ sentry-sdk[flask]==2.71.0
 #   click         app.py + the three games' cli.py (AppGroup commands)
 #   markupsafe    core/admin/announce.py, games/golf/services/reminders.py
 itsdangerous==2.2.0
-# 8.3.3, not the 8.3.1 both machines were running: <=8.3.2 is PYSEC-2026-2132,
-# a command injection via `click.edit()`. Not reachable here (no call site) but
-# fixed rather than annotated — the point of a pin is that it stays put.
-# Minimal fix version deliberately, not 8.4.x: the three games' CLIs run in
-# prod on systemd timers, so a click minor bump is its own vetted change.
-click==8.4.2
-MarkupSafe==3.0.3
+# The games' CLIs run in prod on systemd timers, so a click bump gets its own
+# look: tests/test_sync_runs.py invokes every unit's real ExecStart.
+click==8.5.1
+MarkupSafe==3.0.4
