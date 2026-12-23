@@ -12,6 +12,13 @@ from sqlalchemy.exc import IntegrityError
 from extensions import db
 from games.cfp.blueprint import cfp_bp
 from games.cfp.models import CfpEnrollment
+from games.cfp.services.draft import (
+    carried,
+    draft_board,
+    draft_rows,
+    has_draft,
+    save_draft,
+)
 from games.cfp.services.enrollment import get_enrollment, join_window_open
 from games.cfp.services.payment import payment_nudge_for, pot
 from games.cfp.services.preview import preview
@@ -105,35 +112,77 @@ def join():
                            join_closes_at=JOIN_CLOSES_AT)
 
 
-def _render_sheet(rnd, submitted=None):
-    """The sheet page. ``submitted`` is a refused form, put back as the
-    member left it."""
-    now = now_naive()
+def _ladder(rnd, sheet, now, *, submitted=None, carry=None):
+    """What the shared ladder (cfp/_ladder.html) draws. ``submitted`` is a
+    refused form, put back as the member left it; ``carry`` is a draft laid on
+    a sheet that has not been saved."""
     rows = []
-    for row in sheet_rows(current_user.id, rnd.number, now) if rnd else []:
-        side, rank = (row.side.value if row.side else None), row.rank
+    for row in sheet:
+        side, rank, moved = (row.side.value if row.side else None), row.rank, None
+        if carry and not row.locked:
+            drafted = carry[row.key]
+            side, rank = (drafted.side.value if drafted.side else None), drafted.rank
+            moved = drafted.moved
         if submitted and not row.locked:
             raw_side, raw_rank = submitted.get((row.game.id, row.market.value), (None, None))
             side = raw_side or None
             with suppress(TypeError, ValueError):   # unreadable: keep the number on file
                 rank = int(raw_rank)
-        result = result_for(row.game, row.market.value, row.side, now)
         rows.append({
-            'row': row, 'side': side, 'rank': rank, 'result': result,
-            'value': rank * rnd.multiplier,
-            'points': points_for(result, row.rank, rnd.number) if result else None,
+            'row': row, 'side': side, 'rank': rank, 'moved': moved,
+            'result': None, 'points': None, 'value': rank * rnd.multiplier,
         })
     rows.sort(key=lambda r: -r['rank'])
     open_rows = [r for r in rows if not r['row'].locked]
+    return {
+        'rnd': rnd, 'rows': rows,
+        'open_numbers': sorted((r['row'].rank for r in open_rows), reverse=True),
+        'unpicked': sum(1 for r in open_rows if r['side'] is None),
+        'next_lock': min((r['row'].game.kickoff for r in open_rows), default=None),
+    }
+
+
+def _render_sheet(rnd, submitted=None):
+    if rnd is None:
+        return render_template('cfp/sheet.html', rnd=None)
+    now = now_naive()
+    early = preview(now)
+    drafting = draft_board(now) is not None
+    sheet = sheet_rows(current_user.id, rnd.number, now)
+    carry = carried(current_user.id, rnd, sheet)
+    ladder = _ladder(rnd, sheet, now, submitted=submitted, carry=carry)
+    for r in ladder['rows']:
+        row = r['row']
+        r['result'] = result_for(row.game, row.market.value, row.side, now)
+        if r['result']:
+            r['points'] = points_for(r['result'], row.rank, rnd.number)
     return render_template(
-        'cfp/sheet.html', rnd=rnd, rows=rows, posted_rounds=_posted_rounds(),
-        preview=preview(now),
-        open_numbers=sorted((r['row'].rank for r in open_rows), reverse=True),
-        unpicked=sum(1 for r in open_rows if r['side'] is None),
-        saved=bool(rnd) and has_sheet(current_user.id, rnd.number),
-        next_lock=min((r['row'].game.kickoff for r in open_rows), default=None),
-        round_points=sum(r['points'] or 0 for r in rows),
-        any_settled=any(r['result'] for r in rows))
+        'cfp/sheet.html', **ladder, posted_rounds=_posted_rounds(),
+        preview=early, drafting=drafting,
+        drafted=drafting and has_draft(current_user.id, early['round'].number),
+        carry=carry, moved=sum(1 for r in ladder['rows'] if r['moved']),
+        saved=has_sheet(current_user.id, rnd.number),
+        round_points=sum(r['points'] or 0 for r in ladder['rows']),
+        any_settled=any(r['result'] for r in ladder['rows']))
+
+
+def _render_draft(board, now, submitted=None):
+    early = preview(now)
+    return render_template(
+        'cfp/draft.html', preview=early,
+        **_ladder(early['round'], draft_rows(current_user.id, board), now,
+                  submitted=submitted))
+
+
+def _entries(games):
+    """The posted ladder: {(game id, market): (side, number)}, both raw."""
+    return {
+        (game.id, market): (request.form.get(f'side_{game.id}-{market}'),
+                            request.form.get(f'num_{game.id}-{market}'))
+        for game in games
+        for market in ('spread', 'total')
+        if f'num_{game.id}-{market}' in request.form
+    }
 
 
 @cfp_bp.route('/')
@@ -149,13 +198,7 @@ def save(round_number):
     rnd = next((r for r in _posted_rounds() if r.number == round_number), None)
     if rnd is None:
         abort(404)
-    entries = {
-        (game.id, market): (request.form.get(f'side_{game.id}-{market}'),
-                            request.form.get(f'num_{game.id}-{market}'))
-        for game in round_games(round_number)
-        for market in ('spread', 'total')
-        if f'num_{game.id}-{market}' in request.form
-    }
+    entries = _entries(round_games(round_number))
     try:
         late = save_sheet(current_user.id, round_number, entries)
     except SheetError as exc:
@@ -176,6 +219,42 @@ def save(round_number):
             flash('Sheet saved. You can change any pick until its game '
                   'kicks off.', 'success')
     return redirect(url_for('cfp.index', round=round_number))
+
+
+@cfp_bp.route('/draft', methods=['GET', 'POST'])
+@enrollment_required('cfp')
+def draft():
+    """The quarterfinals on the early lines. Nothing saved here counts."""
+    now = now_naive()
+    board = draft_board(now)
+    if board is None:
+        if request.method == 'POST':
+            if preview(now):
+                flash('One of the early lines is down, so that change to your draft '
+                      'was not saved. Try again tomorrow morning.', 'warning')
+            else:
+                flash('The final lines are up, so that change to your draft was not '
+                      'saved. Check your sheet, then press Save Sheet.', 'warning')
+        return redirect(url_for('cfp.index'))
+    if request.method == 'GET':
+        return _render_draft(board, now)
+
+    entries = _entries(board)
+    try:
+        save_draft(current_user.id, board, entries)
+    except SheetError as exc:
+        db.session.rollback()
+        flash(str(exc), 'error')
+        return _render_draft(board, now, submitted=entries), 409
+    unpicked = sum(1 for side, _num in entries.values() if not side)
+    still_open = (f', with {unpicked} pick{"" if unpicked == 1 else "s"} still open'
+                  if unpicked else '')
+    early = preview(now)
+    when = ('Once the final lines post, come back' if early['late'] else
+            f'Come back {early["posts_on"]:%A, %b %-d}')
+    flash(f'Draft saved{still_open}. It does not count yet. {when} to check the '
+          'final lines and save your sheet.', 'warning' if unpicked else 'success')
+    return redirect(url_for('cfp.draft'))
 
 
 @cfp_bp.route('/standings')

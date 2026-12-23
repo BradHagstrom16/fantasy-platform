@@ -117,6 +117,9 @@ The sheet is one ruled list, one row per pick, highest number on top. Never card
   rung and slides the others by one; nothing ever falls from the top to the bottom.
 - **A held side is a solid teal fill** (`.cfp-side input:checked + .cfp-side-face`).
   An open pick has two outlined sides and nothing else marks it.
+- **A drafted side is ringed on a pale wash, never filled** (`.is-draft`, on `/cfp/draft`, the same
+  ladder from `_ladder.html`): the fill means a pick that counts. Each row reads "Early spread" or
+  "Early total", and the save bar carries the day the lines change under its count.
 - **A kicked-off row** takes a pale teal wash and loses its controls. It keeps its rung.
 - **The save bar** (`.cfp-savebar`) sticks to the bottom of the screen and says how many
   picks are made and whether the sheet is saved. The button is "Save Sheet": the sheet
@@ -138,14 +141,21 @@ Green and red color the word only. Half points show ("4.5"); whole ones stay who
 - **Everyone's picks fold per game** (`details.cfp-reveal`): the newest game and any game in
   play start open; a final folds to its score line.
 
-- **The preview is read, never picked** (`.cfp-preview-list`, on the sheet page between rounds 1
-  and 2): one ruled list, a game a row, with the favorite's spread and the total in teal Teko. No
-  number, no outlined side, no fill: those mean a pick. The line above says the lines will move
-  and when the final ones post; the line below says when they were read.
+- **The preview is read, and drafted on its own page** (`.cfp-preview-list`, on the sheet page
+  between rounds 1 and 2): one ruled list, a game a row, with the favorite's spread and the total
+  in teal Teko. No number, no outlined side, no fill: those mean a pick. The line above says the
+  lines will move and when the final ones post; the line below says when they were read, and the
+  one button opens the draft.
+- **The notice is the room's one filled block** (`.cfp-notice`, deep teal, bone type): above the
+  draft ("These lines change Tuesday, Dec 29") and above a sheet filled in from one ("Your draft is
+  not saved yet"). It says what changes, what to do and what happens otherwise. Use it for nothing
+  else. A pick whose line moved names the old one under its game (`.cfp-moved`).
 
 ## 4. Voice
 
 Plain. This room borrows none of the Docket's court terms. Say pick, number, sheet, lock.
+"Number" is always the one on a pick, never a spread or a total: those are lines. A "draft"
+is never a sheet, and only a sheet counts.
 "x2" is written with a plain x. No label sits above a heading (ADR-066).
 
 ## 5. The lounge

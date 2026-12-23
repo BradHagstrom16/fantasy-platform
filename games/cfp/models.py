@@ -1,10 +1,11 @@
 """
 CFP Confidence Pool — Database Models
 =====================================
-Five tables and no results table: standings are derived from picks and
-final scores on every read (services/standings.py). The fourth only tracks
-which sheet receipts are owed (services/receipts.py); the fifth holds the
-early lines nobody can pick on (services/preview.py).
+Six tables and no results table: standings are derived from picks and
+final scores on every read (services/standings.py). CfpSheetReceipt only
+tracks which sheet receipts are owed (services/receipts.py); CfpPreviewLine
+holds early lines (services/preview.py) and CfpDraftPick the drafts made on
+them, which never count (services/draft.py).
 
 Every datetime column stores naive UTC (the Docket's D6 contract).
 """
@@ -107,9 +108,10 @@ class CfpGame(db.Model):
 
 class CfpPreviewLine(db.Model):
     """One matchup of a round that has not posted, at the market's early lines
-    (services/preview.py). Look-only: nothing picks, grades or mails from it,
-    and unlike a ``CfpGame`` it is rewritten every morning. ``slot`` is the
-    game's place in ``rounds.matchup_slots``. A market with no line is NULL.
+    (services/preview.py). Nothing grades or mails from it, only a draft can be
+    made on it, and unlike a ``CfpGame`` it is rewritten every morning. ``slot``
+    is the game's place in ``rounds.matchup_slots``. A market with no line is
+    NULL.
     """
     __tablename__ = 'cfp_preview_line'
 
@@ -131,6 +133,47 @@ class CfpPreviewLine(db.Model):
 
     def __repr__(self):
         return f'<CfpPreviewLine R{self.round_number} {self.away_team} @ {self.home_team}>'
+
+
+class CfpDraftPick(db.Model):
+    """One market of a member's draft on the early lines (services/draft.py).
+    It never counts: the real sheet opens filled in from it, and only a save
+    there writes a ``CfpPick``.
+
+    ``choice`` is the team's name on a spread, else 'over' or 'under', and
+    NULL while open. Never 'home' or 'away': the early board and the final one
+    can disagree on who is home. ``line`` is the choice's own number when the
+    draft was saved.
+    """
+    __tablename__ = 'cfp_draft_pick'
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey('users.id'), nullable=False)
+    season_year = db.Column(db.Integer, nullable=False)
+    round_number = db.Column(db.Integer, nullable=False)
+    slot = db.Column(db.Integer, nullable=False)
+    market = db.Column(db.String(10), nullable=False)   # 'spread' | 'total'
+    choice = db.Column(db.String(100), nullable=True)
+    line = db.Column(db.Float, nullable=True)
+    rank = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=_utc_now)
+
+    user = db.relationship('User', foreign_keys=[user_id])
+
+    __table_args__ = (
+        db.UniqueConstraint('user_id', 'season_year', 'round_number', 'slot', 'market',
+                            name='uq_cfp_draft_pick_user_market'),
+        db.UniqueConstraint('user_id', 'season_year', 'round_number', 'rank',
+                            name='uq_cfp_draft_pick_user_round_rank'),
+        db.CheckConstraint('rank >= 1', name='ck_cfp_draft_pick_rank_positive'),
+        db.CheckConstraint('(choice IS NULL) = (line IS NULL)',
+                           name='ck_cfp_draft_pick_choice_has_line'),
+    )
+
+    def __repr__(self):
+        return (f'<CfpDraftPick u{self.user_id} R{self.round_number} '
+                f'#{self.rank} {self.market}/{self.choice}>')
 
 
 class CfpPick(db.Model):

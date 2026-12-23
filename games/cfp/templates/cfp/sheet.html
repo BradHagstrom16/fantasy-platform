@@ -3,13 +3,6 @@
 
 {% block title %}{{ rnd.name ~ ' Sheet' if rnd else 'Your Sheet' }} · CFP Confidence Pool{% endblock %}
 
-{#- The sheet is a ladder: one row per pick, highest number on top. The
-    number is the control. Without the script every select and radio still
-    works and the server checks the numbers; static/js/cfp-sheet.js only
-    moves a pick to its rung and slides the others by one. -#}
-
-{% macro side_text(label) %}{% set team, number = label.rsplit(' ', 1) %}<span class="cfp-side-team">{{ team }}</span> <span class="cfp-side-num">{{ number }}</span>{% endmacro %}
-
 {% block content %}
 <div class="page-hero cfp-hero">
     <div class="container">
@@ -32,10 +25,20 @@
     {% if rnd %}
     {{ round_tabs(posted_rounds, rnd, 'cfp.index') }}
 
+    {% if carry %}
+    <section class="cfp-notice" aria-labelledby="cfp-notice-title">
+        <h2 class="cfp-notice-title" id="cfp-notice-title">Your draft is not saved yet</h2>
+        <p>The final lines are up, and
+            {% if moved %}{{ moved }} of your picks {{ 'has' if moved == 1 else 'have' }} a new line{% else %}none of your drafted lines moved{% endif %}.
+            Check your picks, then press Save Sheet.
+            <strong>Until you do, nothing here counts.</strong></p>
+    </section>
+    {% endif %}
+
     <p class="cfp-status">
         {% if any_settled %}<strong>{{ round_points|pts }}</strong> point{{ '' if round_points == 1 else 's' }} so far this round.{% endif %}
         {% if next_lock %}
-            {% if not saved %}<strong>Nothing is saved yet.</strong>{% elif unpicked %}<strong>{{ unpicked }} pick{{ '' if unpicked == 1 else 's' }} still open.</strong>{% endif %}
+            {% if carry %}{% elif not saved %}<strong>Nothing is saved yet.</strong>{% elif unpicked %}<strong>{{ unpicked }} pick{{ '' if unpicked == 1 else 's' }} still open.</strong>{% endif %}
             Next lock: {{ next_lock|ct('%A, %b %-d at %-I:%M %p CT') }}. Each game's two picks lock at its own kickoff.
         {% else %}
             Every game has kicked off. <a href="{{ url_for('cfp.board', round=rnd.number) }}">See the standings</a>.
@@ -43,12 +46,15 @@
     </p>
 
     {% if preview %}
-    {#- Look-only: no control, no number, nothing that reads as a pick. -#}
+    {#- Read here, drafted on its own page: no control, no number, nothing
+        that reads as a pick. -#}
     <section class="cfp-preview" aria-labelledby="cfp-preview-title">
         <h2 class="cfp-heading" id="cfp-preview-title">{{ preview.round.name }} preview</h2>
         <p class="cfp-status">Early lines, and they will move. {% if preview.late %}Final lines are
             running late. Picks open as soon as they post.{% else %}Final lines post
-            {{ preview.posts_on.strftime('%A, %b %-d') }}, and picks open then.{% endif %}</p>
+            {{ preview.posts_on.strftime('%A, %b %-d') }}, and picks open then.{% endif %}
+            {% if drafting %}You can draft yours now, then check and save them at the
+            final lines.{% endif %}</p>
         <ul class="cfp-preview-list">
             {% for g in preview.games %}
             <li class="cfp-preview-game">
@@ -62,78 +68,16 @@
             {% endfor %}
         </ul>
         <p class="cfp-fine">Lines as of {{ preview.as_of|ct('%a, %b %-d at %-I:%M %p CT') }}.</p>
+        {% if drafting %}
+        <a class="btn btn-game btn-lg" href="{{ url_for('cfp.draft') }}">{{ 'Edit' if drafted else 'Start' }} Your Draft</a>
+        {% endif %}
     </section>
     <h2 class="cfp-heading">Your {{ rnd.name }} sheet</h2>
     {% endif %}
 
-    <form method="POST" action="{{ url_for('cfp.save', round_number=rnd.number) }}"
-          class="cfp-form" autocomplete="off" data-cfp-sheet data-multiplier="{{ rnd.multiplier }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        {#- The column head says what the big number is. In round 1 it is the
-            points outright; from round 2 it is the number, and each row's
-            worth line under it says the points. Every control carries the
-            same word in its own label, so the head is for the eye only. -#}
-        {% set num_word = 'Points' if rnd.multiplier == 1 else 'Number' %}
-        <div class="cfp-ladder-head" aria-hidden="true">
-            <span class="cfp-ladder-head-num">{{ num_word }}</span>
-            <span>Your pick{% if rnd.multiplier > 1 %} · each number pays x{{ rnd.multiplier }}{% endif %}</span>
-        </div>
-        <ol class="cfp-ladder">
-            {% for r in rows %}
-            {% set row = r.row %}{% set game = row.game %}
-            {% set kind = 'Spread' if row.market.value == 'spread' else 'Total' %}
-            {% set matchup = game.away_team ~ ' at ' ~ game.home_team %}
-            <li class="cfp-row{% if row.locked %} is-locked{% endif %}{% if r.result %} is-{{ r.result }}{% endif %}" data-row>
-                <div class="cfp-num">
-                    {% if row.locked %}
-                    <span class="cfp-num-fixed"><span class="visually-hidden">{{ num_word }} </span>{{ r.rank }}</span>
-                    {% else %}
-                    <button type="button" class="cfp-move-btn" data-dir="up" hidden aria-label="Move up: {{ matchup }}, {{ kind|lower }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
-                    <select class="cfp-num-select" name="num_{{ row.key }}" data-num
-                            aria-label="{{ num_word }} on {{ matchup }}, {{ kind|lower }}">
-                        {% for n in open_numbers %}
-                        <option value="{{ n }}"{% if n == r.rank %} selected{% endif %}>{{ n }}</option>
-                        {% endfor %}
-                    </select>
-                    <button type="button" class="cfp-move-btn" data-dir="down" hidden aria-label="Move down: {{ matchup }}, {{ kind|lower }}"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
-                    {% endif %}
-                    {% if rnd.multiplier > 1 %}
-                    <span class="cfp-worth"><span data-worth>{{ r.value }}</span> pts</span>
-                    {% endif %}
-                </div>
-                <div class="cfp-body">
-                    {% if row.locked %}
-                    <p class="cfp-case">{{ matchup }}
-                        <span class="cfp-when">{{ kind }}{% if game.is_final %} · Final {{ game.away_score }}-{{ game.home_score }}{% elif game.no_contest %} · No Contest{% endif %}</span></p>
-                    <p class="cfp-held">
-                        <span class="cfp-held-pick">{% if row.side %}{{ side_text(dict(row.sides)[row.side.value]) }}{% else %}No pick made{% endif %}</span>
-                        <span class="cfp-verdict">{% if r.result %}{{ result_words[r.result] }} · {{ r.points|pts }} pt{{ '' if r.points == 1 else 's' }}{% else %}Locked{% endif %}</span>
-                    </p>
-                    {% else %}
-                    <fieldset>
-                        <legend class="cfp-case">{{ matchup }}
-                            <span class="cfp-when">{{ kind }} · {{ game.kickoff|ct('%a %-I:%M %p CT') }}</span></legend>
-                        <div class="cfp-sides">
-                            {% for value, label in row.sides %}
-                            <label class="cfp-side">
-                                <input type="radio" name="side_{{ row.key }}" value="{{ value }}"{% if r.side == value %} checked{% endif %}>
-                                <span class="cfp-side-face">{{ side_text(label) }}</span>
-                            </label>
-                            {% endfor %}
-                        </div>
-                    </fieldset>
-                    {% endif %}
-                </div>
-            </li>
-            {% endfor %}
-        </ol>
-        {% if open_numbers %}
-        <div class="cfp-savebar">
-            <p class="cfp-savebar-note" data-note role="status">{{ open_numbers|length - unpicked }} of {{ open_numbers|length }} open picks made</p>
-            <button type="submit" class="btn btn-game btn-lg">Save Sheet</button>
-        </div>
-        {% endif %}
-    </form>
+    {% with action=url_for('cfp.save', round_number=rnd.number), is_draft=false %}
+    {% include 'cfp/_ladder.html' %}
+    {% endwith %}
     <p class="cfp-fine">Lines never move once posted. A pick left open at kickoff
         scores 0 and its number is spent. <a href="{{ url_for('cfp.rules') }}">All the rules</a></p>
     {% endif %}

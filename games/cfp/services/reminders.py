@@ -17,6 +17,7 @@ from sqlalchemy.orm import joinedload
 
 from extensions import db
 from games.cfp.models import CfpEnrollment, CfpGame
+from games.cfp.services.draft import has_unsaved_draft
 from games.cfp.services.rounds import SEASON_YEAR, Round, current_round, round_games
 from games.cfp.services.sheet import has_sheet, sheet_rows
 from models.user import User
@@ -57,10 +58,12 @@ class GameDay:
 
 @dataclass(frozen=True)
 class Owed:
-    """One member and what they have left open on a game day."""
+    """One member and what they have left open on a game day. ``has_draft``: a
+    draft they never saved as a sheet, which counts for nothing."""
     user: User
     items: list[str]
     has_sheet: bool
+    has_draft: bool
 
 
 def next_game_day(now) -> GameDay | None:
@@ -135,7 +138,8 @@ def reminder_recipients(day: GameDay, now) -> list[Owed]:
                 user=enrollment.user,
                 items=[_item(game, unpicked[game.id])
                        for game in day.games if game.id in unpicked],
-                has_sheet=has_sheet(enrollment.user_id, day.round.number)))
+                has_sheet=has_sheet(enrollment.user_id, day.round.number),
+                has_draft=has_unsaved_draft(enrollment.user_id, day.round.number)))
     return owed
 
 
@@ -150,6 +154,9 @@ def sheet_url(day: GameDay) -> str:
 
 
 def owed_sentence(owed: Owed, day: GameDay) -> str:
+    if owed.has_draft:
+        return (f'Your {day.round.name} draft is filled in on your sheet, but it does '
+                'not count until you save it.')
     if not owed.has_sheet:
         return f'You have not saved a {day.round.name} sheet yet.'
     return f'Your {day.round.name} sheet still has an open pick.'

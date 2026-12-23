@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from extensions import db
 from games.cfp.models import CfpGame
+from games.cfp.services.draft import has_unsaved_draft
 from games.cfp.services.enrollment import get_enrollment
 from games.cfp.services.record import pts, record_text
 from games.cfp.services.rounds import JOIN_CLOSES_AT, ROUNDS, SEASON_YEAR, current_round
@@ -97,6 +98,7 @@ def _sheet_summary(user_id: int, rnd) -> dict:
     return {
         'tiles': tiles, 'label': label,
         'saved': has_sheet(user_id, rnd.number),
+        'drafted': has_unsaved_draft(user_id, rnd.number),
         'unpicked': sum(1 for r in open_rows if r.side is None),
         'next_lock': min((r.game.kickoff for r in open_rows), default=None),
         'settled': len(settled),

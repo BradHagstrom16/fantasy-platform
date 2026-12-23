@@ -61,6 +61,7 @@
     {% else %}
     <div class="summons-line">
       {%- if not s.next_lock %}Every game has kicked off.
+      {%- elif s.drafted %}Your draft is not saved.
       {%- elif not s.saved %}Your sheet is blank.
       {%- elif s.unpicked %}{{ s.unpicked }} pick{{ '' if s.unpicked == 1 else 's' }} still open.
       {%- else %}Your sheet is full.{% endif -%}
