@@ -156,7 +156,8 @@ def sheet_url(day: GameDay) -> str:
 def owed_sentence(owed: Owed, day: GameDay) -> str:
     if owed.has_draft:
         return (f'Your {day.round.name} draft is filled in on your sheet, but it does '
-                'not count until you save it.')
+                'not count until you save it. If a game kicks off first, its picks '
+                'score 0, even if you drafted them.')
     if not owed.has_sheet:
         return f'You have not saved a {day.round.name} sheet yet.'
     return f'Your {day.round.name} sheet still has an open pick.'

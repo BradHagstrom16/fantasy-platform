@@ -180,7 +180,8 @@ variable or hex crosses in (`tests/test_lounge_accent_firewall.py`).
   reach every tile, and adjacent hit areas meet at the gap without overlapping.
 - **Once a pick settles, the round's points lead** (`.hl-points`: "16 of 36 points", the record
   over it as a ◇ label over a value), and "to play · points still live" sits under the board
-  until the round is decided. Before that the sentence stays.
+  until the round is decided. Before that the sentence stays. "Your draft is not saved." outranks
+  the points until every game has locked: a member who never saved has only missed picks to count.
 
 ## 6. Letters
 

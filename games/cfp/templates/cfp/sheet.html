@@ -30,8 +30,10 @@
         <h2 class="cfp-notice-title" id="cfp-notice-title">Your draft is not saved yet</h2>
         <p>The final lines are up, and
             {% if moved %}{{ moved }} of your picks {{ 'has' if moved == 1 else 'have' }} a new line{% else %}none of your drafted lines moved{% endif %}.
-            Check your picks, then press Save Sheet.
-            <strong>Until you do, nothing here counts.</strong></p>
+            Check your picks, then press Save Sheet before
+            {{ next_lock|ct('%A, %b %-d at %-I:%M %p CT') }}.</p>
+        <p><strong>Until you save, nothing here counts. If a game kicks off first, its
+            picks score 0, even if you drafted them.</strong></p>
     </section>
     {% endif %}
 

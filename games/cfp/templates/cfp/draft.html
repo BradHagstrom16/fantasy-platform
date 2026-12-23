@@ -20,19 +20,18 @@
         <h2 class="cfp-notice-title" id="cfp-notice-title">These lines will change</h2>
         <p>Every spread and total here is an early line. The final ones are running
             late, and they replace these as soon as they post. Your sheet then opens
-            with this draft filled in. Check the new lines, then press Save Sheet.
-            <strong>A draft you never save as your sheet scores 0.</strong></p>
+            with this draft filled in.</p>
         {% else %}
         <h2 class="cfp-notice-title" id="cfp-notice-title">These lines change {{ day }}</h2>
         <p>Every spread and total here is an early line. The final ones replace them on
-            {{ day }}, and your sheet opens with this draft filled in. Check the new
-            lines, then press Save Sheet. <strong>A draft you never save as your sheet
-            scores 0.</strong></p>
+            {{ day }}, and your sheet opens with this draft filled in.</p>
         {% endif %}
+        <p>Check the new lines, then press Save Sheet before the first game kicks off,
+            {{ next_lock|ct('%A, %b %-d at %-I:%M %p CT') }}. <strong>If a game kicks off
+            before you save your sheet, its picks score 0, even if you drafted them.</strong></p>
     </section>
 
-    <p class="cfp-status">The first game locks {{ next_lock|ct('%A, %b %-d at %-I:%M %p CT') }}.
-        The number on a pick is the points it pays if it wins, times {{ rnd.multiplier }}
+    <p class="cfp-status">The number on a pick is the points it pays if it wins, times {{ rnd.multiplier }}
         this round. Use each number once.</p>
 
     {% with action=url_for('cfp.draft'), is_draft=true,

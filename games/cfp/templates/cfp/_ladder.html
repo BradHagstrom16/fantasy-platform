@@ -60,7 +60,7 @@
                         <span class="cfp-when">{{ kind }} · {{ game.kickoff|ct('%a %-I:%M %p CT') }}</span>
                         {%- if r.moved %}<span class="cfp-moved">{{ r.moved }}</span>{% endif %}</legend>
                     <div class="cfp-sides">
-                        {% for value, label in row.sides %}
+                        {% for value, label in r.sides %}
                         <label class="cfp-side">
                             <input type="radio" name="side_{{ row.key }}" value="{{ value }}"{% if r.side == value %} checked{% endif %}>
                             <span class="cfp-side-face">{{ side_text(label) }}</span>

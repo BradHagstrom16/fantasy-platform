@@ -96,7 +96,8 @@ def open_letter(rnd: Round, ahead: list[CfpGame], nudge, *, drafted=False) -> Le
     if drafted:
         lede.insert(0, 'Your draft is filled in on your sheet at the final lines, but it '
                        'does not count until you save it. Check the lines, then press '
-                       'Save Sheet.')
+                       'Save Sheet. If a game kicks off first, its picks score 0, even if '
+                       'you drafted them.')
         fresh = ''
     return Letter(
         subject=f'Picks are open: CFP, {rnd.name}',

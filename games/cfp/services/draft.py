@@ -8,17 +8,15 @@ When the round posts, the member's sheet opens filled in from the draft at the
 final lines (``carried``), and only saving that sheet makes a pick.
 """
 from dataclasses import dataclass
-from datetime import datetime
 
 from sqlalchemy import delete, select
 
 from extensions import db
 from games.cfp.models import CfpDraftPick, CfpEnrollment, CfpGame, CfpPreviewLine
 from games.cfp.services.importer import _fits
-from games.cfp.services.preview import _stored as _early_lines
-from games.cfp.services.preview import due_round
 from games.cfp.services.rounds import SEASON_YEAR, Round, matchup_slots
 from games.cfp.services.sheet import (
+    SIDES_FOR_MARKET,
     SheetError,
     SheetRow,
     _markets,
@@ -39,16 +37,17 @@ class Carry:
     moved: str | None
 
 
-def draft_board(now: datetime) -> list[CfpPreviewLine] | None:
-    """The early lines a draft can be made on: the whole round, both lines on
-    every game, none kicked off. Otherwise None, and the preview is only read."""
-    rnd = due_round(now)
-    if rnd is None:
+def draft_board(early: dict | None) -> list[CfpPreviewLine] | None:
+    """The early lines a draft can be made on, out of what ``preview`` read:
+    the whole round, both lines on every game, none kicked off. Otherwise
+    None, and the preview is only read. It takes the page's one read, so a
+    round that posts mid-request can't leave a board with no preview."""
+    if early is None:
         return None
-    lines = _early_lines(rnd)
-    whole = len(lines) == rnd.games and all(
-        line.kickoff > now and line.home_spread is not None
-        and line.total_points is not None for line in lines)
+    lines = [game['line'] for game in early['games']]
+    whole = len(lines) == early['round'].games and all(
+        line.home_spread is not None and line.total_points is not None
+        for line in lines)
     return lines if whole else None
 
 
@@ -72,18 +71,16 @@ def has_unsaved_draft(user_id: int, round_number: int) -> bool:
             and not has_sheet(user_id, round_number))
 
 
-def _choice(game: CfpGame | CfpPreviewLine, side: Side) -> str:
-    """How a draft stores a side: by team name, never by home or away."""
+def choice_for(game: CfpGame | CfpPreviewLine, side: Side) -> str:
+    """How a draft names a side, in its form and its table: by team, never by
+    home or away, which the feed can swap while the page is open."""
     return {Side.HOME: game.home_team, Side.AWAY: game.away_team}.get(side, side.value)
 
 
 def _side(game: CfpGame | CfpPreviewLine, market: Market, choice: str | None) -> Side | None:
-    """The drafted side on this game, or None when that team is not in it."""
-    if choice is None:
-        return None
-    if market is Market.TOTAL:
-        return Side(choice)
-    return {game.home_team: Side.HOME, game.away_team: Side.AWAY}.get(choice)
+    """The side a choice is on this game, or None when it is not on it."""
+    return next((side for side in SIDES_FOR_MARKET[market]
+                 if choice_for(game, side) == choice), None)
 
 
 def draft_rows(user_id: int, board: list[CfpPreviewLine]) -> list[SheetRow]:
@@ -102,7 +99,7 @@ def draft_rows(user_id: int, board: list[CfpPreviewLine]) -> list[SheetRow]:
 
 def save_draft(user_id: int, board: list[CfpPreviewLine], entries: dict) -> None:
     """Save a whole draft. ``entries`` maps (preview line id, market value) to
-    the raw (side, number) the form sent, under a sheet's own rules."""
+    the raw (choice, number) the form sent, under a sheet's own rules."""
     # One draft, one writer: a second tab waits here.
     db.session.scalar(
         select(CfpEnrollment.id)
@@ -114,12 +111,15 @@ def save_draft(user_id: int, board: list[CfpPreviewLine], entries: dict) -> None
     for line, market in markets:
         if (line.id, market.value) not in entries:
             raise SheetError('That draft is missing a pick. Reload and try again.')
-        side, rank = _parse_entry(
-            market, *entries[line.id, market.value], len(markets))
+        choice, raw_rank = entries[line.id, market.value]
+        _none, rank = _parse_entry(market, None, raw_rank, len(markets))
+        side = _side(line, market, choice)
+        if choice and side is None:
+            raise SheetError('That side is not on this board. Reload and try again.')
         picks.append(CfpDraftPick(
             user_id=user_id, season_year=SEASON_YEAR, round_number=round_number,
             slot=line.slot, market=market.value, rank=rank,
-            choice=_choice(line, side) if side else None,
+            choice=choice if side else None,
             line=side_line(line, side) if side else None))
     if len({pick.rank for pick in picks}) != len(picks):
         raise SheetError('Two picks share a number. Use each number once.')

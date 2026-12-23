@@ -20751,6 +20751,7 @@ details[open] > summary > .cfp-lb-caret { transform: rotate(180deg); }
   color: var(--text-on-dark);
 }
 .cfp-notice p { margin: 0; max-width: 68ch; }
+.cfp-notice p + p { margin-top: .6rem; }
 .cfp-notice .cfp-notice-title {
   margin: 0 0 .35rem;
   font-family: var(--font-teko);

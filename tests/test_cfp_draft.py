@@ -14,6 +14,7 @@ from games.cfp.models import (
     CfpPreviewLine,
     CfpSheetReceipt,
 )
+from games.cfp.services.draft import save_draft
 from games.cfp.services.lounge import build_lounge_context
 from games.cfp.services.rounds import matchup_slots
 from games.cfp.services.sheet import has_sheet, sheet_rows
@@ -32,6 +33,7 @@ from tests.test_cfp_reminders import FIESTA, TWO_HOURS, fire
 DEC_23 = '2026-12-23T15:00:00'
 MIAMI = 'Miami Hurricanes'
 TENNESSEE = 'Tennessee Volunteers'
+TOO_LATE = 'If a game kicks off first, its picks score 0, even if you drafted them.'
 
 
 def slot_of(*teams):
@@ -60,12 +62,14 @@ def text(response):
 def form(lines, *, sides=None, ranks=None):
     """A whole ladder: home and over on everything, 8 down to 1, unless told."""
     data = {}
-    keys = [(line.id, market) for line in lines for market in ('spread', 'total')]
-    for i, (line_id, market) in enumerate(keys):
-        data[f'num_{line_id}-{market}'] = str((ranks or range(8, 0, -1))[i])
-        side = (sides or {}).get((line_id, market), 'home' if market == 'spread' else 'over')
+    keys = [(line, market) for line in lines for market in ('spread', 'total')]
+    for i, (line, market) in enumerate(keys):
+        data[f'num_{line.id}-{market}'] = str((ranks or range(8, 0, -1))[i])
+        side = (sides or {}).get((line.id, market), 'home' if market == 'spread' else 'over')
+        if isinstance(line, CfpPreviewLine):     # a draft posts the team's name
+            side = {'home': line.home_team, 'away': line.away_team}.get(side, side)
         if side:
-            data[f'side_{line_id}-{market}'] = side
+            data[f'side_{line.id}-{market}'] = side
     return data
 
 
@@ -96,7 +100,7 @@ def as_shown(page):
     for row in re.findall(r'<li class="cfp-row.*?</li>', page):
         kind = re.search(r'<span class="cfp-when">(?:Early )?(\w+)', row).group(1).lower()
         away = re.search(r'<legend class="cfp-case">(.*?) at ', row).group(1)
-        side = re.search(r'value="(\w+)" checked', row)
+        side = re.search(r'value="([^"]+)" checked', row)
         rows[away, kind] = (int(re.search(r'value="(\d)" selected', row).group(1)),
                             side.group(1) if side else None)
     return rows
@@ -112,7 +116,10 @@ def test_the_draft_says_the_lines_change_everywhere_it_matters(client, early):
     page = text(client.get('/cfp/draft'))
     assert 'This is a draft, and it does not count yet.' in page
     assert 'These lines change Tuesday, Dec 29' in page
-    assert 'A draft you never save as your sheet scores 0.' in page
+    assert ('press Save Sheet before the first game kicks off, Wednesday, Dec 30 at '
+            '6:30 PM CT.') in page
+    assert ('If a game kicks off before you save your sheet, its picks score 0, even if '
+            'you drafted them.') in page
     assert '<span class="cfp-savebar-warning">Lines change Tue, Dec 29</span>' in page
     assert page.count('Early spread ·') == page.count('Early total ·') == 4
     assert 'Save Draft' in page and 'Save Sheet</button>' not in page
@@ -137,7 +144,7 @@ def test_a_draft_is_kept_and_counts_for_nothing(client, early):
     user = drafter(client, early, ranks=[1, 8, 2, 7, 3, 6, 4, 5],
                    sides={(early[0].id, 'spread'): 'away'})
     page = text(client.get('/cfp/draft'))
-    assert as_shown(page)[MIAMI, 'spread'] == (1, 'away')
+    assert as_shown(page)[MIAMI, 'spread'] == (1, MIAMI)
     assert as_shown(page)[MIAMI, 'total'] == (8, 'over')
     assert 'Edit Your Draft' in text(client.get('/cfp/'))
 
@@ -152,7 +159,8 @@ def test_the_flash_names_the_day(client, early):
     login(client, make_member('reader'))
     page = text(client.post('/cfp/draft', data=form(early), follow_redirects=True))
     assert ('Draft saved. It does not count yet. Come back Tuesday, Dec 29 to check the '
-            'final lines and save your sheet.') in page
+            'final lines, and save your sheet before the first game kicks off, Wednesday, '
+            'Dec 30 at 6:30 PM CT.') in page
 
 
 def test_a_second_save_replaces_the_first(client, early):
@@ -170,6 +178,8 @@ def test_a_second_save_replaces_the_first(client, early):
     ({'num': '9'}, 'Every pick needs a number from 1 to 8.'),
     ({'num': None}, 'That draft is missing a pick.'),
     ({'side': 'over'}, 'That side is not on this board.'),
+    ({'side': 'home'}, 'That side is not on this board.'),
+    ({'side': 'Texas Tech Red Raiders'}, 'That side is not on this board.'),
 ])
 def test_a_bad_draft_is_refused_and_nothing_is_kept(client, early, change, says):
     login(client, make_member('reader'))
@@ -181,6 +191,32 @@ def test_a_bad_draft_is_refused_and_nothing_is_kept(client, early, change, says)
     assert response.status_code == 409
     assert says in text(response)
     assert count(CfpDraftPick) == 0
+
+
+def test_a_swap_while_the_page_is_open_keeps_the_team(client, early):
+    """The morning run can swap home and away under an open form."""
+    data = form(early)     # Utah, at home when the page loaded
+    early[0].home_team, early[0].away_team = MIAMI, UTAH
+    early[0].home_spread = 4.0
+    db.session.commit()
+    login(client, make_member('reader'))
+    client.post('/cfp/draft', data=data)
+    drafted = db.session.scalar(select(CfpDraftPick).filter_by(rank=8))
+    assert (drafted.choice, drafted.line) == (UTAH, -4.0)
+
+
+def test_the_round_posting_mid_save_is_not_an_error(client, early, monkeypatch):
+    """The import lands after the board is read: the draft saves, and the
+    member goes on to a sheet filled in from it."""
+    login(client, make_member('reader'))
+
+    def save_then_post(*args):
+        save_draft(*args)
+        post_round(monkeypatch)
+    monkeypatch.setattr('games.cfp.routes.save_draft', save_then_post)
+    response = client.post('/cfp/draft', data=form(early), follow_redirects=True)
+    assert response.status_code == 200
+    assert 'Draft saved.' in text(response) and 'Your draft is not saved yet' in text(response)
 
 
 def test_only_members_draft(client, early):
@@ -223,7 +259,8 @@ def test_the_round_still_posts_and_tells_a_drafter_to_save(
     assert len(posted(2)) == 4 and len(sent) == 3
     says = 'it does not count until you save it'
     letters = {m['to'].split('@')[0]: re.sub(r'\s+', ' ', m['plain']) for m in sent}
-    assert says in letters['drafter'] and 'starts with a new sheet' not in letters['drafter']
+    assert says in letters['drafter'] and TOO_LATE in letters['drafter']
+    assert 'starts with a new sheet' not in letters['drafter']
     assert says not in letters['owes'] and 'starts with a new sheet' in letters['owes']
 
 
@@ -234,7 +271,8 @@ def test_the_sheet_opens_filled_in_and_marks_what_moved(client, early, monkeypat
     page = text(client.get('/cfp/'))
     assert 'Your draft is not saved yet' in page
     assert '2 of your picks have a new line' in page
-    assert 'Until you do, nothing here counts.' in page
+    assert 'press Save Sheet before Wednesday, Dec 30 at 6:30 PM CT.' in page
+    assert f'Until you save, nothing here counts. {TOO_LATE}' in page
     assert '8 of 8 open picks made. Not saved yet' in page and ' data-unsaved' in page
     assert re.findall(r'<span class="cfp-moved">(.*?)</span>', page) == [
         'Total was 47.5 in your draft', f'{MIAMI} was +3.5 in your draft']
@@ -335,7 +373,7 @@ def test_a_drafter_is_still_reminded(client, early, monkeypatch):
     sent, _run, _pushes = fire(FIESTA - TWO_HOURS)
     letters = {m['to'].split('@')[0]: re.sub(r'\s+', ' ', m['plain']) for m in sent}
     assert ('Your Quarterfinals draft is filled in on your sheet, but it does not count '
-            'until you save it.') in letters['drafter']
+            f'until you save it. {TOO_LATE}') in letters['drafter']
     assert 'You have not saved a Quarterfinals sheet yet.' in letters['owes']
 
 
@@ -345,6 +383,16 @@ def test_the_lounge_says_the_draft_is_not_saved(client, early, monkeypatch):
     post_round(monkeypatch)
     assert build_lounge_context(user, 'live')['sheet']['drafted'] is True
     assert 'Your draft is not saved.' in text(client.get('/'))
+
+    # Game 1 goes by, missed: three games are still open, so it still says so.
+    set_now(monkeypatch, (FIESTA + timedelta(hours=1)).isoformat())
+    page = text(client.get('/'))
+    assert 'Your draft is not saved.' in page
+    assert 'Next lock: Friday at 11:00 AM CT' in page and 'class="hl-points"' not in page
+    # Every game gone: nothing left to save, so the result takes over.
+    set_now(monkeypatch, '2027-01-02T02:00:00')
+    page = text(client.get('/'))
+    assert 'Your draft is not saved.' not in page and 'class="hl-points"' in page
 
 
 def test_nobody_else_sees_a_draft(client, early):
