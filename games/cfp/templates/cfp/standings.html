@@ -3,24 +3,27 @@
 
 {% block title %}Standings · CFP Confidence Pool{% endblock %}
 
+{#- What a pick pays, with its unit: a bare "1" beside a name reads as first
+    place on this page of all pages. -#}
+{% macro worth(pick, cls) %}<span class="{{ cls }}">{{ pick.value }}<span class="cfp-num-unit"> pt{{ '' if pick.value == 1 else 's' }}</span></span>{% endmacro %}
+
 {% macro pick_cell(pick) %}
 {% if pick %}
 <span class="cfp-pick{% if pick.result %} is-{{ pick.result }}{% endif %}">
-    <span class="cfp-pick-num">{{ pick.rank }}</span>
+    {{ worth(pick, 'cfp-pick-num') }}
     <span class="cfp-pick-text">{{ pick.label }}
-        {% if pick.result %}<span class="cfp-pick-state">{{ result_words[pick.result] }} · {{ pick.points|pts }} pt{{ '' if pick.points == 1 else 's' }}</span>
-        {% elif pick.value != pick.rank %}<span class="cfp-pick-state">Worth {{ pick.value }}</span>{% endif %}</span>
+        {% if pick.result %}<span class="cfp-pick-state">{{ result_words[pick.result] }} · {{ pick.points|pts }} pt{{ '' if pick.points == 1 else 's' }}</span>{% endif %}</span>
 </span>
 {% endif %}
 {% endmacro %}
 
-{#- One pick in a member's drawer: the number, the side and its game, then
+{#- One pick in a member's drawer: its points, the side and its game, then
     what it did. A sealed pick only ever reaches here on the viewer's own
     line (routes.board). -#}
 {% macro pick_line(pick) %}
 {% set game = pick.game %}
 <li class="cfp-line{% if pick.result %} is-{{ pick.result }}{% endif %}{% if pick.sealed %} is-sealed{% endif %}">
-    <span class="cfp-line-num">{{ pick.rank }}</span>
+    {{ worth(pick, 'cfp-line-num') }}
     <span class="cfp-line-pick">
         <span class="cfp-line-side">{{ pick.label }}</span>
         <span class="cfp-line-game">{{ pick.market|capitalize }} · {{ game.away_team }} at {{ game.home_team }}</span>
@@ -28,7 +31,7 @@
     <span class="cfp-line-state">
         {%- if pick.result %}{{ result_words[pick.result] }} · {{ pick.points|pts }} pt{{ '' if pick.points == 1 else 's' }}
         {%- elif pick.sealed %}Locks {{ game.kickoff|ct('%a %-I:%M %p') }}
-        {%- else %}In play{% if pick.value != pick.rank %} · worth {{ pick.value }}{% endif %}{% endif -%}
+        {%- else %}In play{% endif -%}
     </span>
 </li>
 {% endmacro %}
@@ -60,7 +63,7 @@
             <span class="cfp-lb-name">Member</span>
             <span class="cfp-lb-fig">Points</span>
             <span class="cfp-lb-fig">Correct</span>
-            <span class="cfp-lb-fig">{% if rnd %}Still to play{% endif %}</span>
+            <span class="cfp-lb-fig">{% if rnd %}Points left{% endif %}</span>
             <span></span>
         </div>
         {% for row in rows %}
@@ -77,7 +80,7 @@
                 <span class="cfp-lb-fig cfp-lb-points">{{ row.points|pts }}<span class="cfp-lb-unit"> pt{{ '' if row.points == 1 else 's' }}</span></span>
                 <span class="cfp-lb-keys">
                     <span class="cfp-lb-fig">{{ row.correct }}<span class="cfp-lb-unit"> correct</span></span>
-                    <span class="cfp-lb-fig">{% if rnd %}{{ row.to_play|pts }}<span class="cfp-lb-unit"> still to play</span>{% endif %}</span>
+                    <span class="cfp-lb-fig">{% if rnd %}{{ row.to_play|pts }}<span class="cfp-lb-unit"> pt{{ '' if row.to_play == 1 else 's' }} left</span>{% endif %}</span>
                 </span>
                 {% if rnd %}<span class="cfp-lb-caret" aria-hidden="true"></span>{% endif %}
             </{{ head }}>
@@ -108,8 +111,8 @@
         </{{ tag }}>
         {% endfor %}
     </div>
-    <p class="cfp-fine">Still to play is what this round can still pay. Level on
-        points, the most correct picks wins; level on both, the money is split.</p>
+    <p class="cfp-fine">Points left is what a member can still score this round.
+        Level on points, the most correct picks wins; level on both, the money is split.</p>
 
     {% if rnd %}
     <h2 class="cfp-heading">Everyone's picks, game by game</h2>

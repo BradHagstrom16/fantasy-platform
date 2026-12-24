@@ -1,26 +1,30 @@
-{#- The ladder: one row per pick, highest number on top. The number is the
-    control. Without the script every select and radio still works and the
-    server checks the numbers; static/js/cfp-sheet.js only moves a pick to its
-    rung and slides the others by one.
+{#- The ladder: one row per pick, most points on top. The points are the
+    control: a pick stores its rung (1 to N), and the page only ever shows what
+    that rung pays (ADR-087). Without the script every select and radio still
+    works and the server checks the rungs; static/js/cfp-sheet.js only moves a
+    pick to its rung and slides the others by one.
 
-    Shared by the sheet and the draft. The caller sets ``action`` (where it
-    saves), ``is_draft``, and ``lines_change`` (the draft's standing warning in
-    the save bar); the rows come from routes._ladder. A draft's sides are
-    outlined, never filled: a solid fill is a pick. -#}
+    Shared by the sheet and the draft, and so is the line that says which end is
+    which (.cfp-how): a page that words it for itself can leave it out. The
+    caller sets ``action`` (where it saves), ``is_draft``, ``fresh`` (nothing
+    saved yet, so the order is only the kickoffs') and ``lines_change`` (the
+    draft's standing warning in the save bar); the rows come from routes._ladder.
+    A draft's sides are outlined, never filled: a solid fill is a pick. -#}
 {% macro side_text(label) %}{% set team, number = label.rsplit(' ', 1) %}<span class="cfp-side-team">{{ team }}</span> <span class="cfp-side-num">{{ number }}</span>{% endmacro %}
 {% set counted = 'picks drafted' if is_draft else 'open picks made' %}
 <form method="POST" action="{{ action }}"
       class="cfp-form{% if is_draft %} is-draft{% endif %}" autocomplete="off" data-cfp-sheet
       data-multiplier="{{ rnd.multiplier }}" data-counted="{{ counted }}"{% if carry %} data-unsaved{% endif %}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-    {#- The column head says what the big number is. In round 1 it is the
-        points outright; from round 2 it is the number, and each row's
-        worth line under it says the points. Every control carries the
-        same word in its own label, so the head is for the eye only. -#}
-    {% set num_word = 'Points' if rnd.multiplier == 1 else 'Number' %}
+    {% if open_numbers %}
+    <p class="cfp-how">Put <strong>{{ open_numbers|first * rnd.multiplier }} points</strong> on the {{ 'open ' if open_numbers|length < rows|length }}pick you trust most
+        and <strong>{{ open_numbers|last * rnd.multiplier }}</strong> on the one you trust least. A pick that wins
+        scores its points.{% if fresh %} Your picks start in kickoff order, so move your surest ones up.{% endif %}</p>
+    {% endif %}
+    {#- For the eye only: every control says "Points" in its own label. -#}
     <div class="cfp-ladder-head" aria-hidden="true">
-        <span class="cfp-ladder-head-num">{{ num_word }}</span>
-        <span>Your {{ 'draft' if is_draft else 'pick' }}{% if rnd.multiplier > 1 %} · each number pays x{{ rnd.multiplier }}{% endif %}</span>
+        <span class="cfp-ladder-head-num">Points</span>
+        <span>{{ 'Surest pick on top' if open_numbers else 'Your pick' }}</span>
     </div>
     <ol class="cfp-ladder">
         {% for r in rows %}
@@ -28,22 +32,24 @@
         {% set kind = 'Spread' if row.market.value == 'spread' else 'Total' %}
         {% set kind = 'Early ' ~ kind|lower if is_draft else kind %}
         {% set matchup = game.away_team ~ ' at ' ~ game.home_team %}
-        <li class="cfp-row{% if row.locked %} is-locked{% endif %}{% if r.result %} is-{{ r.result }}{% endif %}" data-row>
+        {% set unit = 'point' if r.value == 1 else 'points' %}
+        <li class="cfp-row{% if row.locked %} is-locked{% endif %}{% if r.result %} is-{{ r.result }}{% endif %}" data-row{% if row.locked %} data-rung="{{ r.rank }}"{% endif %}>
             <div class="cfp-num">
                 {% if row.locked %}
-                <span class="cfp-num-fixed"><span class="visually-hidden">{{ num_word }} </span>{{ r.rank }}</span>
+                <span class="cfp-num-fixed">{{ r.value }}</span>
+                <span class="cfp-num-unit">{{ unit }}</span>
                 {% else %}
-                <button type="button" class="cfp-move-btn" data-dir="up" hidden aria-label="Move up: {{ matchup }}, {{ kind|lower }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
-                <select class="cfp-num-select" name="num_{{ row.key }}" data-num
-                        aria-label="{{ num_word }} on {{ matchup }}, {{ kind|lower }}">
-                    {% for n in open_numbers %}
-                    <option value="{{ n }}"{% if n == r.rank %} selected{% endif %}>{{ n }}</option>
-                    {% endfor %}
-                </select>
-                <button type="button" class="cfp-move-btn" data-dir="down" hidden aria-label="Move down: {{ matchup }}, {{ kind|lower }}"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
-                {% endif %}
-                {% if rnd.multiplier > 1 %}
-                <span class="cfp-worth"><span data-worth>{{ r.value }}</span> pts</span>
+                <button type="button" class="cfp-move-btn" data-dir="up" hidden aria-label="More points: {{ matchup }}, {{ kind|lower }}"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+                <span class="cfp-num-box">
+                    <select class="cfp-num-select" name="num_{{ row.key }}" data-num
+                            aria-label="Points on {{ matchup }}, {{ kind|lower }}">
+                        {% for n in open_numbers %}
+                        <option value="{{ n }}"{% if n == r.rank %} selected{% endif %}>{{ n * rnd.multiplier }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="cfp-num-unit" data-unit aria-hidden="true">{{ unit }}</span>
+                </span>
+                <button type="button" class="cfp-move-btn" data-dir="down" hidden aria-label="Fewer points: {{ matchup }}, {{ kind|lower }}"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
                 {% endif %}
             </div>
             <div class="cfp-body">

@@ -35,6 +35,7 @@ from games.cfp.services.rounds import (
 from games.cfp.services.sheet import (
     SIDES_FOR_MARKET,
     SheetError,
+    ends_text,
     has_sheet,
     save_sheet,
     sheet_rows,
@@ -109,7 +110,7 @@ def join():
             db.session.rollback()
             if get_enrollment(current_user.id) is None:
                 raise
-        flash('You are in. Now rank your picks.', 'success')
+        flash('You are in. Now make your picks.', 'success')
         return redirect(url_for('cfp.index'))
 
     return render_template('cfp/join.html', rounds=ROUNDS.values(),
@@ -176,6 +177,7 @@ def _render_sheet(rnd, submitted=None):
 def _render_draft(early, board, submitted=None):
     return render_template(
         'cfp/draft.html', preview=early,
+        drafted=has_draft(current_user.id, early['round'].number),
         **_ladder(early['round'], draft_rows(current_user.id, board),
                   submitted=submitted, form_value=choice_for))
 
@@ -215,15 +217,18 @@ def save(round_number):
     touch(current_user.id, round_number)
     if late:
         flash('A game kicked off before you saved, so its picks stayed as they '
-              'were. The rest of your sheet is saved. Check your numbers.', 'warning')
+              'were. The rest of your sheet is saved. Check the points on each '
+              'pick.', 'warning')
     else:
         unpicked = sum(1 for side, _num in entries.values() if not side)
+        ends = ends_text(sheet_rows(current_user.id, round_number), round_number)
         if unpicked:
             flash(f'Saved, with {unpicked} pick{"" if unpicked == 1 else "s"} '
-                  'still open.', 'warning')
+                  f'still open. {ends}'.strip(), 'warning')
         else:
-            flash('Sheet saved. You can change any pick until its game '
-                  'kicks off.', 'success')
+            flash(' '.join(filter(None, (
+                'Sheet saved.', ends,
+                'You can change any pick until its game kicks off.'))), 'success')
     return redirect(url_for('cfp.index', round=round_number))
 
 
@@ -258,8 +263,11 @@ def draft():
     when = ('Once the final lines post, come back' if early['late'] else
             f'Come back {early["posts_on"]:%A, %b %-d}')
     locks = format_ct(board[0].kickoff, '%A, %b %-d at %-I:%M %p CT')
-    flash(f'Draft saved{still_open}. It does not count yet. {when} to check the '
-          f'final lines, and save your sheet before the first game kicks off, {locks}.',
+    flash(' '.join(filter(None, (
+        f'Draft saved{still_open}.',
+        ends_text(draft_rows(current_user.id, board), early['round'].number),
+        f'This draft does not count yet. {when} to check the final lines, and save your sheet '
+        f'before the first game kicks off, {locks}.'))),
           'warning' if unpicked else 'success')
     return redirect(url_for('cfp.draft'))
 

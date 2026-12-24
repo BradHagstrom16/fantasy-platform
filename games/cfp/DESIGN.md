@@ -110,40 +110,49 @@ owns crimson, the Docket wine, golf pen blue, the club purple and gold.
 
 ## 2. The ladder (`.cfp-ladder`, `.cfp-row`)
 
-The sheet is one ruled list, one row per pick, highest number on top. Never cards.
+The sheet is one ruled list, one row per pick, most points on top. Never cards.
 
-- **The number is the control and the biggest thing on the row** (`.cfp-num-select`,
-  2.6rem Teko). Arrows sit above and below it. Giving a pick a number puts it at that
-  rung and slides the others by one; nothing ever falls from the top to the bottom.
+- **A member only ever sees points (ADR-087).** Members ranked the list upside down, because a
+  bare "8" reads as eighth place. Every figure on a pick is what it pays, with its unit beside it
+  (`.cfp-num-unit`): 16 down to 2 in the quarterfinals. The stored rung (1 to N) stays in the
+  select's `value` and a locked row's `data-rung`, and never on the page.
+- **The points are the control and the biggest thing on the row** (`.cfp-num-select`,
+  2.6rem Teko, "points" in the same box). Arrows sit above and below it. Giving a pick points
+  puts it at that rung and slides the others by one; nothing ever falls from the top to the bottom.
+- **The ladder says which end is which** (`.cfp-how`, above the list on the sheet and the draft
+  alike, because it lives in `_ladder.html`): "Put 16 points on the pick you trust most and 2 on
+  the one you trust least." The column heads say "Points" and "Surest pick on top". Until a first
+  save it adds that the picks start in kickoff order. With every game locked it is gone.
+- **A save reads both ends back**: "Most points: Utah Utes +1.5 (16). Fewest: Over 51.5 (2)." An
+  upside-down sheet shows itself there. With either end open it says how many picks are open.
 - **A held side is a solid teal fill** (`.cfp-side input:checked + .cfp-side-face`).
   An open pick has two outlined sides and nothing else marks it.
 - **A drafted side is ringed on a pale wash, never filled** (`.is-draft`, on `/cfp/draft`, the same
   ladder from `_ladder.html`): the fill means a pick that counts. Each row reads "Early spread" or
   "Early total", and the save bar carries the day the lines change under its count.
-- **A kicked-off row** takes a pale teal wash and loses its controls. It keeps its rung.
+- **A kicked-off row** takes a pale teal wash and loses its controls. It keeps its rung. A
+  pick that lost or was missed has its points struck, as in the lounge; the unit is never struck.
 - **The save bar** (`.cfp-savebar`) sticks to the bottom of the screen and says how many
   picks are made and whether the sheet is saved. The button is "Save Sheet": the sheet
   stays editable, so nothing here says "lock".
-- Without JavaScript the selects and radios still work, and the server checks the numbers.
+- Without JavaScript the selects and radios still work, and the server checks the points.
 
 ## 3. Results
 
 The word carries it ("Won", "Lost", "Push", "No Contest", "Missed"), then the points.
 Green and red color the word only. Half points show ("4.5"); whole ones stay whole.
 
-- **The number says it is points.** The sheet's hero says the number on a pick is what it
-  pays, and the ladder's column head reads "Points" in round 1 ("Number" from round 2, where
-  each row's worth line gives the points).
+- **What a member can still score is "Points left"**, never "still to play", which reads as games.
 - **The leaderboard folds open per member** (`.cfp-board`, `.cfp-lb-row`): one `<details>`
   per member on a shared grid, never a `<table>`. A drawer lists that member's picks for the
-  round, highest number first (`.cfp-line`). Others' picks show only after kickoff; the
+  round, most points first (`.cfp-line`). Others' picks show only after kickoff; the
   viewer's own line also shows their sealed picks, with the lock time.
 - **Everyone's picks fold per game** (`details.cfp-reveal`): the newest game and any game in
   play start open; a final folds to its score line.
 
 - **The preview is read, and drafted on its own page** (`.cfp-preview-list`, on the sheet page
   between rounds 1 and 2): one ruled list, a game a row, with the favorite's spread and the total
-  in teal Teko. No number, no outlined side, no fill: those mean a pick. The line above says the
+  in teal Teko. No points, no outlined side, no fill: those mean a pick. The line above says the
   lines will move and when the final ones post; the line below says when they were read, and the
   one button opens the draft.
 - **The notice is the room's one filled block** (`.cfp-notice`, deep teal, bone type): above the
@@ -153,19 +162,26 @@ Green and red color the word only. Half points show ("4.5"); whole ones stay who
 
 ## 4. Voice
 
-Plain. This room borrows none of the Docket's court terms. Say pick, number, sheet, lock.
-"Number" is always the one on a pick, never a spread or a total: those are lines. A "draft"
-is never a sheet, and only a sheet counts.
-"x2" is written with a plain x. No label sits above a heading (ADR-066).
+Plain. This room borrows none of the Docket's court terms. Say pick, points, sheet, lock.
+A spread or a total is a line. A "draft" is never a sheet, and only a sheet counts.
+
+- **Never "rank" a pick, and never a bare number on one.** To rank is to put a 1 on the best, the
+  opposite of this pool. "Rank" is a place in the standings only (`tests/test_cfp_routes.py`).
+- **Say "trust most" and "trust least"**, with both figures, whenever the points are explained.
+- **Never say the points double, or that every pick pays more each round.** The multiplier
+  doubles, but the top pick pays 16 in the quarterfinals, the semifinals and the final. Give the
+  round's figures, or "After the first round, a pick pays up to 16 points".
+
+"x2" is written with a plain x, in the lounge's round label only. No label sits above a heading (ADR-066).
 
 ## 5. The lounge
 
 `templates/cfp/lounge/` uses the lounge's own primitives with the `--lounge-cfp-*` accents.
-The member's ladder is the shared `.hl-board`, highest number first. No `.cfp-*` class, room
+The member's ladder is the shared `.hl-board`, most points first. No `.cfp-*` class, room
 variable or hex crosses in (`tests/test_lounge_accent_firewall.py`).
 
 - **The board is the ladder (2026-12-21, `.hl-board--ranked`).** Each tile stands as tall as
-  its number, so the sheet's shape is the board's. What the pick pays (number × multiplier) sits
+  its rung, so the sheet's shape is the board's. What the pick pays (rung × multiplier) sits
   under it, struck through once lost or missed. A face carries only its verdict letter; before
   that a picked tile is a tinted bar, one in play has the live dot, an open pick a dashed outline.
 - **Every tile opens its slip** (the Docket's `hl-board.js`): the pick and its state (the lock
@@ -188,13 +204,13 @@ variable or hex crosses in (`tests/test_lounge_accent_firewall.py`).
 Every letter is a Club Letter (`render_letter`, `game_slug='cfp'`: the teal strip and
 button). The headline names the pool and the round, with digits after the colon.
 
-- **One pick, one line**, highest number first, the same in every letter:
-  `8. Texas Longhorns -13 (Boise State Broncos at Texas Longhorns)`, then `· Locked` once
+- **One pick, one line**, most points first, the same in every letter:
+  `8 points: Texas Longhorns -13 (Boise State Broncos at Texas Longhorns)`, then `· Locked` once
   the game is under way, or its verdict: `· Final 17-30 · Push, 2 points`. A pick never
   taken reads `No pick on the total`. Points always say "points".
 - **The receipt** (`services/receipts.py`): "your sheet is saved" (or updated, or in, once
-  every game has kicked off). Two facts: the next lock and the top pick, "8 · Utah Utes -3,
-  worth 16 points" (the multiplier is said only past x1).
+  every game has kicked off). Its facts: the next lock, then both ends of the sheet, "Most points:
+  Utah Utes -3, 16 points" and "Fewest points: Over 51.5, 2 points".
 - **The record** (`services/record.py`): "First Round: 3-1-3, 24.5 points". The record is
   won-lost, then pushes and No Contests together, since both pay half. Facts: the round
   (record, points, place), the pool (from round 2 on: after one round the pool is the

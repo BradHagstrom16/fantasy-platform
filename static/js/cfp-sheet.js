@@ -3,6 +3,9 @@
    checks every number either way. A sheet filled in from a draft
    (data-unsaved) starts out unsaved.
 
+   A "number" in here is a pick's rung, 1 to N: the value the form sends. The
+   member only ever sees the points it pays, which are the options' text.
+
    Giving a pick a number puts it at that rung and slides the open picks in
    between by one, so nothing falls from the top to the bottom and the open
    numbers stay a full run. The rows then re-sort, highest number on top; a
@@ -20,7 +23,7 @@
   function select(row) { return row.querySelector('[data-num]'); }
   function number(row) {
     var s = select(row);
-    return Number(s ? s.value : row.querySelector('.cfp-num-fixed').lastChild.textContent);
+    return Number(s ? s.value : row.dataset.rung);
   }
   function openRows() { return rows().filter(select); }
 
@@ -39,8 +42,7 @@
     open.forEach(function (row, i) {
       row.querySelector('[data-dir="up"]').disabled = i === 0;
       row.querySelector('[data-dir="down"]').disabled = i === open.length - 1;
-      var worth = row.querySelector('[data-worth]');
-      if (worth) worth.textContent = number(row) * multiplier;
+      row.querySelector('[data-unit]').textContent = number(row) * multiplier === 1 ? 'point' : 'points';
     });
     describe();
   }

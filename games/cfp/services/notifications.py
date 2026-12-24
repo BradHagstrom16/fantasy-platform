@@ -90,8 +90,8 @@ def open_letter(rnd: Round, ahead: list[CfpGame], nudge, *, drafted=False) -> Le
     source = ('The lines are the same ones on the Docket this week.'
               if rnd.number == DOCKET_ROUND else
               "The lines are the sportsbooks' from when the round posted. They never move.")
-    lede = [f'Every number pays x{rnd.multiplier} this round, so your {rnd.picks} '
-            f'is worth {rnd.top_points} points. {source}']
+    lede = [f'Put {rnd.top_points} points on the pick you trust most and '
+            f'{rnd.multiplier} on the one you trust least. {source}']
     fresh = 'Every round starts with a new sheet. '
     if drafted:
         lede.insert(0, 'Your draft is filled in on your sheet at the final lines, but it '

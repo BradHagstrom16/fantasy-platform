@@ -1,6 +1,6 @@
 # games/cfp/ — CFP Confidence Pool
 
-$10 pool on the College Football Playoff: pick every spread and total, put a different number on each, points double each round (ADR-082). Doctrine `games/cfp/DESIGN.md`; the approved design and the rules' reasons are in `docs/superpowers/specs/2026-12-17-cfp-confidence-design.md`.
+$10 pool on the College Football Playoff: pick every spread and total, put different points on each, and score the points on every pick that wins; the multiplier doubles each round (ADR-082). Doctrine `games/cfp/DESIGN.md`; the approved design and the rules' reasons are in `docs/superpowers/specs/2026-12-17-cfp-confidence-design.md`.
 
 ## CLI
 
@@ -29,9 +29,10 @@ Finals arrive on the shared `scores-gameday` pass (`services/gameday.py`); the r
 
 ## Invariants
 
+- **The rung is storage; members see points (ADR-087).** `CfpPick.rank` and the posted `num_*` values are 1 to N, N the surest. Every member surface (page, flash, letter) shows rung × multiplier with its unit, says which end is the pick you trust most, and never says "rank" for a pick or that the points double. The explanation is in `_ladder.html`, so the sheet and the draft can't drift apart; `services/sheet.py::ends_text` reads both ends back after a save (`tests/test_cfp_routes.py`, `tests/test_cfp_draft.py`, `tests/test_cfp_receipts.py`).
 - **`services/sheet.py::save_sheet` is the only pick writer.** It saves a whole round. A kicked-off game's two rows are never touched, and a saved sheet always holds 1 to N exactly once. It deletes and re-inserts the open rows because two rows trading numbers would collide on `uq_cfp_pick_user_round_rank` (`tests/test_cfp_sheet.py`).
 - **A draft never counts (Brad, 2026-12-23, ADR-085).** `services/draft.py` is the only writer of `cfp_draft_pick` and never touches `cfp_pick`. `/cfp/draft` opens only while the preview has every game with both lines. Once the round posts, `carried` lays the draft on an unsaved sheet and marks the lines that moved; only Save Sheet makes a pick. No receipt for a draft, and the reminders still go out. A side is stored by team name, never home or away (`tests/test_cfp_draft.py`).
-- **A pick left open at kickoff scores 0 and spends its number.** On a first save after a kickoff, the games already gone take the lowest numbers.
+- **A pick left open at kickoff scores 0 and spends its rung.** On a first save after a kickoff, the games already gone take the lowest rungs.
 - **Nobody sees a pick before its game's kickoff.** `revealed_board` tests the kickoff in the query. Nothing settles before kickoff either, not even an early No Contest, or the standings would show a sealed pick (`tests/test_cfp_routes.py`, `tests/test_cfp_scoring.py`).
 - **Standings are derived on every read.** No results table and no grading job, so an admin ruling shows on the next load. Win, loss and push come from the Docket's `grade_pick_outcome`.
 - **Lines never change once posted, and the feed never rewrites a final.** A forfeit declared later needs no action. Corrections are the admin's, at `/cfp/admin/` (`tests/test_cfp_feed.py`).

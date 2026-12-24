@@ -6,8 +6,8 @@
 <div class="page-hero cfp-hero">
     <div class="container">
         <h1>CFP Confidence Pool</h1>
-        <p class="lead mb-0">Every College Football Playoff spread and total,
-            ranked by how sure you are.</p>
+        <p class="lead mb-0">Pick every College Football Playoff spread and
+            total, with the most points on the ones you trust most.</p>
     </div>
 </div>
 
@@ -23,16 +23,18 @@
                                 and the total. The first round is 8 picks.</dd>
                         </div>
                         <div>
-                            <dt>Rank them</dt>
-                            <dd>Put 8 on the pick you trust most, 1 on the pick you
-                                trust least, and use every number once. Get it
-                                right and you score its number. A push pays half.</dd>
+                            <dt>Put points on them</dt>
+                            <dd>In the first round, 8 points go on the pick you trust
+                                most, then 7, down to 1 on the one you trust least. Get
+                                a pick right and you score its points. A push pays half.</dd>
                         </div>
                         <div>
-                            <dt>The points double</dt>
-                            <dd>Every round is worth twice as much per number as the
-                                last: {% for r in rounds %}x{{ r.multiplier }}{{ '' if loop.last else ', ' }}{% endfor %}.
-                                Most points after the title game wins.</dd>
+                            <dt>Later rounds pay more</dt>
+                            <dd>After the first round, a pick pays up to 16 points. Your
+                                least sure pick is worth
+                                {% for r in rounds %}{{ 'then ' if loop.last }}{{ r.multiplier }}{{ '' if loop.last else ', ' }}{% endfor %}
+                                points as the rounds go on. Most points after the title game
+                                wins.</dd>
                         </div>
                     </dl>
                     <p>Each game locks at its own kickoff, and everyone's picks on it

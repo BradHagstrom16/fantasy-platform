@@ -107,7 +107,7 @@ def test_a_refused_sheet_comes_back_as_the_member_left_it(app, client, monkeypat
     resp = client.post('/cfp/sheet/1', data=form_for(entries))
     body = resp.get_data(as_text=True)
     assert resp.status_code == 409
-    assert 'share a number' in body
+    assert 'Two picks have the same points.' in body
     assert body.count('<option value="8" selected>') == 2
     assert body.count(' checked>') == 8
 
@@ -120,7 +120,7 @@ def test_a_number_python_cannot_read_is_refused_not_a_crash(app, client, monkeyp
     entries = entries_for(games, ranks=['²', 7, 6, 5, 4, 3, 2, 1])
     resp = client.post('/cfp/sheet/1', data=form_for(entries))
     assert resp.status_code == 409
-    assert 'needs a number from 1 to 8' in resp.get_data(as_text=True)
+    assert 'needs its own points' in resp.get_data(as_text=True)
 
 
 def test_a_locked_row_has_no_controls(app, client, monkeypatch):
@@ -193,13 +193,95 @@ def test_a_game_nobody_picked_is_not_called_sealed(app, client, monkeypatch):
     assert 'Nobody has a pick on the games played so far.' in page
 
 
-def test_the_sheet_says_a_number_is_points(app, client, monkeypatch):
+def _page(client, path):
+    return re.sub(r'\s+', ' ', client.get(path).get_data(as_text=True))
+
+
+def test_the_sheet_says_which_end_is_which(app, client, monkeypatch):
     set_now(monkeypatch, THURSDAY)
     login(client, make_member('reader'))
-    make_first_round()
-    page = re.sub(r'\s+', ' ', client.get('/cfp/').get_data(as_text=True))
-    assert 'The number on a pick is the points it pays if it wins' in page
+    games = make_first_round()
+    page = _page(client, '/cfp/')
+    how = ('Put <strong>8 points</strong> on the pick you trust most and '
+           '<strong>1</strong> on the one you trust least.')
+    assert how in page
+    assert 'Your picks start in kickoff order, so move your surest ones up.' in page
     assert 'aria-label="Points on Iowa Hawkeyes at Tennessee Volunteers, spread"' in page
+    assert page.count('data-unit aria-hidden="true">point</span>') == 1    # the 1
+
+    # Saving says both ends back, and the order is the member's from then on.
+    page = re.sub(r'\s+', ' ', client.post(
+        '/cfp/sheet/1', data=form_for(entries_for(games)),
+        follow_redirects=True).get_data(as_text=True))
+    assert ('Sheet saved. Most points: BYU Cougars +6.5 (8). Fewest: Over 50.5 (1). '
+            'You can change any pick until its game kicks off.') in page
+    assert how in page and 'kickoff order' not in page
+
+    # Nothing left to set: the finished sheet gives no instruction.
+    set_now(monkeypatch, SUNDAY)
+    page = _page(client, '/cfp/')
+    assert 'trust most' not in page and '8 picks, 36 points in all.' in page
+
+
+def test_a_save_with_an_end_open_says_no_ends(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('halfway'))
+    games = make_first_round()
+    entries = entries_for(games)
+    entries[games[0].id, 'spread'] = (None, '8')
+    page = re.sub(r'\s+', ' ', client.post(
+        '/cfp/sheet/1', data=form_for(entries),
+        follow_redirects=True).get_data(as_text=True))
+    assert 'Saved, with 1 pick still open.' in page and 'Most points:' not in page
+
+
+def test_a_later_round_shows_points_and_posts_the_rung(app, client, monkeypatch):
+    """The doubling is done for the member: a locked and an open row both show
+    what they pay, on the sheet and in the standings (ADR-087)."""
+    set_now(monkeypatch, '2026-12-30T12:00:00')
+    user = make_member('viewer')
+    login(client, user)
+    early = make_game('ev-1', round_number=2, kickoff=datetime(2026, 12, 31, 0, 30))
+    late = make_game('ev-2', round_number=2, kickoff=datetime(2027, 1, 1, 17, 0))
+    save_sheet(user.id, 2, entries_for([early, late]))
+    page = _page(client, '/cfp/')
+    assert '<option value="4" selected>8</option>' in page
+
+    set_now(monkeypatch, '2026-12-31T02:00:00')
+    page = _page(client, '/cfp/')
+    assert 'data-rung="4"' in page and '<span class="cfp-num-fixed">8</span>' in page
+    assert 'Put <strong>4 points</strong> on the open pick you trust most' in page
+    board = _page(client, '/cfp/standings')
+    assert '<span class="cfp-line-num">8<span class="cfp-num-unit"> pts</span>' in board
+    assert '<span class="cfp-pick-num">8<span class="cfp-num-unit"> pts</span>' in board
+    assert 'pts left' in board and 'still to play' not in board.lower()
+
+
+@pytest.mark.parametrize('path', ['/', '/cfp/', '/cfp/rules', '/cfp/join'])
+@pytest.mark.parametrize('enrolled', [True, False])
+def test_no_page_asks_a_member_to_rank(app, client, monkeypatch, path, enrolled):
+    """To rank is to put a 1 on the best, the opposite of this pool. Standings
+    alone keep the word, for a place. Nor does a page say the points double:
+    the top pick pays 16 in the quarterfinals, the semifinals and the final."""
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('reader', enrolled=enrolled))
+    make_first_round()
+    page = client.get(path, follow_redirects=True).get_data(as_text=True)
+    if path == '/':
+        page = re.search(r'<section class="hl-panel hl-panel--cfp".*?</section>',
+                         page, re.S).group(0)
+    words = re.sub(r'<(script|style).*?</\1>|<[^>]+>', ' ', page, flags=re.S)
+    assert not re.search(r'\b(rank(s|ed|ing)?|points double|pay more each round)\b', words, re.I)
+
+
+def test_after_the_first_round_a_pick_pays_up_to_16(app, client, monkeypatch):
+    """The pages say this one figure in words, so it has to hold for every round."""
+    assert {r.top_points for r in ROUNDS.values() if r.number > 1} == {16}
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('newcomer', enrolled=False))
+    page = _page(client, '/cfp/join')
+    assert 'After the first round, a pick pays up to 16 points.' in page
+    assert 'is worth 1, 2, 4, then 8 points as the rounds go on.' in page
 
 
 def test_settle_the_tab_shows_until_paid(app, client, monkeypatch):
@@ -373,7 +455,7 @@ def test_the_panel_tells_the_member_where_they_stand(app, client, monkeypatch):
         return re.search(r'<section class="hl-panel hl-panel--cfp".*?</section>',
                          body, re.S).group(0)
 
-    assert 'Eight picks. Rank every one.' in panel()
+    assert 'Eight picks. Most points on your surest.' in panel()
     games = make_first_round()
     assert 'Your sheet is blank.' in panel()
     entries = entries_for(games)

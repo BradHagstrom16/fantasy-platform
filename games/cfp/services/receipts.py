@@ -32,6 +32,7 @@ from games.cfp.services.record import pick_line
 from games.cfp.services.rounds import SEASON_YEAR, Round, round_games
 from games.cfp.services.sheet import sheet_rows, side_label
 from games.cfp.utils import now_naive
+from games.docket.services.record import points_text
 from models.user import User
 from utils.email_layout import Letter, items_block, site_url, tab_block
 from utils.time import format_deadline_short
@@ -152,14 +153,11 @@ def mark_receipt_sent(row: CfpSheetReceipt, now) -> None:
 # The letter
 # ---------------------------------------------------------------------------
 
-def _top_pick(rows, rnd: Round) -> str:
-    """'8 · Texas Longhorns -13, worth 16 points': the number is points, times the
-    round's multiplier (said only once it is more than x1)."""
-    top = rows[0]
-    side = side_label(top.game, top.side) if top.side else 'No pick'
-    if rnd.multiplier == 1:
-        return f'{top.rank} · {side}'
-    return f'{top.rank} · {side}, worth {top.rank * rnd.multiplier} points'
+def _end(row, rnd: Round) -> str:
+    """'Texas Longhorns -13, 16 points': the pick at one end of the sheet.
+    The letter names both, so a sheet ranked upside down shows it."""
+    side = side_label(row.game, row.side) if row.side else 'No pick'
+    return f'{side}, {points_text(row.rank * rnd.multiplier)}'
 
 
 def receipt_letter(rnd: Round, rows, now, nudge, *, changed=False,
@@ -192,7 +190,8 @@ def receipt_letter(rnd: Round, rows, now, nudge, *, changed=False,
         season=SEASON_YEAR,
         preheader=preheader,
         lede=lede,
-        facts=[when, ('Top pick', _top_pick(rows, rnd))],
+        facts=[when, ('Most points', _end(rows[0], rnd)),
+               ('Fewest points', _end(rows[-1], rnd))],
         extras=[items_block([pick_line(row, rnd.number, now) for row in rows],
                             title='Your sheet')],
         cta=('Open Your Sheet', f'{site_url()}/cfp/?round={rnd.number}'),

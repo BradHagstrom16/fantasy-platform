@@ -20,8 +20,8 @@
                     <tr>
                         <th scope="col">Round</th>
                         <th scope="col" class="cfp-figure">Picks</th>
-                        <th scope="col" class="cfp-figure">Points</th>
-                        <th scope="col" class="cfp-figure">Top pick</th>
+                        <th scope="col" class="cfp-figure">Surest pick</th>
+                        <th scope="col" class="cfp-figure">Least sure</th>
                         <th scope="col" class="cfp-figure">Total</th>
                     </tr>
                 </thead>
@@ -30,9 +30,9 @@
                     <tr>
                         <th scope="row">{{ r.name }}<span class="cfp-when">{{ r.dates }}</span></th>
                         <td class="cfp-figure">{{ r.picks }}</td>
-                        <td class="cfp-figure">x{{ r.multiplier }}</td>
-                        <td class="cfp-figure">{{ r.top_points }}</td>
-                        <td class="cfp-figure">{{ r.total_points }}</td>
+                        <td class="cfp-figure">{{ r.top_points }} pts</td>
+                        <td class="cfp-figure">{{ r.multiplier }} pt{{ '' if r.multiplier == 1 else 's' }}</td>
+                        <td class="cfp-figure">{{ r.total_points }} pts</td>
                     </tr>
                 {% endfor %}
                 </tbody>
@@ -42,22 +42,25 @@
             <dl class="cfp-ruleset">
                 <div>
                     <dt>The sheet</dt>
-                    <dd>Every game gives you two picks, the spread and the total. Put a
-                        different number on each pick in the round, from 1 up to the number
-                        of picks. A win scores its number, times the round.</dd>
+                    <dd>Every game gives you two picks, the spread and the total. Every pick
+                        in a round is worth different points, and you choose which gets
+                        what: the most on the pick you trust most, the fewest on the one
+                        you trust least. In the first round that is 8, 7, 6 and so on down
+                        to 1. After the first round, a pick pays up to 16 points. A
+                        pick that wins scores its points.</dd>
                 </div>
                 <div>
                     <dt>Locks</dt>
-                    <dd>A game's two picks, and the numbers on them, lock at its kickoff.
+                    <dd>A game's two picks, and the points on them, lock at its kickoff.
                         You can change everything else until its own kickoff. Nobody sees
                         your picks on a game before it kicks off. If a game is
                         rescheduled before it locks, its lock moves with it.</dd>
                 </div>
                 <div>
                     <dt>Missed picks</dt>
-                    <dd>A pick left open at kickoff scores 0, and the number on it is
-                        spent. If you fill out your first sheet after a game has kicked
-                        off, that game takes your lowest numbers.</dd>
+                    <dd>A pick left open at kickoff scores 0, and its points can't move to
+                        another pick. If you fill out your first sheet after a game has
+                        kicked off, that game takes your fewest points.</dd>
                 </div>
                 <div>
                     <dt>Pushes and No Contests</dt>
