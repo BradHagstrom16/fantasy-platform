@@ -8,10 +8,10 @@
     <div class="container">
         <h1>{{ rnd.name if rnd else 'Your Sheet' }}</h1>
         {% if rnd %}
-        <p class="lead mb-0">Pick every spread and total. The number on a pick is
-            the points it pays if it wins{% if rnd.multiplier > 1 %}, times {{ rnd.multiplier }} this round{% endif %}:
-            put {{ rnd.picks }} on the one you trust most and 1 on the one you trust
-            least, each number once.</p>
+        {#- Which pick gets the most points is the ladder's line to say
+            (_ladder.html), next to the controls. -#}
+        <p class="lead mb-0">{% if open_numbers %}Pick every spread and total.
+            {%- else %}{{ rnd.picks }} picks, {{ rnd.total_points }} points in all.{% endif %}</p>
         {% else %}
         <p class="lead mb-0">The first round's lines have not posted yet. Your
             sheet opens here as soon as they do.</p>
@@ -77,11 +77,12 @@
     <h2 class="cfp-heading">Your {{ rnd.name }} sheet</h2>
     {% endif %}
 
-    {% with action=url_for('cfp.save', round_number=rnd.number), is_draft=false %}
+    {% with action=url_for('cfp.save', round_number=rnd.number), is_draft=false,
+            fresh=not saved and not carry %}
     {% include 'cfp/_ladder.html' %}
     {% endwith %}
     <p class="cfp-fine">Lines never move once posted. A pick left open at kickoff
-        scores 0 and its number is spent. <a href="{{ url_for('cfp.rules') }}">All the rules</a></p>
+        scores 0, and its points can't move to another pick. <a href="{{ url_for('cfp.rules') }}">All the rules</a></p>
     {% endif %}
 </div>
 {% endblock %}

@@ -52,10 +52,10 @@ def test_an_open_pick_still_holds_its_number(board):
 
 
 @pytest.mark.parametrize(('change', 'message'), [
-    (('home', '7'), 'share a number'),
-    (('home', '9'), 'from 1 to 8'),
-    (('home', '0'), 'from 1 to 8'),
-    (('home', ''), 'from 1 to 8'),
+    (('home', '7'), 'have the same points'),
+    (('home', '9'), 'needs its own points'),
+    (('home', '0'), 'needs its own points'),
+    (('home', ''), 'needs its own points'),
     (('over', '8'), 'not on this board'),
 ])
 def test_bad_sheets_are_refused_whole(board, change, message):
@@ -94,7 +94,7 @@ def test_a_locked_number_cannot_be_taken(board, monkeypatch):
     user, games = board
     save_sheet(user.id, 1, entries_for(games))      # Friday holds 8 and 7
     set_now(monkeypatch, FRIDAY_NIGHT)
-    with pytest.raises(SheetError, match='already locked'):
+    with pytest.raises(SheetError, match='a pick that has locked'):
         save_sheet(user.id, 1, entries_for(games[1:], ranks=[8, 5, 4, 3, 2, 1]))
 
 

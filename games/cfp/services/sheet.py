@@ -1,7 +1,9 @@
 """The sheet: one member's ranked picks for one round. The only pick writer.
 
 A round of G games is 2G markets (a spread and a total each) and the numbers
-1 to 2G, each used once. The rules this module owns:
+1 to 2G, each used once. That number is storage: a member is only ever shown
+the points it pays, the number times the round's multiplier (ADR-087). The
+rules this module owns:
 
 - A market freezes at its game's kickoff: its side and its number can never
   change again, and ``save_sheet`` never touches the row.
@@ -26,6 +28,7 @@ SIDES_FOR_MARKET = {
     Market.SPREAD: (Side.AWAY, Side.HOME),
     Market.TOTAL: (Side.OVER, Side.UNDER),
 }
+SHARED_POINTS = 'Two picks have the same points. Give each pick its own.'
 
 
 class SheetError(Exception):
@@ -77,6 +80,18 @@ def side_label(game: CfpGame, side: Side) -> str:
         return f'{side.value.capitalize()} {line_text(Market.TOTAL, line)}'
     team = game.home_team if side is Side.HOME else game.away_team
     return f'{team} {line_text(Market.SPREAD, line)}'
+
+
+def ends_text(rows: list[SheetRow], round_number: int) -> str:
+    """'Most points: Utah Utes +1.5 (16). Fewest: Over 51.5 (2).' for a sheet
+    or a draft, highest first: said back at every save, so a member who ranked
+    it upside down reads it there. '' while either end has no side."""
+    top, bottom = rows[0], rows[-1]
+    if top.side is None or bottom.side is None:
+        return ''
+    pays = ROUNDS[round_number].multiplier
+    return (f'Most points: {side_label(top.game, top.side)} ({top.rank * pays}). '
+            f'Fewest: {side_label(bottom.game, bottom.side)} ({bottom.rank * pays}).')
 
 
 def _markets(games) -> list[tuple[CfpGame, Market]]:
@@ -132,7 +147,7 @@ def _parse_entry(market: Market, raw_side, raw_rank, size: int):
     except (TypeError, ValueError):
         rank = 0
     if not 1 <= rank <= size:
-        raise SheetError(f'Every pick needs a number from 1 to {size}.')
+        raise SheetError('Every pick needs its own points. Reload and try again.')
     if not raw_side:
         return None, rank
     if raw_side not in {s.value for s in SIDES_FOR_MARKET[market]}:
@@ -178,9 +193,9 @@ def save_sheet(user_id: int, round_number: int, entries: dict) -> bool:
     submitted = [rank for _key, _side, rank in open_entries]
     available = sorted(set(range(1, size + 1)) - set(frozen.values()), reverse=True)
     if len(set(submitted)) != len(submitted):
-        raise SheetError('Two picks share a number. Use each number once.')
+        raise SheetError(SHARED_POINTS)
     if not late and set(submitted) != set(available):
-        raise SheetError('One of those numbers is already locked in. '
+        raise SheetError('Some of those points are on a pick that has locked. '
                          'Reload and try again.')
 
     # Delete and insert rather than update in place: two rows trading

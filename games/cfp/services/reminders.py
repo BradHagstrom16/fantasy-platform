@@ -176,7 +176,7 @@ def reminder_letter(owed: Owed, day: GameDay, tier: str) -> Letter:
         extras=[items_block(owed.items, title='Still open on your sheet')],
         cta=('Open Your Sheet', sheet_url(day)),
         supporting=['Each game locks at its own kickoff. A pick left open then scores 0, '
-                    'and the number on it is spent.'],
+                    "and its points can't move to another pick."],
     )
 
 

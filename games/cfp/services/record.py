@@ -73,13 +73,15 @@ def row_result(row: SheetRow, now) -> str | None:
 
 
 def pick_line(row: SheetRow, round_number: int, now) -> str:
-    """'8. Texas Longhorns -13 (Boise State Broncos at Texas Longhorns)', and
-    once the game is under way '· Locked', or its verdict: '· Final 17-24 ·
-    Won, 8 points'. A pick never taken reads 'No pick on the total'."""
+    """'16 points: Texas Longhorns -13 (Boise State Broncos at Texas
+    Longhorns)', and once the game is under way '· Locked', or its verdict:
+    '· Final 17-24 · Won, 16 points'. A pick never taken reads 'No pick on the
+    total'. Never '8. Texas': that reads as eighth place."""
     game = row.game
     side = (side_label(game, row.side) if row.side
             else f'No pick on the {row.market.value}')
-    line = f'{row.rank}. {side} ({game.away_team} at {game.home_team})'
+    worth = points_text(row.rank * ROUNDS[round_number].multiplier)
+    line = f'{worth}: {side} ({game.away_team} at {game.home_team})'
     result = row_result(row, now)
     if result is None:
         return f'{line} · Locked' if row.locked else line
@@ -189,10 +191,9 @@ def around_the_pool(rnd: Round, lines, viewer_id) -> list[tuple]:
         if len(who) == 1:
             enrollment, side = who[0]
             rows.append(('Best call', f'{names([enrollment], viewer_id)}: '
-                                      f'{number} on {side}, {worth}'))
+                                      f'{side}, {worth}'))
         else:
-            rows.append(('Best call', f'{len(who)} sheets won their {number}, '
-                                      f'{worth} each'))
+            rows.append(('Best call', f'{len(who)} members won a pick worth {worth}'))
     return rows
 
 
@@ -235,8 +236,6 @@ def record_letter(rnd: Round, line: Line, lines, now, nudge) -> Letter:
     roster = len(lines)
     still = POOL_POINTS - sum(ROUNDS[n].total_points for n in range(1, rnd.number + 1))
     after = ROUNDS[rnd.number + 1]
-    verb = 'pay' if after.name.endswith('s') else 'pays'
-    article = 'an' if after.picks in (8, 11, 18) else 'a'
     return Letter(
         subject=f'Your record: CFP, {rnd.name}',
         headline=f'CFP Confidence, {rnd.name}: {line.record}, '
@@ -259,8 +258,8 @@ def record_letter(rnd: Round, line: Line, lines, now, nudge) -> Letter:
                 result_block('Around the pool', around_the_pool(
                     rnd, lines, line.enrollment.user_id))],
         cta=('See the standings', f'{site_url()}{STANDINGS_PATH}'),
-        supporting=[f'The {after.name} {verb} x{after.multiplier}, so {article} '
-                    f'{after.picks} is worth {after.picks * after.multiplier}.'],
+        supporting=[f'In the {after.name}, the pick you trust most is worth '
+                    f'{after.top_points} points and the one you trust least {after.multiplier}.'],
         notes=[tab_block(nudge, 'cfp')],
     )
 

@@ -39,13 +39,13 @@
   {% if not g.is_enrolled %}
   <div class="summons">
     {% if h.join_open %}
-    <div class="summons-line">{{ g.rnd.picks }} picks. Rank every one.</div>
+    <div class="summons-line">{{ g.rnd.picks }} picks. Most points on your surest.</div>
     <div class="summons-dateline summons-dateline--info">◇ Joining closes {{ g.join_closes_at|ct('%A at %-I:%M %p CT') }}</div>
-    <p class="summons-sub">Every playoff spread and total, ranked by how sure you are. The points double each round.</p>
+    <p class="summons-sub">Pick every playoff spread and total. Picks pay more each round.</p>
     <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Join the Pool</a>
     {% else %}
     <div class="summons-line">The pool is closed to new entries.</div>
-    <p class="summons-sub">{{ g.total_enrolled }} in, ranking every playoff spread and total.</p>
+    <p class="summons-sub">{{ g.total_enrolled }} in, picking every playoff spread and total.</p>
     {% endif %}
   </div>
 

@@ -102,7 +102,8 @@ def test_the_quarterfinals_post_and_go_out_on_the_29th(app, pool, monkeypatch):
     assert owes['subject'] == 'Picks are open: CFP, Quarterfinals'
     plain = owes['plain']
     assert 'Deadline: Wednesday, Dec 30 · 6:30 PM CT' in plain
-    assert 'your 8 is worth 16 points' in plain
+    assert ('Put 16 points on the pick you trust most and '
+            '2 on the one you trust least.') in plain
     assert 'same ones on the Docket this week' in plain
     assert ('- Miami Hurricanes at Utah Utes, Wed, Dec 30, 6:30 PM CT: '
             'Utah Utes -6.5, over/under 55.5') in plain

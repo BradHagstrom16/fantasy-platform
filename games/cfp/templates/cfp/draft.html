@@ -9,7 +9,7 @@
 <div class="page-hero cfp-hero">
     <div class="container">
         <h1>{{ rnd.name }} Draft</h1>
-        <p class="lead mb-0">Rank your picks early. This is a draft, and it does not
+        <p class="lead mb-0">Set your picks early. This is a draft, and it does not
             count yet.</p>
     </div>
 </div>
@@ -31,10 +31,7 @@
             before you save your sheet, its picks score 0, even if you drafted them.</strong></p>
     </section>
 
-    <p class="cfp-status">The number on a pick is the points it pays if it wins, times {{ rnd.multiplier }}
-        this round. Use each number once.</p>
-
-    {% with action=url_for('cfp.draft'), is_draft=true,
+    {% with action=url_for('cfp.draft'), is_draft=true, fresh=not drafted,
             lines_change='These lines will change' if preview.late
                          else 'Lines change ' ~ preview.posts_on.strftime('%a, %b %-d') %}
     {% include 'cfp/_ladder.html' %}

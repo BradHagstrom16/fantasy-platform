@@ -104,21 +104,22 @@ def test_each_member_gets_their_own_round(first_round):
     # After one round the pool is the round: it is said once.
     assert 'Pool' not in plain
     assert f'Still in play: {POOL_POINTS - ROUNDS[1].total_points} points' in plain
-    assert ('- 8. Indiana Hoosiers -6.5 (Indiana Hoosiers at BYU Cougars) · '
+    assert ('- 8 points: Indiana Hoosiers -6.5 (Indiana Hoosiers at BYU Cougars) · '
             'Final 31-20 · Won, 8 points') in plain
-    assert ('- 4. Texas Longhorns -13 (Boise State Broncos at Texas Longhorns) · '
+    assert ('- 4 points: Texas Longhorns -13 (Boise State Broncos at Texas Longhorns) · '
             'Final 17-30 · Push, 2 points') in plain
-    assert ('- 3. No pick on the total (Boise State Broncos at Texas Longhorns) · '
+    assert ('- 3 points: No pick on the total (Boise State Broncos at Texas Longhorns) · '
             'Final 17-30 · Missed, 0 points') in plain
-    assert ('- 1. Over 50.5 (Texas Tech Red Raiders at Miami Hurricanes) · '
+    assert ('- 1 point: Over 50.5 (Texas Tech Red Raiders at Miami Hurricanes) · '
             'No Contest, 0.5 points') in plain
     assert 'Best sheet: Bob, 24.5 points' in plain
-    assert 'Best call: You: 8 on Indiana Hoosiers -6.5, 8 points' in plain
-    assert 'The Quarterfinals pay x2, so an 8 is worth 16.' in plain
+    assert 'Best call: You: Indiana Hoosiers -6.5, 8 points' in plain
+    assert ('In the Quarterfinals, the pick you trust most is worth 16 points '
+            'and the one you trust least 2.') in plain
     assert 'https://cccfantasy.com/cfp/standings' in plain
 
     assert 'Best sheet: You, 24.5 points' in letters['bob']['plain']
-    assert 'Best call: Alice: 8 on' in letters['bob']['plain']
+    assert 'Best call: Alice: Indiana Hoosiers -6.5, 8 points' in letters['bob']['plain']
     assert '8 picks were left open and scored 0.' in letters['carl']['plain']
 
 
@@ -193,7 +194,8 @@ def test_a_later_round_counts_the_pool_through_that_round(first_round):
     assert 'Quarterfinals: 2-0 · 6 points · 1st of 3' in plain
     assert 'Pool: 3rd · 6 points' in plain
     assert 'Pool leader: Bob, 24.5 points' in plain
-    assert 'The Semifinals pay x4, so a 4 is worth 16.' in plain
+    assert ('In the Semifinals, the pick you trust most is worth 16 points '
+            'and the one you trust least 4.') in plain
 
 
 # --- The title game ------------------------------------------------------------

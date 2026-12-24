@@ -71,9 +71,11 @@ def test_a_saved_sheet_is_mailed_once_after_the_sitting(quarterfinals):
     plain = sent[0]['plain']
     assert 'CFP Confidence, Quarterfinals: your sheet is saved' in plain
     assert 'Next lock: Wednesday, Dec 30 · 6:30 PM CT' in plain
-    assert 'Top pick: 8 · Utah Utes -3, worth 16 points' in plain
-    assert '- 8. Utah Utes -3 (Miami Hurricanes at Utah Utes)' in plain
-    assert '- 7. Over 50 (Miami Hurricanes at Utah Utes)' in plain
+    # Both ends, so a sheet ranked upside down shows it (ADR-087).
+    assert 'Most points: Utah Utes -3, 16 points' in plain
+    assert 'Fewest points: Over 50, 2 points' in plain
+    assert '- 16 points: Utah Utes -3 (Miami Hurricanes at Utah Utes)' in plain
+    assert '- 14 points: Over 50 (Miami Hurricanes at Utah Utes)' in plain
     assert 'https://cccfantasy.com/cfp/?round=2' in plain
     assert row(user).sent_at == POSTED + timedelta(hours=1)
 
@@ -112,7 +114,7 @@ def test_a_first_save_after_a_kickoff_never_claims_every_pick(quarterfinals, mon
     plain = sent[0]['plain']
     assert 'Every pick has a side' not in plain
     assert 'This is your saved sheet. Change any pick until its game kicks off.' in plain
-    assert ('- 2. No pick on the spread (Miami Hurricanes at Utah Utes) · '
+    assert ('- 4 points: No pick on the spread (Miami Hurricanes at Utah Utes) · '
             'Missed, 0 points') in plain
 
 

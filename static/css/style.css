@@ -20416,7 +20416,7 @@ body.game-docket .back-link:focus-visible {
 /* === CFP CONFIDENCE POOL === */
 /* The light bracket-teal room (games/cfp/DESIGN.md): platform substrate and
    tokens unchanged, teal through the game slots. The sheet is one ruled
-   ladder, and the biggest thing on every row is the number you put on it. */
+   ladder, and the biggest thing on every row is the points you put on it. */
 body.game-cfp {
   --game-primary: #0B4F4A;
   --game-primary-dark: #06302E;
@@ -20497,7 +20497,17 @@ body.game-cfp .btn-game-ghost:focus-visible {
 }
 .cfp-row:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .cfp-row.is-locked { background: color-mix(in srgb, var(--game-accent) 6%, var(--bg-card)); }
-/* The column head: says what the big number is ("Points" in round 1). It
+/* Which end is which, said once, right above the controls it is about. */
+.cfp-how {
+  max-width: 68ch;
+  margin: 0 0 .85rem;
+  font-family: var(--font-news);
+  font-size: 1.15rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.cfp-how strong { color: var(--game-primary); }
+/* The column head: names the big figure, and the top of the ladder. It
    takes the ladder's top edge, so the ladder under it squares off. */
 .cfp-ladder-head {
   display: grid;
@@ -20531,9 +20541,27 @@ body.game-cfp .btn-game-ghost:focus-visible {
   font-variant-numeric: tabular-nums;
   color: var(--game-primary);
 }
+/* The figure's unit sits inside its box: no pick shows a bare number. */
+.cfp-num-unit {
+  display: block;
+  font-family: var(--font-teko);
+  font-weight: 500;
+  font-size: 1.05rem;
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: center;
+  color: var(--game-primary);
+}
+.cfp-num-box { position: relative; }
+.cfp-num-box .cfp-num-unit {
+  position: absolute;
+  inset: auto 0 .4rem;
+  pointer-events: none;
+}
 .cfp-num-select {
   appearance: none;
-  padding: 0;
+  height: 4.4rem;
+  padding: 0 0 1.15rem;
   text-align-last: center;
   background: var(--bg-card);
   border: 1px solid var(--cfp-rule);
@@ -20556,7 +20584,15 @@ body.game-cfp .btn-game-ghost:focus-visible {
 }
 .cfp-move-btn:hover { background: rgba(var(--game-accent-rgb), .1); }
 .cfp-move-btn:disabled { background: transparent; opacity: .25; }
-.cfp-worth { font-family: var(--font-teko); font-size: .95rem; line-height: 1.2; color: var(--text-secondary); }
+/* A pick that paid nothing: its points are struck, as they are in the lounge. */
+.is-loss .cfp-num-fixed, .is-missed .cfp-num-fixed,
+.cfp-pick.is-loss .cfp-pick-num, .cfp-pick.is-missed .cfp-pick-num,
+.cfp-line.is-loss .cfp-line-num, .cfp-line.is-missed .cfp-line-num {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.is-loss .cfp-num-unit, .is-missed .cfp-num-unit { color: var(--text-secondary); }
 .cfp-body fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .cfp-case {
   float: none;
@@ -20650,6 +20686,8 @@ body.game-cfp .btn-game-ghost:focus-visible {
 .cfp-reveal-state { margin: .2rem 0 .75rem; font-family: var(--font-news); color: var(--text-secondary); }
 .cfp-table--picks { table-layout: fixed; }
 .cfp-table--picks th:first-child { width: 26%; overflow-wrap: anywhere; }
+/* inline-block: the strike on a lost pick's figure stops short of its unit. */
+.cfp-pick-num .cfp-num-unit, .cfp-line-num .cfp-num-unit { display: inline-block; width: 100%; font-size: .95rem; line-height: 1; vertical-align: top; }
 .cfp-pick { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .6rem; align-items: center; }
 .cfp-pick-num { font-family: var(--font-teko); font-weight: 600; font-size: 1.6rem; line-height: 1; text-align: center; color: var(--game-primary); }
 .cfp-pick-text { line-height: 1.3; }
@@ -20836,7 +20874,7 @@ details.cfp-reveal[open] > .cfp-reveal-summary { border-radius: var(--radius-lg)
   .cfp-table th, .cfp-table td { padding-inline: .4rem; }
   .cfp-reveal .card-body { padding: 1rem .6rem; }
   .cfp-reveal-title, .cfp-reveal-state { padding-inline: .4rem; }
-  .cfp-pick { grid-template-columns: 1.1rem minmax(0, 1fr); gap: .45rem; }
+  .cfp-pick { grid-template-columns: 1.4rem minmax(0, 1fr); gap: .45rem; }
   .cfp-ladder-head { gap: .75rem; padding-inline: .75rem; }
   /* The leaderboard on a phone: no head; each line says its own figures. */
   .cfp-board-head { display: none; }

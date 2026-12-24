@@ -16,6 +16,7 @@ from games.cfp.models import CfpDraftPick, CfpEnrollment, CfpGame, CfpPreviewLin
 from games.cfp.services.importer import _fits
 from games.cfp.services.rounds import SEASON_YEAR, Round, matchup_slots
 from games.cfp.services.sheet import (
+    SHARED_POINTS,
     SIDES_FOR_MARKET,
     SheetError,
     SheetRow,
@@ -122,7 +123,7 @@ def save_draft(user_id: int, board: list[CfpPreviewLine], entries: dict) -> None
             choice=choice if side else None,
             line=side_line(line, side) if side else None))
     if len({pick.rank for pick in picks}) != len(picks):
-        raise SheetError('Two picks share a number. Use each number once.')
+        raise SheetError(SHARED_POINTS)
     db.session.execute(
         delete(CfpDraftPick).filter_by(
             user_id=user_id, season_year=SEASON_YEAR, round_number=round_number))

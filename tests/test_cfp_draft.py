@@ -125,7 +125,25 @@ def test_the_draft_says_the_lines_change_everywhere_it_matters(client, early):
     assert 'Save Draft' in page and 'Save Sheet</button>' not in page
     assert '0 of 8 picks drafted' in page
     assert 'Early lines as of Wed, Dec 23 at 7:30 AM CT.' in page
-    assert '<span data-worth>16</span> pts' in page    # x2
+
+
+def test_the_draft_says_which_end_is_which(client, early):
+    """ADR-087: members ranked this page upside down. It asked them to rank,
+    showed 8 to 1, and never said which end paid."""
+    user = make_member('reader')
+    login(client, user)
+    page = text(client.get('/cfp/draft'))
+    assert ('Put <strong>16 points</strong> on the pick you trust most and '
+            '<strong>2</strong> on the one you trust least.') in page
+    assert 'Your picks start in kickoff order' in page
+    assert 'Surest pick on top' in page
+    # The control shows what the pick pays and still posts its rung.
+    assert page.count('<option value="8" selected>16</option>') == 1
+    assert page.count('<option value="1" selected>2</option>') == 1
+    assert page.count('data-unit aria-hidden="true">points</span>') == 8
+
+    client.post('/cfp/draft', data=form(early))
+    assert 'kickoff order' not in text(client.get('/cfp/draft'))
 
 
 def test_a_late_round_stops_naming_the_day(client, early, monkeypatch):
@@ -158,9 +176,11 @@ def test_a_draft_is_kept_and_counts_for_nothing(client, early):
 def test_the_flash_names_the_day(client, early):
     login(client, make_member('reader'))
     page = text(client.post('/cfp/draft', data=form(early), follow_redirects=True))
-    assert ('Draft saved. It does not count yet. Come back Tuesday, Dec 29 to check the '
-            'final lines, and save your sheet before the first game kicks off, Wednesday, '
-            'Dec 30 at 6:30 PM CT.') in page
+    said = re.search(r'Draft saved\. Most points: (.+?) \(16\)\. Fewest: (.+?) \(2\)\. '
+                     r'This draft does not count yet\. Come back Tuesday, Dec 29 to check the final '
+                     r'lines, and save your sheet before the first game kicks off, Wednesday, '
+                     r'Dec 30 at 6:30 PM CT\.', page)
+    assert said and said.group(1).startswith(UTAH) and said.group(2).startswith('Over ')
 
 
 def test_a_second_save_replaces_the_first(client, early):
@@ -174,8 +194,8 @@ def test_a_second_save_replaces_the_first(client, early):
 
 
 @pytest.mark.parametrize(('change', 'says'), [
-    ({'num': '7'}, 'Two picks share a number.'),
-    ({'num': '9'}, 'Every pick needs a number from 1 to 8.'),
+    ({'num': '7'}, 'Two picks have the same points.'),
+    ({'num': '9'}, 'Every pick needs its own points.'),
     ({'num': None}, 'That draft is missing a pick.'),
     ({'side': 'over'}, 'That side is not on this board.'),
     ({'side': 'home'}, 'That side is not on this board.'),
