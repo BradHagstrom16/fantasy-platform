@@ -168,9 +168,9 @@ A spread or a total is a line. A "draft" is never a sheet, and only a sheet coun
 - **Never "rank" a pick, and never a bare number on one.** To rank is to put a 1 on the best, the
   opposite of this pool. "Rank" is a place in the standings only (`tests/test_cfp_routes.py`).
 - **Say "trust most" and "trust least"**, with both figures, whenever the points are explained.
-- **Never say the points double.** The multiplier does, but the top pick pays 16 in the
-  quarterfinals, the semifinals and the final. Give the round's figures, or "Picks pay more each
-  round".
+- **Never say the points double, or that every pick pays more each round.** The multiplier
+  doubles, but the top pick pays 16 in the quarterfinals, the semifinals and the final. Give the
+  round's figures, or "After the first round, a pick pays up to 16 points".
 
 "x2" is written with a plain x, in the lounge's round label only. No label sits above a heading (ADR-066).
 

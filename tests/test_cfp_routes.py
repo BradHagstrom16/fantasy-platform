@@ -271,7 +271,17 @@ def test_no_page_asks_a_member_to_rank(app, client, monkeypatch, path, enrolled)
         page = re.search(r'<section class="hl-panel hl-panel--cfp".*?</section>',
                          page, re.S).group(0)
     words = re.sub(r'<(script|style).*?</\1>|<[^>]+>', ' ', page, flags=re.S)
-    assert not re.search(r'\b(rank(s|ed|ing)?|points double)\b', words, re.I)
+    assert not re.search(r'\b(rank(s|ed|ing)?|points double|pay more each round)\b', words, re.I)
+
+
+def test_after_the_first_round_a_pick_pays_up_to_16(app, client, monkeypatch):
+    """The pages say this one figure in words, so it has to hold for every round."""
+    assert {r.top_points for r in ROUNDS.values() if r.number > 1} == {16}
+    set_now(monkeypatch, THURSDAY)
+    login(client, make_member('newcomer', enrolled=False))
+    page = _page(client, '/cfp/join')
+    assert 'After the first round, a pick pays up to 16 points.' in page
+    assert 'is worth 1, 2, 4, then 8 points as the rounds go on.' in page
 
 
 def test_settle_the_tab_shows_until_paid(app, client, monkeypatch):

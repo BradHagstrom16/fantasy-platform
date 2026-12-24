@@ -29,10 +29,11 @@
                                 a pick right and you score its points. A push pays half.</dd>
                         </div>
                         <div>
-                            <dt>Picks pay more each round</dt>
-                            <dd>Even your least sure pick is worth
+                            <dt>Later rounds pay more</dt>
+                            <dd>After the first round, a pick pays up to 16 points. Your
+                                least sure pick is worth
                                 {% for r in rounds %}{{ 'then ' if loop.last }}{{ r.multiplier }}{{ '' if loop.last else ', ' }}{% endfor %}
-                                as the rounds go on. Most points after the title game
+                                points as the rounds go on. Most points after the title game
                                 wins.</dd>
                         </div>
                     </dl>

@@ -41,7 +41,7 @@
     {% if h.join_open %}
     <div class="summons-line">{{ g.rnd.picks }} picks. Most points on your surest.</div>
     <div class="summons-dateline summons-dateline--info">◇ Joining closes {{ g.join_closes_at|ct('%A at %-I:%M %p CT') }}</div>
-    <p class="summons-sub">Pick every playoff spread and total. Picks pay more each round.</p>
+    <p class="summons-sub">Pick every playoff spread and total. After the first round, a pick pays up to 16 points.</p>
     <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Join the Pool</a>
     {% else %}
     <div class="summons-line">The pool is closed to new entries.</div>

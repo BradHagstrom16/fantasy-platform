@@ -144,7 +144,8 @@ GAMES: list[GameRegistryEntry] = [
         display_name='CFP Confidence Pool',
         description=(
             'Pick every College Football Playoff spread and total, with the most '
-            'points on the ones you trust most. Picks pay more each round.'
+            'points on the ones you trust most. After the first round, a pick '
+            'pays up to 16 points.'
         ),
         emoji='🎯',
         status='open',
