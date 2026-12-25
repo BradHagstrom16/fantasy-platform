@@ -69,16 +69,39 @@ def _as_utc(dt):
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
 
 
+def _book_lines(bookmaker, home):
+    """One book's lines: the home spread and the total, each with both prices
+    (None for a side or market it does not carry)."""
+    out = {'updated': bookmaker.get('last_update'),
+           'spread': None, 'home_price': None, 'away_price': None,
+           'total': None, 'over_price': None, 'under_price': None}
+    for mk in bookmaker.get('markets', []):
+        for o in mk.get('outcomes', []):
+            if mk.get('key') == 'spreads':
+                if o.get('name') == home:
+                    out['spread'], out['home_price'] = o.get('point'), o.get('price')
+                else:
+                    out['away_price'] = o.get('price')
+            elif mk.get('key') == 'totals':
+                if o.get('name') == 'Over':
+                    out['total'], out['over_price'] = o.get('point'), o.get('price')
+                else:
+                    out['under_price'] = o.get('price')
+    return out
+
+
 def consensus_from_event(event):
     """Median-point consensus for one Odds API event payload.
 
     ``spreads`` holds each book's home spread (the frozen convention),
     ``totals`` each book's Over point; ``cons_spread`` / ``cons_total`` are
-    their medians, None for a market no book carried.
+    their medians, None for a market no book carried. ``books`` keeps each
+    named book's own points and prices for ``snapshot``.
     """
     home = event.get('home_team')
-    spreads, totals = [], []
+    spreads, totals, books = [], [], {}
     for bm in event.get('bookmakers', []):
+        books[bm.get('key')] = _book_lines(bm, home)
         for mk in bm.get('markets', []):
             outcomes = mk.get('outcomes', [])
             if mk.get('key') == 'spreads':
@@ -94,7 +117,7 @@ def consensus_from_event(event):
     return {
         'home_team': home, 'away_team': event.get('away_team'),
         'commence_time': event.get('commence_time'),
-        'spreads': spreads, 'totals': totals,
+        'spreads': spreads, 'totals': totals, 'books': books,
         'cons_spread': median(spreads) if spreads else None,
         'cons_total': median(totals) if totals else None,
     }
@@ -183,6 +206,13 @@ def _home_cover(game, frozen, market, model, weight):
     return _Z.cdf((frozen - market) / SIGMA[game.sport]['margin'])
 
 
+def _over(game, frozen, market, model, weight):
+    """Probability (expected points) that the total goes over the frozen
+    number: combined score ~ Normal(blended total, sigma)."""
+    mean = _blend(market, model, weight)
+    return _Z.cdf((mean - frozen) / SIGMA[game.sport]['total'])
+
+
 def _spread_side(game, cons, model=None, weight=SVA_WEIGHT):
     """Score the frozen spread; pick whichever side clears 50%."""
     frozen, market = game.home_spread, cons['cons_spread']
@@ -200,13 +230,11 @@ def _spread_side(game, cons, model=None, weight=SVA_WEIGHT):
 
 
 def _total_side(game, cons, model=None, weight=SVA_WEIGHT):
-    """Score the frozen total. The Over hits iff the combined score exceeds
-    the frozen number; combined ~ Normal(blended total, sigma)."""
+    """Score the frozen total; pick whichever side clears 50%."""
     frozen, market = game.total_points, cons['cons_total']
     if frozen is None or market is None:
         return None
-    mean = _blend(market, model, weight)
-    p_over = _Z.cdf((mean - frozen) / SIGMA[game.sport]['total'])
+    p_over = _over(game, frozen, market, model, weight)
     side_key, side, prob = (('over', f'Over {frozen:g}', p_over)
                             if p_over >= 0.5
                             else ('under', f'Under {frozen:g}', 1.0 - p_over))
@@ -244,6 +272,13 @@ def is_pickable(game, submit_time, deadline):
             and kickoff is not None and kickoff > submit_time)
 
 
+def _flip_book(book):
+    """A book's lines with home and away swapped (see _oriented)."""
+    spread = book['spread']
+    return {**book, 'spread': None if spread is None else -spread,
+            'home_price': book['away_price'], 'away_price': book['home_price']}
+
+
 def _oriented(cons, game):
     """The consensus in the STORED game's home perspective, or None.
 
@@ -262,6 +297,8 @@ def _oriented(cons, game):
         spreads = [-p for p in cons['spreads']]
         return {**cons, 'home_team': game.home_team,
                 'away_team': game.away_team, 'spreads': spreads,
+                'books': {k: _flip_book(b)
+                          for k, b in cons.get('books', {}).items()},
                 'cons_spread': median(spreads) if spreads else None}
     return None
 
@@ -293,6 +330,45 @@ def analyze(games, consensus_by_event, submit_time, deadline,
             rows.append(row)
     rows.sort(key=lambda r: r['prob'], reverse=True)
     return rows, unmatched
+
+
+def snapshot(games, consensus_by_event, projections=None, weight=SVA_WEIGHT):
+    """Every game as this run saw it, JSON-ready, so the model can be checked
+    against results later: the frozen lines, each book's lines, the medians,
+    the projection's lines, and P(home covers) / P(over) at the frozen number
+    on the market alone and blended. Lines are in the stored home team's
+    perspective. A game with no current event keeps its frozen lines."""
+    out = []
+    for game in games:
+        cons = _oriented(consensus_by_event.get(game.api_event_id), game) or {}
+        market_s, market_t = cons.get('cons_spread'), cons.get('cons_total')
+        spread_model, total_model = model_lines(game, projections) or (None, None)
+
+        def home(model, game=game, line=market_s):
+            if game.home_spread is None or line is None:
+                return None
+            return round(_home_cover(game, game.home_spread, line, model, weight), 5)
+
+        def over(model, game=game, line=market_t):
+            if game.total_points is None or line is None:
+                return None
+            return round(_over(game, game.total_points, line, model, weight), 5)
+
+        out.append({
+            'game_id': game.id, 'event_id': game.api_event_id,
+            'sport': SPORT_LABEL[game.sport],
+            'home': game.home_team, 'away': game.away_team,
+            'kickoff': _as_utc(game.kickoff).isoformat(),
+            'frozen_spread': game.home_spread, 'frozen_total': game.total_points,
+            'market_spread': market_s, 'market_total': market_t,
+            'model_spread': spread_model, 'model_total': total_model,
+            'p_home_market': home(None), 'p_home': home(spread_model),
+            'p_over_market': over(None), 'p_over': over(total_model),
+            'books': cons.get('books', {}),
+            'is_final': game.is_final, 'no_contest': game.no_contest,
+            'home_score': game.home_score, 'away_score': game.away_score,
+        })
+    return out
 
 
 def fetch_current_lines(api_key, sports=SPORTS):
