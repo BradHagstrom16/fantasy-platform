@@ -951,6 +951,26 @@ def test_edge_user_plans_around_held_picks(app, runner, monkeypatch):
     assert '(yours: none on file)' in out
 
 
+def test_edge_snapshot_prints_one_json_line(app, runner, monkeypatch):
+    app.config['ODDS_API_KEY'] = 'k'
+    _member_week(monkeypatch)
+
+    plain = _invoke(runner, 'edge', '--week', '1', '--user', 'planner')
+    result = _invoke(runner, 'edge', '--week', '1', '--user', 'planner',
+                     '--snapshot')
+
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    tagged = [ln for ln in lines if ln.startswith('EDGE_SNAPSHOT ')]
+    assert len(tagged) == 1 and 'EDGE_SNAPSHOT' not in plain.output
+    snap = json.loads(tagged[0].split(' ', 1)[1])
+    assert snap['week'] == 1 and len(snap['games']) == 11
+    assert [p['open'] for p in snap['sheet']] == [False, False, True]
+    assert {c['action'] for c in snap['changes']} >= {'remove', 'add'}
+    # the readable report is the same with or without it
+    assert [ln for ln in lines if ln not in tagged] == plain.output.splitlines()
+
+
 def test_edge_user_refuses_an_unknown_member(app, runner, monkeypatch):
     app.config['ODDS_API_KEY'] = 'k'
     _member_week(monkeypatch)

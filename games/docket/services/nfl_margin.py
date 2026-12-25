@@ -15,8 +15,11 @@ same way `implied_c` reads a live book. The script reports the holdout check
 against the plain normal curve, and the check that keeps prices out: the
 closing juice predicts no better than the point, and worse on 3.
 
-Used by games/docket/services/edge.py for NFL spreads only; CFB spreads and
-every total stay on the normal curve (their key numbers are much weaker).
+Used by games/docket/services/edge.py for NFL spreads only. Every total stays
+on the normal curve: NFL totals show no gain from key numbers. CFB spreads stay
+on it too for now, although their key numbers are real (2006-2026 public
+closing lines: about 2.6x the curve on 3 and 2.0x on 7, against 3.3x and 2.2x
+in the NFL); fitting them is worth about 0.02 points a week.
 """
 from functools import lru_cache
 from math import exp

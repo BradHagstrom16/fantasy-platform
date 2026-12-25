@@ -540,3 +540,53 @@ def test_a_reserve_off_the_plan_stays_when_no_reserve_is_left():
     plan = edge.plan_sheet(_ranked(6), [_pick(100, 1), _pick(101, 2)])
     changes = edge.sheet_changes([_pick(77, 9, prob=0.5)], plan)
     assert 'remove' not in {c['action'] for c in changes}
+
+
+def _book_event(home='Home', away='Away', spread=-4.0):
+    return {'home_team': home, 'away_team': away, 'commence_time': 'x',
+            'bookmakers': [{'key': 'pinnacle', 'last_update': 'u', 'markets': [
+                {'key': 'spreads', 'outcomes': [
+                    {'name': home, 'point': spread, 'price': -105},
+                    {'name': away, 'point': -spread, 'price': -115}]},
+                {'key': 'totals', 'outcomes': [
+                    {'name': 'Over', 'point': 47.0, 'price': -108},
+                    {'name': 'Under', 'point': 47.0, 'price': -112}]}]}]}
+
+
+def _snap_game(**kw):
+    return _game(home_score=None, away_score=None, **kw)
+
+
+def test_snapshot_keeps_each_book_and_both_probabilities():
+    game = _snap_game(home_team='Buffalo Bills', away_team='Miami Dolphins')
+    cons = {'evt1': edge.consensus_from_event(
+        _book_event('Buffalo Bills', 'Miami Dolphins'))}
+    proj = {'Bills': 30.0, 'Dolphins': 20.0}
+    [row] = edge.snapshot([game], cons, proj, 0.25)
+    assert row['books']['pinnacle'] == {
+        'updated': 'u', 'spread': -4.0, 'home_price': -105, 'away_price': -115,
+        'total': 47.0, 'over_price': -108, 'under_price': -112}
+    assert (row['frozen_spread'], row['market_spread'], row['model_spread']) \
+        == (-3.0, -4.0, -10.0)
+    assert row['p_home'] > row['p_home_market'] > 0.5
+    # the blended numbers are the ones the sheet is ranked on
+    ranked, _ = edge.analyze([game], cons, datetime(2026, 9, 18, tzinfo=UTC),
+                             None, proj, 0.25)
+    by_market = {r['market']: r['prob'] for r in ranked}
+    assert row['p_home'] == round(by_market['spread'], 5)
+    assert row['p_over'] == round(by_market['total'], 5)
+
+
+def test_snapshot_turns_a_flipped_event_to_the_stored_home_team():
+    cons = {'evt1': edge.consensus_from_event(_book_event('Away', 'Home', 4.0))}
+    [row] = edge.snapshot([_snap_game()], cons)
+    book = row['books']['pinnacle']
+    assert row['market_spread'] == book['spread'] == -4.0
+    assert (book['home_price'], book['away_price']) == (-115, -105)
+
+
+def test_snapshot_keeps_the_frozen_lines_of_a_game_with_no_current_line():
+    [row] = edge.snapshot([_snap_game()], {})
+    assert (row['frozen_spread'], row['frozen_total']) == (-3.0, 45.0)
+    assert row['p_home'] is None and row['p_over'] is None and row['books'] == {}
+    json.dumps(row)

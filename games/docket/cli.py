@@ -800,6 +800,38 @@ def _echo_member_plan(plan, current, deadline, top):
                 f'projected {outlook["projected"]:.2f} / 9.0', fg='green')
 
 
+EDGE_SNAPSHOT_TAG = 'EDGE_SNAPSHOT'
+
+
+def _echo_edge_snapshot(week_number, submit, captured, weight, games, consensus,
+                        proj, errors, member, sheet, plan):
+    """The run as one tagged JSON line (``edge --snapshot``)."""
+    def pick(p):
+        return {k: p.get(k) for k in ('game_id', 'market', 'side', 'side_key',
+                                      'slot', 'is_best', 'label', 'prob',
+                                      'points', 'status')}
+
+    changes = (edge.sheet_changes([p for p in sheet if p['open']], plan)
+               if member is not None else [])
+    click.echo(EDGE_SNAPSHOT_TAG + ' ' + json.dumps({
+        'version': 1, 'week': week_number,
+        'run_at': datetime.now(UTC).isoformat(),
+        'submit_time': submit.isoformat(),
+        'projections_captured_at': captured,
+        'weight': weight if proj is not None else None,
+        'fetch_errors': errors,
+        'games': edge.snapshot(games, consensus, proj, weight),
+        'sheet': [{**pick(p), 'open': p['open']} for p in sheet],
+        'plan': {
+            'open': [pick(r) for r in plan['open']],
+            'headliner': pick(plan['headliner']) if plan['headliner'] else None,
+            'reserve': pick(plan['reserve']) if plan['reserve'] else None,
+        },
+        'changes': [{k: c[k] for k in ('action', 'label', 'matchup', 'prob', 'was')}
+                    for c in changes],
+    }, separators=(',', ':')))
+
+
 @docket_cli.command('edge')
 @click.option('--week', type=int, default=None,
               help='Docket week to analyze (default: the week containing now).')
@@ -822,7 +854,13 @@ def _echo_member_plan(plan, current, deadline, top):
               help="Read this member's sheet: show it graded, plan the "
                    'open slots around the picks already locked, and list '
                    'the changes to make.')
-def edge_cmd(week, submit_time, top, projections, sva_weight, user_ident):
+@click.option('--snapshot', is_flag=True,
+              help=f'Also print one "{EDGE_SNAPSHOT_TAG}" JSON line with '
+                   "everything the run saw (every book's lines, frozen lines, "
+                   'both probabilities, the sheet and its changes), for the '
+                   'caller to save.')
+def edge_cmd(week, submit_time, top, projections, sva_weight, user_ident,
+             snapshot):
     """Rank this week's FROZEN lines by how far the market has moved off them.
 
     Every Docket pick grades against Tuesday's frozen number. This compares
@@ -905,6 +943,15 @@ def edge_cmd(week, submit_time, top, projections, sva_weight, user_ident):
             click.echo(_fmt_member_pick(pick))
         if not held and not current:
             click.echo('    no picks yet')
+
+    if snapshot:
+        sheet = ([{**p, 'open': False} for p in held]
+                 + [{**p, 'open': True} for p in current]
+                 if member is not None else [])
+        _echo_edge_snapshot(
+            week_number, submit, captured, sva_weight, games, consensus, proj,
+            errors, member, sheet,
+            edge.plan_sheet(pickable, held if member is not None else (), top))
 
     if not pickable:
         if errors:
