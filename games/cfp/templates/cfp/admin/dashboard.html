@@ -14,6 +14,36 @@
 <div class="container cfp-page">
     <p><a class="btn btn-game" href="{{ url_for('cfp.admin_payments') }}">Entry Fees</a></p>
 
+    {% if open_games %}
+    {% set next = open_games[0] %}
+    <h2 class="cfp-heading">Who Still Owes Picks</h2>
+    <p class="cfp-status">{% if owed %}{{ owed|length }} of {{ members }} members {{ 'has' if owed|length == 1 else 'have' }} a pick open in the {{ rounds[next.round_number].name }}.
+        {% else %}Every pick is in for the {{ rounds[next.round_number].name }} games still to kick off.
+        {% endif %}Next to lock: {{ next.away_team }} at {{ next.home_team }}, {{ next.kickoff|ct('%a, %b %-d, %-I:%M %p CT') }}.</p>
+    {% if owed %}
+    <ul class="cfp-owed">
+        {% for member in owed %}
+        <li class="cfp-owed-row">
+            <div class="cfp-owed-who">
+                <strong class="cfp-owed-name">{{ member.user.get_display_name() }}</strong>
+                <span class="cfp-owed-state">{% if member.has_draft %}Made a draft but never saved it{% elif not member.has_sheet %}No sheet saved{% else %}Sheet saved, {{ member.open_picks }} pick{{ '' if member.open_picks == 1 else 's' }} open{% endif %}</span>
+                {% if member.has_sheet %}
+                {% for game, markets in member.open_games %}
+                <span class="cfp-owed-state">{{ game.away_team }} at {{ game.home_team }}: {{ markets|join(' and ') }}</span>
+                {% endfor %}
+                {% endif %}
+            </div>
+            {% if member.user.phone %}
+            <a class="btn btn-game-ghost cfp-owed-reach" href="sms:+1{{ member.user.phone|select('in', '0123456789')|join }}">Text {{ member.user.phone }}</a>
+            {% else %}
+            <a class="cfp-owed-reach" href="mailto:{{ member.user.email }}">No phone. Email {{ member.user.email }}</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% endif %}
+
     <h2 class="cfp-heading">Games</h2>
     <p class="cfp-fine">Finals arrive on their own the same evening, and the feed never
         changes a score once it is final. Enter one here only to fix it. A game
