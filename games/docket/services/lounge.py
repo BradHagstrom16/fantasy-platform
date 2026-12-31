@@ -49,6 +49,7 @@ from games.docket.services.grading.snapshots import SCORING_SLOTS
 from games.docket.services.reminders import outstanding
 from games.docket.services.season_pass import season_ledger
 from games.docket.services.sheets import (
+    SlotMark,
     all_sheets,
     marks_tally,
     record_label,
@@ -217,6 +218,18 @@ def _context_post(user, is_enrolled: bool) -> dict:
     }
 
 
+def _board_marks(user_id: int, week, now) -> list[SlotMark]:
+    """The viewer's marks in the order the board paints them (Brad,
+    2026-12-30): the held sides by kickoff, two sides of one case together,
+    then the open slots, the reserve last however early its case is. The
+    tile's digit is its place here, not the slot the pick was filed in."""
+    marks = viewer_marks(user_id, week, now)
+    held = sorted((m for m in marks if m.held and not m.is_reserve),
+                  key=lambda m: (m.kickoff, m.caption, m.slot))
+    still_open = [m for m in marks if not m.held and not m.is_reserve]
+    return [*held, *still_open, *(m for m in marks if m.is_reserve)]
+
+
 def _sheet_progress(user_id: int, week, now) -> dict:
     """The Clerk's-Ledger facts for the lounge card, from two cheap queries.
 
@@ -228,7 +241,7 @@ def _sheet_progress(user_id: int, week, now) -> dict:
     ``outstanding`` is the room's own phrasing (one prose SSoT with the
     reminder emails); it only inspects ``is None`` on best/prediction.
     """
-    marks = viewer_marks(user_id, week, now)
+    marks = _board_marks(user_id, week, now)
     scoring_count = sum(1 for m in marks if m.held and not m.is_reserve)
     best_named = any(m.is_best for m in marks if m.held)
     backup_held = any(m.held and m.is_reserve for m in marks)
@@ -266,7 +279,8 @@ def _spoken_record(tally) -> str:
 
 def _board_label(marks, tally) -> str:
     """The board's text equivalent (role="img"): the record once a case is
-    final, the held count before; then the x2 slot and the reserve."""
+    final, the held count before; then the x2 side (by its place on the
+    board, the digit its tile shows) and the reserve."""
     held = sum(1 for m in marks if m.held and not m.is_reserve)
     if tally is None:
         parts = [f'{held} of {SCORING_SLOTS} sides held']
@@ -277,9 +291,9 @@ def _board_label(marks, tally) -> str:
     in_play = sum(1 for m in marks if m.in_play and not m.is_reserve)
     if in_play:
         parts.append(f'{in_play} in play')
-    best = next((m for m in marks if m.held and m.is_best), None)
+    best = next((n for n, m in enumerate(marks, 1) if m.held and m.is_best), None)
     if best is not None:
-        parts.append(f'x2 on slot {best.slot}')
+        parts.append(f'x2 on side {best}')
     if any(m.held and m.is_reserve for m in marks):
         parts.append('reserve held')
     return '; '.join(parts)
@@ -293,7 +307,7 @@ def _week_result(user_id: int, week, now) -> dict | None:
     )
     if result is None:
         return None
-    marks = viewer_marks(user_id, week, now)
+    marks = _board_marks(user_id, week, now)
     tally = marks_tally(marks, graded=True)      # a result row is the grade
     return {
         'points_label': f'{result.points:.1f}',
