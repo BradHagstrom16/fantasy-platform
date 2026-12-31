@@ -21,6 +21,7 @@ from extensions import db
 from games.cfp.blueprint import cfp_bp
 from games.cfp.models import CfpEnrollment, CfpGame, CfpPick
 from games.cfp.services.enrollment import get_enrollment
+from games.cfp.services.reminders import round_owed
 from games.cfp.services.rounds import ROUNDS, SEASON_YEAR
 from games.cfp.utils import now_naive
 from games.docket.utils import to_naive_utc
@@ -55,11 +56,14 @@ def admin_dashboard():
         select(CfpPick.round_number, func.count(CfpPick.user_id.distinct()))
         .filter_by(season_year=SEASON_YEAR)
         .group_by(CfpPick.round_number)).all())
+    now = now_naive()
+    open_games, owed = round_owed(now)
     return render_template(
         'cfp/admin/dashboard.html', games=games, rounds=ROUNDS, sheets=sheets,
+        open_games=open_games, owed=owed,
         members=db.session.scalar(
             select(func.count(CfpEnrollment.id)).filter_by(season_year=SEASON_YEAR)),
-        now=now_naive())
+        now=now)
 
 
 def _score(name):

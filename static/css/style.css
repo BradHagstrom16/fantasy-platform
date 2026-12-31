@@ -20800,6 +20800,30 @@ details[open] > summary > .cfp-lb-caret { transform: rotate(180deg); }
   color: var(--text-on-dark);
 }
 
+/* --- The admin desk: who still owes a pick, and how to reach them --- */
+.cfp-owed {
+  list-style: none;
+  margin: 0;
+  padding: 0 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--cfp-rule);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-news);
+}
+.cfp-owed-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1.5rem;
+  padding: .85rem 0;
+}
+.cfp-owed-row + .cfp-owed-row { border-top: 1px solid var(--cfp-rule); }
+.cfp-owed-who { flex: 1 1 14rem; min-width: 0; }
+.cfp-owed-name { display: block; color: var(--text-primary); overflow-wrap: anywhere; }
+.cfp-owed-state { display: block; font-size: .95rem; line-height: 1.4; color: var(--text-secondary); }
+.cfp-owed-reach { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
 /* --- The preview: early lines to look at, outlined and never filled --- */
 .cfp-preview-list {
   list-style: none;

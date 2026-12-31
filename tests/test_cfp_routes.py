@@ -6,7 +6,7 @@ from datetime import datetime
 import pytest
 
 from extensions import db
-from games.cfp.models import CfpEnrollment, CfpGame
+from games.cfp.models import CfpDraftPick, CfpEnrollment, CfpGame
 from games.cfp.services.enrollment import get_enrollment
 from games.cfp.services.lounge import (
     ROSTER_COUNT_FLOOR,
@@ -312,6 +312,66 @@ def test_platform_admin_passes_without_an_entry(app, client, monkeypatch):
     set_now(monkeypatch, SUNDAY)
     login(client, make_member('boss', enrolled=False, platform_admin=True))
     assert client.get('/cfp/admin/').status_code == 200
+
+
+def _owed_rows(client):
+    page = client.get('/cfp/admin/').get_data(as_text=True)
+    rows = re.findall(r'<li class="cfp-owed-row">(.*?)</li>', page, re.S)
+    return page, [' '.join(re.sub(r'<[^>]+>', ' ', row).split()) for row in rows]
+
+
+def test_the_desk_names_who_still_owes_picks(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    games = make_first_round()
+    boss = make_member('boss', enrolled=False, platform_admin=True)
+    done, partial, nosheet = (make_member(n) for n in ('done', 'partial', 'absent'))
+    nosheet.phone = '(212) 555-0123'
+    db.session.commit()
+    save_sheet(done.id, 1, entries_for(games))
+    entries = entries_for(games)
+    entries[games[3].id, 'total'] = ('', entries[games[3].id, 'total'][1])
+    save_sheet(partial.id, 1, entries)
+    login(client, boss)
+
+    page, rows = _owed_rows(client)
+    assert '2 of 3 members have a pick open in the First Round.' in page
+    # Open on the next game to lock comes first, whatever the name.
+    assert rows == [
+        'Absent No sheet saved Text (212) 555-0123',
+        'Partial Sheet saved, 1 pick open Texas Tech Red Raiders at Miami Hurricanes: '
+        'total No phone. Email partial@example.com']
+    assert 'href="sms:+12125550123"' in page
+    assert 'Next to lock: Indiana Hoosiers at BYU Cougars' in page
+
+    # A game that has kicked off can't be saved any more, so it is not chased.
+    set_now(monkeypatch, FRIDAY_NIGHT)
+    assert 'Next to lock: Iowa Hawkeyes at Tennessee Volunteers' in _owed_rows(client)[0]
+    set_now(monkeypatch, SUNDAY)
+    page, rows = _owed_rows(client)
+    assert rows == [] and 'Who Still Owes Picks' not in page
+
+
+def test_the_desk_says_when_every_pick_is_in(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    games = make_first_round()
+    member = make_member('done', is_admin=True)
+    save_sheet(member.id, 1, entries_for(games))
+    login(client, member)
+    page, rows = _owed_rows(client)
+    assert rows == [] and 'Every pick is in for the First Round games' in page
+
+
+def test_the_desk_tells_an_unsaved_draft_from_no_sheet(app, client, monkeypatch):
+    set_now(monkeypatch, THURSDAY)
+    make_first_round()
+    member = make_member('drafter', is_admin=True)
+    db.session.add(CfpDraftPick(
+        user_id=member.id, season_year=2026, round_number=1, slot=0,
+        market='total', choice='over', line=48.5, rank=1))
+    db.session.commit()
+    login(client, member)
+    _page_text, rows = _owed_rows(client)
+    assert len(rows) == 1 and 'Made a draft but never saved it' in rows[0]
 
 
 def test_rulings(app, client, monkeypatch):

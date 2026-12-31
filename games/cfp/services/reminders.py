@@ -58,12 +58,21 @@ class GameDay:
 
 @dataclass(frozen=True)
 class Owed:
-    """One member and what they have left open on a game day. ``has_draft``: a
-    draft they never saved as a sheet, which counts for nothing."""
+    """One member and what they have left open: each game, in kickoff order,
+    with its open markets. ``has_draft``: a draft they never saved as a sheet,
+    which counts for nothing."""
     user: User
-    items: list[str]
+    open_games: list[tuple[CfpGame, list[str]]]
     has_sheet: bool
     has_draft: bool
+
+    @property
+    def items(self) -> list[str]:
+        return [_item(game, markets) for game, markets in self.open_games]
+
+    @property
+    def open_picks(self) -> int:
+        return sum(len(markets) for _game, markets in self.open_games)
 
 
 def next_game_day(now) -> GameDay | None:
@@ -123,30 +132,45 @@ def mark_sent(day: GameDay, tier: str) -> None:
 
 def reminder_recipients(day: GameDay, now) -> list[Owed]:
     """Every member with an open pick on the day's games."""
-    game_ids = {game.id for game in day.games}
+    return _owed(day.round, day.games, now)
+
+
+def round_owed(now) -> tuple[list[CfpGame], list[Owed]]:
+    """The admin page's list: the current round's games still to kick off, and
+    every member with an open pick on one. Whoever is open on the next game to
+    lock comes first."""
+    rnd = current_round()
+    games = [game for game in round_games(rnd.number) if game.kickoff > now] if rnd else []
+    if not games:
+        return [], []
+    return games, sorted(_owed(rnd, games, now), key=lambda owed: (
+        owed.open_games[0][0].kickoff, owed.user.get_display_name().casefold()))
+
+
+def _owed(rnd: Round, games: list[CfpGame], now) -> list[Owed]:
     enrollments = db.session.scalars(
         select(CfpEnrollment).filter_by(season_year=SEASON_YEAR)
         .options(joinedload(CfpEnrollment.user)).order_by(CfpEnrollment.user_id)).all()
     owed = []
     for enrollment in enrollments:
         unpicked = {}
-        for row in sheet_rows(enrollment.user_id, day.round.number, now):
-            if row.side is None and row.game.id in game_ids:
+        for row in sheet_rows(enrollment.user_id, rnd.number, now):
+            if row.side is None:
                 unpicked.setdefault(row.game.id, set()).add(row.market.value)
-        if unpicked:
+        open_games = [(game, sorted(unpicked[game.id]))
+                      for game in games if game.id in unpicked]
+        if open_games:
             owed.append(Owed(
-                user=enrollment.user,
-                items=[_item(game, unpicked[game.id])
-                       for game in day.games if game.id in unpicked],
-                has_sheet=has_sheet(enrollment.user_id, day.round.number),
-                has_draft=has_unsaved_draft(enrollment.user_id, day.round.number)))
+                user=enrollment.user, open_games=open_games,
+                has_sheet=has_sheet(enrollment.user_id, rnd.number),
+                has_draft=has_unsaved_draft(enrollment.user_id, rnd.number)))
     return owed
 
 
 def _item(game: CfpGame, markets) -> str:
     """'Miami Hurricanes at Utah Utes, 6:30 PM CT: spread and total'."""
     return (f'{game.away_team} at {game.home_team}, '
-            f'{format_ct(game.kickoff, "%-I:%M %p CT")}: {" and ".join(sorted(markets))}')
+            f'{format_ct(game.kickoff, "%-I:%M %p CT")}: {" and ".join(markets)}')
 
 
 def sheet_url(day: GameDay) -> str:
