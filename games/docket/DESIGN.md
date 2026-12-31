@@ -252,7 +252,7 @@ lounge as a tinted chip. Once any scoring side is final, **the record** (`.hl-re
 green and losses red, e.g. `3-1`) takes the sentence's place at the summons' 2.7rem/700
 register, the one size the lounge lets live-red color text at, with "N to play" in the meta
 line. The board is a `role="group"` named by the whole sentence ("1 win, 1 loss; 2 to play;
-1 in play; x2 on slot 3; reserve held"); the letter is the state, color is the second
+1 in play; x2 on side 3; reserve held"); the letter is the state, color is the second
 channel. Closed and adjourned keep painting the board and the record (`_context_live`
 attaches `progress` to both open and closed; `_week_result` carries `marks`). Data comes from
 `sheets.viewer_marks` — the viewer's ≤9 picks joined to their own games, one query, results by
@@ -260,6 +260,13 @@ the engine's rule through the All Sheets final gate — so the card can never di
 sheet, and the record string is `sheets.record_label`, the same words the room prints. Still no
 `.docket-*` class, no `--game-*` variable, and the `.hl-cta` untouched. Locked by
 `tests/test_docket_lounge.py`.
+
+**Kickoff order (Brad, 2026-12-30).** The tiles run in the order the cases kick off, as All
+Sheets already does (§7.13), so verdicts light left to right through the week. Two sides of one
+case stay together, open slots follow the held sides, and the reserve is always last. The digit
+is the side's place in that order and is spoken as "Side 3", never "Slot 3": the room's rail and
+badges keep the slot a pick was filed in. The sort is `lounge.py::_board_marks`;
+`viewer_marks` itself stays in slot order, because the sheet receipt reads it too.
 
 **The slip (Brad, 2026-10-30).** Brad's ask: a hover or a click on a tile that holds a pick
 should show the pick. A held tile is now a `<button>` that opens its **slip** (`.hl-slip`)

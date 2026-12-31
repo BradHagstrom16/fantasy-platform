@@ -312,7 +312,7 @@ def test_context_live_open_beat_paints_verdicts_as_they_land(app, monkeypatch):
     assert (tally.wins, tally.losses, tally.pushes, tally.pending) == (1, 1, 0, 2)
     assert progress['record'] == '1-1 · 2 to play'
     assert progress['board_label'] == (
-        '1 win, 1 loss; 2 to play; 1 in play; x2 on slot 3; reserve held')
+        '1 win, 1 loss; 2 to play; 1 in play; x2 on side 3; reserve held')
     assert progress['scoring_count'] == 4 and progress['backup_held'] is True
 
 
@@ -331,7 +331,7 @@ def test_context_live_record_is_none_until_a_scoring_side_is_final(app, monkeypa
         ctx = lounge.build_lounge_context(user, 'live')
     progress = ctx['progress']
     assert progress['tally'] is None and progress['record'] is None
-    assert progress['board_label'] == '1 of 8 sides held; x2 on slot 1'
+    assert progress['board_label'] == '1 of 8 sides held; x2 on side 1'
 
 
 def test_lounge_renders_the_board_and_the_record(app, client, monkeypatch):
@@ -371,13 +371,13 @@ def test_lounge_renders_the_board_and_the_record(app, client, monkeypatch):
     # attribute: no focus, no click, nothing for a screen reader; no
     # tabindex, no aria-expanded) and hl-board.js wires them; each name
     # carries what its face shows, then the pick (label in name).
-    assert '<div class="hl-board" role="group" aria-label="1 win, 1 loss; 1 to play; x2 on slot 3">' in docket
+    assert '<div class="hl-board" role="group" aria-label="1 win, 1 loss; 1 to play; x2 on side 3">' in docket
     assert ('<button type="button" class="hl-tile is-win" inert '
-            'data-slip="hl-slip-1" aria-label="Slot 1, W win: Home Team -3.5">W</button>') in docket
+            'data-slip="hl-slip-1" aria-label="Side 1, W win: Home Team -3.5">W</button>') in docket
     assert ('<button type="button" class="hl-tile is-loss" inert '
-            'data-slip="hl-slip-2" aria-label="Slot 2, L loss: Over 51.5">L</button>') in docket
+            'data-slip="hl-slip-2" aria-label="Side 2, L loss: Over 51.5">L</button>') in docket
     assert ('class="hl-tile is-held is-x2" inert data-slip="hl-slip-3" '
-            'aria-label="Slot 3, x2: Home Team -3.5">3<span class="hl-tile-x2">x2</span></button>') in docket
+            'aria-label="Side 3, x2: Home Team -3.5">3<span class="hl-tile-x2">x2</span></button>') in docket
     assert 'aria-expanded' not in docket and 'aria-controls' not in docket
     assert 'tabindex' not in docket
     assert '<span class="hl-tile" aria-hidden="true">4</span>' in docket
@@ -481,13 +481,61 @@ def test_lounge_board_slips_read_back_each_held_pick(app, client, monkeypatch):
     assert '<span class="hl-slip-state">Thu 6:30 PM CT</span>' in slip(3)
     assert '<span class="hl-slip-state">No Contest</span>' in slip(4)
     assert 'aria-label="Reserve R: Over 51.5">R</button>' in docket
-    assert 'aria-label="Slot 2, in play: Away Team +3.5">2</button>' in docket
-    assert 'aria-label="Slot 4, NC no contest: Home Team -3.5">NC</button>' in docket
+    assert 'aria-label="Side 3, in play: Away Team +3.5">3</button>' in docket
+    assert 'aria-label="Side 1, NC no contest: Home Team -3.5">NC</button>' in docket
     assert 'id="hl-slip-9"' in docket
     assert 'id="hl-slip-5"' not in docket
     assert docket.count('hl-board.js') == 1
     assert '/static/js/hl-board.js?v=' in docket
     assert 'docket-sheet' not in docket and '--game-accent' not in docket
+
+
+def test_lounge_board_runs_in_kickoff_order(app, client, monkeypatch):
+    """The tiles run in the order the cases kick off, not the order the
+    picks were filed (Brad, 2026-12-30), and the digit is the place in that
+    order. Two sides of one case stay together, the open slots follow the
+    held ones, and the reserve stays last however early its case is. The
+    marks themselves keep slot order: the sheet receipt reads them too."""
+    from games.docket.services.sheets import viewer_marks
+
+    monkeypatch.setenv('CFB_FAKE_NOW', IN_WEEK1_OPEN)
+    at(monkeypatch, IN_WEEK1_OPEN)
+    with app.app_context():
+        user = make_user('ordered')
+        make_enrollment(user)
+        week = make_week(1)
+        thursday = make_game(week, kickoff=datetime(2026, 9, 3, 23, 30))
+        saturday = make_game(week, kickoff=datetime(2026, 9, 5, 19, 30),
+                             home='Utah Utes', away='Idaho Vandals')
+        same_time = make_game(week, kickoff=datetime(2026, 9, 5, 19, 30),
+                              home='Iowa Hawkeyes', away='Akron Zips')
+        sunday = make_game(week, kickoff=datetime(2026, 9, 6, 23, 30))
+        _hold(user, week, sunday, slot=1, is_best=True)
+        _hold(user, week, saturday, slot=2)
+        _hold(user, week, same_time, slot=3)
+        _hold(user, week, saturday, market='total', side='over', slot=5,
+              line=51.5)
+        _hold(user, week, thursday, slot=6)
+        _hold(user, week, thursday, market='total', side='under', slot=9,
+              line=51.5)
+        db.session.commit()
+        auth_id = user.auth_id
+        progress = lounge.build_lounge_context(user, 'live')['progress']
+        stored = viewer_marks(user.id, week, datetime(2026, 9, 2, 12, 0))
+    assert [m.slot for m in progress['marks']] == [6, 3, 2, 5, 1, 4, 7, 8, 9]
+    assert progress['board_label'] == '5 of 8 sides held; x2 on side 5; reserve held'
+    assert [m.slot for m in stored] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+    with client.session_transaction() as sess:
+        sess['_user_id'] = auth_id
+        sess['_fresh'] = True
+    html = client.get('/').get_data(as_text=True)
+    docket = html[html.index('hl-panel--docket'):]
+    board = docket[docket.index('<div class="hl-board"'):docket.index('<div class="hl-slip"')]
+    assert re.findall(r'<(?:button|span) [^>]*class="hl-tile[ "][^>]*>(\w)', board) == list('12345678R')
+    # The digit is the kickoff order; the slip still opens the pick it names.
+    assert re.findall(r'data-slip="hl-slip-(\d)"', board) == ['6', '3', '2', '5', '1', '9']
+    assert 'data-slip="hl-slip-1" aria-label="Side 5, x2: Home Team -3.5">5<' in board
 
 
 def test_lounge_board_reserve_never_carries_a_verdict(app, client, monkeypatch):
