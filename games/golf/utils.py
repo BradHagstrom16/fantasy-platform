@@ -51,6 +51,16 @@ def get_current_time():
     return datetime.now(GOLF_LEAGUE_TZ)
 
 
+def league_wall_clock():
+    """Now as naive league wall clock: the only "now" to compare a tournament
+    date column with in a query.
+
+    Those columns are naive league time. Postgres casts an aware "now" to the
+    session's zone (UTC in production), which moves the comparison by hours.
+    """
+    return get_current_time().replace(tzinfo=None)
+
+
 def league_time(dt):
     """A stored tournament datetime as aware league time.
 

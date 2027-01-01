@@ -28,7 +28,7 @@ already have an app context.
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from flask import current_app
 from sqlalchemy import select
@@ -44,7 +44,13 @@ from games.golf.models import (
 from games.golf.services.leagues import leagues
 from games.golf.services.payment import payment_nudge_for
 from games.golf.services.reads import season_enrollments, tournament_picks
-from games.golf.utils import GOLF_LEAGUE_TZ, format_score_to_par, the_event
+from games.golf.utils import (
+    GOLF_LEAGUE_TZ,
+    format_score_to_par,
+    get_current_time,
+    league_wall_clock,
+    the_event,
+)
 from utils.email import send_platform_email
 from utils.email_layout import (
     Letter,
@@ -129,11 +135,6 @@ def _deadline_short(deadline) -> str:
 # ============================================================================
 # Utility Functions
 # ============================================================================
-
-def get_current_time():
-    """Get current time in Central timezone."""
-    return datetime.now(GOLF_LEAGUE_TZ)
-
 
 def get_field_count(tournament_id):
     """Get the number of players in a tournament's field."""
@@ -300,12 +301,12 @@ def _reminder_letter(*, league, tournament_name, deadline_short, time_remaining,
 
 
 # =============================================================================
-# ADMIN ALERT (Called from sync.py on Wednesday if field not ready)
+# ADMIN ALERT (Called from sync.py the evening before play if field not ready)
 # =============================================================================
 
 def send_admin_field_alert(tournament_id_or_obj, field_count: int) -> bool:
     """
-    Send alert to admin when field sync fails on Wednesday.
+    Send alert to admin when the evening-before field sync finds no field.
 
     Args:
         tournament_id_or_obj: GolfTournament ID (int) or GolfTournament object
@@ -360,14 +361,15 @@ Pick Deadline: {deadline_str}
 Tournament Start: {tournament.start_date.strftime('%A, %B %d')}
 
 What this means:
-- The Wednesday field confirmation pass did not find enough players
+- The last field pass before play did not find enough players
 - Users will NOT receive "Picks Are Open" emails
 - Deadline reminder emails will NOT be sent
 - Users cannot make picks without a synced field
 
 Recommended Actions:
 1. Check if the API has field data available
-2. Try running a manual field sync: flask golf sync-field
+2. Try running a manual field sync on the droplet, from ~/fantasy-platform:
+   ENVIRONMENT=production FLASK_APP=app.py venv/bin/flask golf sync-field
 3. Check SlashGolf API status for any outages
 4. If the tournament is cancelled/postponed, update the database
 
@@ -635,16 +637,14 @@ def get_upcoming_tournament_for_reminders():
     max_future = now + timedelta(hours=24, minutes=TOLERANCE_MINUTES)
 
     # Find tournaments with a future deadline, regardless of upcoming/active status.
-    # Season-scoped like the sync.py automation queries (PR #106): this takes the
-    # EARLIEST-deadline row and bails if that deadline has passed, so one stale
-    # non-complete row from a prior season (e.g. an archived season imported
-    # beside the live one) would otherwise sort first and suppress every
-    # reminder for the current season.
+    # Season-scoped like the sync.py automation queries (PR #106), and only locks
+    # still ahead: an event that locked but has not settled (a late finish, a
+    # feed outage) would otherwise sort first and silence every later reminder.
     season_year = current_app.config['SEASON_YEAR']
     tournament = GolfTournament.query.filter(
         GolfTournament.season_year == season_year,
         GolfTournament.status != 'complete',
-        GolfTournament.pick_deadline.isnot(None)
+        GolfTournament.pick_deadline > league_wall_clock(),
     ).order_by(GolfTournament.pick_deadline).first()
 
     if not tournament:
@@ -654,10 +654,6 @@ def get_upcoming_tournament_for_reminders():
     deadline = tournament.pick_deadline
     if deadline.tzinfo is None:
         deadline = deadline.replace(tzinfo=GOLF_LEAGUE_TZ)
-
-    # Check if deadline is in the future and within our reminder window
-    if deadline <= now:
-        return None, None  # Deadline already passed
 
     if deadline > max_future:
         return None, None  # Too far in the future for reminders

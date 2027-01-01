@@ -29,7 +29,7 @@ from games.golf.models import (
     GolfTournament,
 )
 from games.golf.services.reminders import run_reminder_check
-from games.golf.utils import GOLF_LEAGUE_TZ
+from games.golf.utils import GOLF_LEAGUE_TZ, league_wall_clock
 from models.user import User
 
 SEASON = 2026
@@ -150,8 +150,8 @@ def test_get_active_tournaments_scoped_to_current_season(app):
 
 def test_get_recently_completed_tournaments_scoped_to_current_season(app):
     from games.golf.services.sync import get_recently_completed_tournaments
-    now = datetime.now(UTC)
-    recent_end = now - timedelta(hours=1)  # inside the 2-day window for BOTH
+    # Tournament dates are naive league wall clock, as the seed writes them.
+    recent_end = league_wall_clock() - timedelta(hours=1)  # inside the window for BOTH
     _make_tournament(name='This Yr', status='complete', season_year=SEASON,
                      end_date=recent_end)
     _make_tournament(name='Last Yr', status='complete', season_year=SEASON - 1,

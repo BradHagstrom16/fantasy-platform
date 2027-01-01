@@ -35,7 +35,7 @@ from games.golf.services.sync import (
     get_upcoming_tournaments_window,
     seed_schedule,
 )
-from games.golf.utils import GOLF_LEAGUE_TZ
+from games.golf.utils import get_current_time, league_wall_clock
 from utils.sync_runs import mark_run, record_run
 
 # Create a CLI group so commands are: flask golf sync-run, flask golf check-wd, etc.
@@ -109,16 +109,10 @@ def _sync_run(mode):
         click.echo(f"Free tier mode: '{mode}' sync disabled to stay within RapidAPI limits")
         sys.exit(0)
 
-    # Determine timing for admin alert logic
-    now = datetime.now(GOLF_LEAGUE_TZ)
-    is_wednesday = now.weekday() == 2  # 0=Mon, 1=Tue, 2=Wed
-    is_evening = now.hour >= 17  # 5 PM CT or later
-    is_wednesday_evening = is_wednesday and is_evening
-
     try:
         if mode in ('schedule', 'all'):
             # Only sync schedule on Mondays to conserve API calls
-            if datetime.now(GOLF_LEAGUE_TZ).weekday() != 0:  # 0 = Monday
+            if get_current_time().weekday() != 0:  # 0 = Monday
                 click.echo("Schedule sync runs Mondays only (skipping today)")
             else:
                 imported = sync.sync_schedule(year)
@@ -126,15 +120,18 @@ def _sync_run(mode):
 
         if mode in ('field', 'all'):
             # Allow field syncs on Tuesday (1) and Wednesday (2)
-            weekday = datetime.now(GOLF_LEAGUE_TZ).weekday()
+            weekday = get_current_time().weekday()
             if sync_mode == 'free' and weekday not in (1, 2):
                 click.echo("Free tier: field sync limited to Tue/Wed to control API usage")
             else:
                 upcoming = get_upcoming_tournaments_window()
                 if not upcoming:
                     click.echo("No upcoming tournaments to sync field for")
+                now = league_wall_clock()
                 for tournament in upcoming:
-                    new_players, _ = sync.sync_tournament_field(tournament, is_wednesday_evening=is_wednesday_evening)
+                    # The last pass before play: 5 PM CT or later the day before.
+                    is_eve = now.hour >= 17 and (tournament.start_date.date() - now.date()).days == 1
+                    new_players, _ = sync.sync_tournament_field(tournament, is_eve=is_eve)
                     total_field = GolfTournamentField.query.filter_by(tournament_id=tournament.id).count()
                     if new_players > 0:
                         click.echo(f"Synced {new_players} new players for {tournament.name} (total: {total_field})")
@@ -180,7 +177,7 @@ def _sync_run(mode):
                     click.echo(f"Withdrawals detected for {tournament.name}: {len(withdrawals)}")
 
         if mode in ('results', 'all'):
-            if sync_mode == 'free' and datetime.now(GOLF_LEAGUE_TZ).weekday() not in (0, 6):
+            if sync_mode == 'free' and get_current_time().weekday() not in (0, 6):
                 click.echo("Free tier: results sync runs Sunday night or Monday morning only")
             else:
                 recent = get_recently_completed_tournaments()
@@ -201,7 +198,7 @@ def _sync_run(mode):
             # indefinitely if the results sync didn't run or failed.
             stale_active = GolfTournament.query.filter(
                 GolfTournament.status == "active",
-                GolfTournament.end_date < datetime.now(GOLF_LEAGUE_TZ) - timedelta(hours=12),
+                GolfTournament.end_date < league_wall_clock() - timedelta(hours=12),
                 GolfTournament.results_finalized.is_(False)
             ).order_by(GolfTournament.end_date.desc()).all()
 
@@ -316,7 +313,7 @@ def sync_earnings_cmd():
     # indefinitely if the results sync didn't run or failed.
     stale_active = GolfTournament.query.filter(
         GolfTournament.status == "active",
-        GolfTournament.end_date < datetime.now(GOLF_LEAGUE_TZ) - timedelta(hours=12),
+        GolfTournament.end_date < league_wall_clock() - timedelta(hours=12),
         GolfTournament.results_finalized.is_(False)
     ).order_by(GolfTournament.end_date.desc()).all()
 
