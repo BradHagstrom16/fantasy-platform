@@ -88,10 +88,10 @@ NAMED_SOLID_CTAS = [
     (DOCKET_LOUNGE / '_panel_live.html', 'Join the Docket'),  # live visitor convert
     (DOCKET_LOUNGE / '_conv_card.html', 'Join the Docket'),  # anonymous convert
     (GOLF_LOUNGE / '_panel_pre.html', 'Enter the Room'),     # enrolled
-    (GOLF_LOUNGE / '_panel_pre.html', 'Take a Seat'),        # unenrolled join
+    (GOLF_LOUNGE / '_panel_pre.html', 'Sign the Sheet'),     # unenrolled join
     (GOLF_LOUNGE / '_panel_live.html', 'Spend a Golfer'),    # live member, pick wanted
-    (GOLF_LOUNGE / '_panel_live.html', 'Take a Seat'),       # live visitor convert
-    (GOLF_LOUNGE / '_conv_card.html', 'Join the Pay Sheet'),  # anonymous convert
+    (GOLF_LOUNGE / '_panel_live.html', 'Sign the Sheet'),    # live visitor convert
+    (GOLF_LOUNGE / '_conv_card.html', 'Sign the Sheet'),     # anonymous convert
 ]
 
 

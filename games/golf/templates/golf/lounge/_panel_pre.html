@@ -14,7 +14,7 @@
     </div>
   </div>
 
-  <div class="summons">
+  <div class="summons summons--split">
     {% if g.first_lock %}
     <div class="summons-line">{{ g.first_event }} opens the season. Picks lock <span class="hl-nowrap">{{ g.first_lock }}.</span></div>
     {% elif g.first_event %}
@@ -24,15 +24,15 @@
     {% endif %}
     <div class="summons-dateline summons-dateline--info">◇ Opening Round</div>
     <p class="summons-sub">One golfer a week, with a backup. His prize money is yours. Spend him once; the sheet is the season&rsquo;s money.</p>
-    {# Two leagues (ADR-075): the season's two sheets, named from their rows once to a viewer without a seat; the join page is where they choose. "Two" and "either" are the copy's: a third league rewrites the line. #}
+    {# Two leagues (ADR-075): the season's two sheets, named from their rows once to a viewer who has signed neither; the join page is where they choose. "Two" and "either" are the copy's: a third league rewrites the line. #}
     {% if not g.is_enrolled and h.join_open %}
-    <p class="summons-sub">Two sheets this year: the {{ g.sheet_names|join(' and the ') }}. Take a seat on either.</p>
+    <p class="summons-sub">Two sheets this year: the {{ g.sheet_names|join(' and the ') }}. Sign either one.</p>
     {% endif %}
     {% if g.is_enrolled %}
     <a class="hl-cta" href="{{ url_for(h.entry.blueprint_index) }}">Enter the Room</a>
     {% elif h.join_open %}
-    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Take a Seat</a>
-    <div class="commish-echo">Join the Pay Sheet. One golfer a week, all season.</div>
+    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Sign the Sheet</a>
+    <div class="commish-echo">Sign once. Every check your golfers cash is deposited on your line.</div>
     {% endif %}
   </div>
 </section>

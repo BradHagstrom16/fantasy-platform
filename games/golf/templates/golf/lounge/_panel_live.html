@@ -2,7 +2,7 @@
    words. A member gets their line (the money, the place, this week's
    golfer), the next lock and the leader; the one ask is a pick still to
    make on an open field ("Spend a Golfer"), else the door into the room.
-   A visitor gets the sell while the seat is open. Lounge classes only;
+   A visitor gets the sell while the sheet takes names. Lounge classes only;
    the money is a figure with its word (projected / banked), never the
    room's pencil or ink. #}
 {% set g = h.ctx %}
@@ -10,12 +10,12 @@
   {% include 'main/_hl_panel_head.html' %}
 
   {% if g.viewer_mode == 'view' %}
-  <div class="summons summons--info">
+  <div class="summons summons--info summons--split">
     <div class="summons-line">One golfer a week. His prize money is yours.</div>
     {% if g.week_number %}<div class="summons-dateline summons-dateline--info">◇ Week {{ g.week_number }}</div>{% endif %}
     <p class="summons-sub">Spend each golfer once; the sheet is the season&rsquo;s money.{% if g.leader %} {{ g.leader.name }} leads with {{ g.leader.money }}{% if g.leader.projected %}, projected{% endif %}.{% endif %}</p>
     {% if h.join_open %}
-    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Take a Seat</a>
+    <a class="hl-cta" href="{{ url_for(h.entry.blueprint_join) }}">Sign the Sheet</a>
     {% endif %}
   </div>
 
@@ -26,7 +26,7 @@
     {% if g.mine %}
     <div class="summons-line">{{ g.mine.money }} {{ g.mine.word }} <span class="hl-nowrap">&middot; {{ g.mine.place }} of {{ g.field }}</span></div>
     {% else %}
-    <div class="summons-line">Your seat is at the table.</div>
+    <div class="summons-line">Your name is on the sheet.</div>
     {% endif %}
     <div class="summons-dateline summons-dateline--info">◇ {% if g.week_number %}Week {{ g.week_number }} &middot; {% endif %}{{ g.event_name or 'Between events' }}</div>
     {% if g.mine and g.mine.this_week %}

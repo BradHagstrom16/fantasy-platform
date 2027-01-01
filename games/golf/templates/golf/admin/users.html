@@ -12,7 +12,7 @@
         <span class="golf-context-items">
             <span class="golf-nowrap">{{ golf_league.name }}</span>
             <span class="golf-nowrap">{{ season_year }} season</span>
-            <span class="golf-nowrap">{{ enrollments|length }} {{ 'seat' if enrollments|length == 1 else 'seats' }}</span>
+            <span class="golf-nowrap">{{ enrollments|length }} {{ 'line' if enrollments|length == 1 else 'lines' }}</span>
             {% if enrollments %}<span class="golf-nowrap">{{ total_paid }} paid</span>{% endif %}
         </span>
     </p>
@@ -22,10 +22,10 @@
     <div class="golf-main">
         <section class="golf-leaf" aria-labelledby="golf-roster-label">
             <div class="golf-leaf-head">
-                <h2 class="golf-label" id="golf-roster-label">Every seat</h2>
+                <h2 class="golf-label" id="golf-roster-label">Every line</h2>
             </div>
             {% if enrollments %}
-            <p class="golf-leaf-lead">This season's enrollees, with the money on their line. A seat is granted at the join page or through the platform's enrollments; the check marks the entry fee paid.{% if current_user.is_admin %} The pen names a commissioner for this sheet; the move fixes a mis-join while the line has no pick.{% endif %}</p>
+            <p class="golf-leaf-lead">This season's enrollees, with the money on their line. A member signs at the join page or is added through the platform's enrollments; the check marks the entry fee paid.{% if current_user.is_admin %} The pen names a commissioner for this sheet; the move fixes a mis-join while the line has no pick.{% endif %}</p>
             <table class="golf-sheet golf-sheet--plain" aria-labelledby="golf-roster-label">
                 <thead class="visually-hidden">
                     <tr>
@@ -70,7 +70,7 @@
                 </tbody>
             </table>
             {% else %}
-            <p class="golf-empty">Nobody has a seat yet. Members take one at the join page; the Commish grants one through the platform's enrollments.</p>
+            <p class="golf-empty">Nobody has signed yet. Members sign at the join page; the Commish adds a name through the platform's enrollments.</p>
             {% endif %}
         </section>
     </div>

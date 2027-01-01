@@ -53,15 +53,14 @@ def test_paired_headliners_are_equal_height():
     )
 
 
-def test_trio_headliners_are_equal_too():
-    """`.hl-duo--trio` (U7, The Pay Sheet as a third headliner): three equal
-    columns, stretched to one height, no seal (the seal is the pair's
-    centre). The pair's rule is untouched by it."""
+def test_three_headliners_are_never_three_columns():
+    """ADR-090: a pair at the seam and a wide card (home_context.bill_rows).
+    The wide card splits itself only from md, and its blocks keep the grid's
+    own gaps."""
     region = _home_region()
-    body = _rule_body(region, '.home-shell .hl-duo--trio')
-    assert 'repeat(3, minmax(0, 1fr))' in body
-    assert re.search(r'align-items:\s*stretch', body)
-    assert '.hl-duo--trio .hl-seal' not in region
+    assert 'hl-duo--trio' not in region
+    assert 'repeat(3, minmax(0, 1fr))' not in _rule_body(region, '.home-shell .hl-duo--paired')
+    assert '.home-shell .hl-duo--wide > .hl-panel > .hl-standings { grid-column: 2; }' in region
     paired = _rule_body(region, '.home-shell .hl-duo--paired')
     assert 'minmax(0, 1fr) minmax(0, 1fr)' in paired
 

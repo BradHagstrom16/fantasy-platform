@@ -238,9 +238,9 @@ Substrate contrast at the threshold is by design: purple outside, paper inside.
 Lounge integration (U7) is live since January 2027 (ADR-089): the registry entry carries
 `lounge_label` "The Pay Sheet", a `lounge_cadence` line and the golf lounge module. Golf is the
 third headliner until the two football seasons end, then the lounge's only one (from Feb 2 2027).
-The seat stays open all season while the game is open: the
+The sheet takes names all season while the game is open: the
 golf entry sets no `join_open`, so status alone decides and the lounge's ask retires only when the
-registry closes the game (Brad, 2026-10-06). One seat for two leagues (ADR-075): the panel is the
+registry closes the game (Brad, 2026-10-06). One panel for two leagues (ADR-075): it is the
 viewer's lowest-ordinal line, with one line naming each other line they hold (§8.24); the join page
 is where the sheet is chosen. The panels (§8.24) are the lounge's own primitives
 and nothing else, the firewall in both directions: no `.golf-*` class, no room hex and no
@@ -248,7 +248,7 @@ and nothing else, the firewall in both directions: no `.golf-*` class, no room h
 projected", "banked"), never the room's pencil or ink. The pen reaches the lounge only as the
 `--lounge-golf-*` pair the root file owns.
 
-The lounge owns orientation (what is this game, when does it lock, take a seat); the room owns
+The lounge owns orientation (what is this game, when does it lock, sign the sheet); the room owns
 participation and inspection (the pick, the sheet, the board, the scorecard, the record room).
 
 The walk in from the lounge is The Door (root §4.5, ADR-077), seated with the panel at Phase L.
@@ -471,8 +471,8 @@ same block is "Your pick": the week's figure, the golfer, the backup, their chip
 no pick, or before the lock, it leads with the purse instead: the label "Purse" (with the
 `Est. purse` chip when estimated), the figure in plain ink with no rule and no state word ("TBD"
 when unknown), then the member's own pick with "Change", or the pick action (§7.24) when the field
-is open. A viewer with no line on The Sheet gets no block; "Take a seat" stands in for it
-(`.golf-line--lead`) while the room takes seats.
+is open. A viewer with no line on The Sheet gets no block; "Sign the sheet" stands in for it
+(`.golf-line--lead`) while the room takes names.
 
 ### 7.3 The context line — `.golf-context`
 One Newsreader line under the sub-nav (under the H1 on The Board). Its facts are items
@@ -613,26 +613,29 @@ applies.
 ### 7.12 Join page
 Platform shape (`page-hero` in the pen family, the rules as a four-term `<dl>`
 (`.golf-join-rules`: Every week, Once only, The backup, The pot) in the thesis's words, the current
-display name under `#join-current-name`); collects no name. **Two sheets (ADR-075):** one page lists
-every league in ordinal order, each with its blurb (the league row's `blurb`, changed on The Tab)
-and its own `.btn-game` "Take a seat on the {league name}" (`name="league"`); a league the member
-already holds reads "You're on this sheet." with a link to that sheet instead of the button, and a
-member on every sheet still sees the page. The POST seats one league and lands on its sheet.
+display name under `#join-current-name`); collects no name. **The act is signing (ADR-090):** the
+heading is "Sign the Sheet", and the name reads "You sign as" over the name itself as a signature
+(`.golf-join-ink`: Newsreader italic in the pen on an ink rule; blue is personal). The words of the
+room are sign, line, check and deposit; nothing in golf is a seat. **Two sheets (ADR-075):** one
+page lists every league in ordinal order, each with its blurb (the league row's `blurb`, changed on
+The Tab) and its own `.btn-game` "Sign the {league name}" (`name="league"`); a league the member
+already holds reads "Signed. You're on this sheet." with a link to that sheet instead of the button,
+and a member on every sheet still sees the page. The POST signs one league and lands on its sheet.
 
 ### 7.13 Empty states
-Reward participation, in `.golf-empty` (§7.21): "Nobody has a line yet. The first member to take a
-seat is the sheet's first line." / "Nobody spent a golfer on this one." / "No picks are in yet.
+Reward participation, in `.golf-empty` (§7.21): "Nobody has a line yet. The first member to sign
+is the sheet's first line." / "Nobody spent a golfer on this one." / "No picks are in yet.
 Every pick stays hidden until the lock." Before a field exists: "The field publishes Tuesday. Picks
 open then."
 
 ### 7.14 Settle the Tab — `.golf-leaf.golf-settle`
-The room's own leaf (§8.10) on The Sheet, under your line, for a member whose seat on this league is
+The room's own leaf (§8.10) on The Sheet, under your line, for a member whose line on this league is
 unpaid (`services/payment.py::payment_nudge_for(line, is_platform_admin)`: hidden for platform
 admin, for that league's commissioner, for a paid line, with no line, or when either rail is blank;
 ADR-056 as amended by ADR-075 D4). The `.golf-label` "Settle the tab" as the `<h2>` with the
 `.golf-chip--deduction` "Unpaid" beside it, the one red word (§6.12); the lead names the league and
-its own fee ("Your seat on the Pollyanna Pay Sheet is **$25**. The Commish collects it and marks
-your seat paid."); the rails as one sentence (`.golf-settle-rails`): the Venmo link as an
+its own fee ("Your line on the Pollyanna Pay Sheet is **$25**. The Commish collects it and marks
+your line paid."); the rails as one sentence (`.golf-settle-rails`): the Venmo link as an
 `a.golf-tap` with the amount, or Zelle with the selectable number (`.golf-settle-zelle`) "with your
 name and the {league} in the memo", so a member of both sheets is never ambiguous. The entry fee
 only: penalties stay on The Tab and the scorecard's pair tile. The platform partial never enters the
@@ -1004,7 +1007,7 @@ member already holds the other line, and which clears the pen. The Roster never 
 (the unpaid count as the aside): every enrollee with the check, and under a member who owes a
 penalty the penalty line (§8.21); then, for platform admin only, **The terms**, a `.golf-pen` form for
 this league's entry fee and its join-page line, the page's one fill. **The Commish's Pen** (`override_pick.html`, §8.22). Each page's
-empty state is a sentence in `.golf-empty` ("Nobody has a seat yet, so there is no tab.").
+empty state is a sentence in `.golf-empty` ("Nobody has signed yet, so there is no tab.").
 
 ### 8.21 The back office's marks — `.golf-meter`, `.golf-check`, `.golf-input`, `.golf-sheet-fee`, `.golf-sheet-state`, `.golf-penalty`, `.golf-leaf-aside`, `.golf-email`
 **The meter** (`.golf-meter`, the dashboard's signature mark): the month's SlashGolf reads as the
@@ -1095,51 +1098,52 @@ golf accent hooks: `.hl-panel--golf` and `.join--golf` map `--hl-accent` / `--hl
 `--hl-ground` onto `--lounge-golf-accent` `#2439C8`, `--lounge-golf-accent-bright` `#8C9BFF` and
 `--lounge-golf-ground` `#1A2A8F` (the pen, the pen bright, the pen pressed, re-declared as lounge
 tokens in `tokens.css`), with a middle-hand wash (24% to 6% of the ground, 180deg: the pen is a
-cool saturated blue on purple). Every action is the solid `.hl-cta` (ADR-052): "Take a Seat",
-"Enter the Room", "Spend a Golfer", "Join the Pay Sheet".
+cool saturated blue on purple). Every action is the solid `.hl-cta` (ADR-052): "Sign the Sheet",
+"Enter the Room", "Spend a Golfer".
 
 - **Pre** (`_panel_pre.html`): the decree seal band ("By Decree of the Commish No 004 · The Pay
   Sheet '27"), "{Sony Open} opens the season. Picks lock {Thu Jan 15 · 9:00 AM CT}.", "{Sony
   Open} opens the season {Thursday, Jan 15}." until the field sets the lock, or "The schedule posts
   in January." with no schedule, with the ◇ "Opening Round" dateline under it (the lounge's own label,
-  ADR-052; under the line since ADR-076; not this room's), one line of the thesis, and the seat or
-  the door.
+  ADR-052; under the line since ADR-076; not this room's), one line of the thesis, and "Sign the
+  Sheet" or the door.
 - **Live** (`_panel_live.html`): for a member, their line as a figure with its word ("$1,240,000
   projected · 4th of 19") with the "Week 16 · RBC Heritage" dateline under it (ADR-076), this
   week's golfer and position, then the next
   lock and the leader in the meta line; the one ask is "Spend a Golfer" when the next field is open
   and no pick is in (the echo: "No pick is $0 for the week. No penalty, no autopick."), else "Enter
-  the Room". A visitor gets the sell and the leader's figure while the seat is open.
+  the Room". A visitor gets the sell and the leader's figure while the sheet takes names.
 - **Post** (`_panel_post.html`): the champion or champions by name with "The Sheet Is Banked" as
   the dateline under them (ADR-076; a season with no champion says "The season is banked." alone), the
   money across the events, the Record Room as the route link, and the top three of the final sheet
   as the lounge's own `.hl-standings` rolls (the lounge's gold on rank 1 is lounge chrome, §2.5),
   "banked" as each tagline.
 - **The conversion card** (`_conv_card.html`): the club's third corner on the logged-out bill: the
-  ◇ seal, the floor-gated seat count, the ⛳ mark, the name, the genre line "Golf One & Done across
+  ◇ seal, the floor-gated count ("16 names on the sheet"), the ⛳ mark, the name, the genre line "Golf One & Done across
   the PGA Tour season", three tape lines, the next event never yet played (its lock, else "First up" or
-  "Next up" and its day), and the ask; closed, "The sheet is closed. Late seats are granted by the
-  Commish." The seal reads "Opening Round", "In Season" or "Season Final" with the season's state.
+  "Next up" and its day), and the ask; closed, "The sheet is closed. Only the Commish adds a late
+  name." The seal reads "Opening Round", "In Season" or "Season Final" with the season's state.
 
 `services/lounge.py` is the registry-bound pair: `golf_lounge_state()` reads the season's schedule
 (no events: pre; every event banked: post; a lock passed: live) and `build_lounge_context` builds
 the per-state data from the sheet's own builder (`services/sheet.py`) over rows loaded once, so the
 lounge says the same money the room does; the roster floor is the shared `ROSTER_COUNT_FLOOR`.
-**Two leagues, one seat (ADR-075):** the panel is the viewer's lowest-ordinal line (a member of
-both reads the Handicap panel), the house league for everyone else; the seat count on the
-conversion card is every golf seat, the club's number; the league's name rides the live and post
+**Two leagues, one panel (ADR-075):** it is the viewer's lowest-ordinal line (a member of
+both reads the Handicap panel), the house league for everyone else; the count on the
+conversion card is every golf line, the club's number; the league's name rides the live and post
 panels as a `.summons-meta` line; every league link in the panels names the league, and "Full
 sheet" under the board opens the board's own league, while the door (the panel head, "Enter the
 Room") is `/golf/`, which follows the league cookie. A
 member of more than one league reads, under their own line, one `.field-impact` line per other
 line (`_other_lines.html`: "On the Pollyanna Pay Sheet: $500,000 banked · 2 of 12." with the gold
 `.route-link` "That sheet ›" into it), the only place the lounge names a second league; the pre
-panel names both sheets once to a viewer without a seat while the seat is open ("Two sheets this
-year: the Handicap Pay Sheet and the Pollyanna Pay Sheet. Take a seat on either.", the names read
-from the league rows) and keeps its one ask. With
-three headliners the bill takes `.hl-duo--trio`: three equal columns from 1100px on two gold
-hairlines and no seal, one stacked column below, never two-and-one (the lounge bills every headliner
-as an equal).
+panel names both sheets once to a viewer who has signed neither while the sheet takes names ("Two
+sheets this year: the Handicap Pay Sheet and the Pollyanna Pay Sheet. Sign either one.", the names
+read from the league rows) and keeps its one ask. With
+three headliners the bill is a pair and a wide card (ADR-090, root `DESIGN.md` §5): the Pay Sheet
+has the wide card until its first lock, then shares the seam or stands alone as the seats end. The
+pre panel and the visitor's live panel opt into `.summons--split`, so on the wide card the words sit
+left and the one action right.
 
 ## 9. Engineering Invariants
 Contracts that guard scoring correctness and admin operations. All test-locked; change the test with
@@ -1290,8 +1294,8 @@ the rule, never around it.
   does not grow with the room. `tests/test_golf_lounge.py`. The panels pass the accent firewall (no
   `golf-` class, no `--golf-*` or `--game-*` var, the `--lounge-golf-*` pair only) and CTA parity
   (every action a solid `.hl-cta`). `tests/test_lounge_accent_firewall.py`,
-  `tests/test_lounge_cta_parity.py`. Three headliners take `.hl-duo--trio`, equal columns on two
-  seams and no seal; two still pair. `tests/test_lounge_trio.py`,
+  `tests/test_lounge_cta_parity.py`. Three headliners are a pair and a wide card
+  (`home_context.bill_rows`, ADR-090). `tests/test_lounge_trio.py`,
   `tests/test_design_lounge_undercard.py`.
 - **Enrollment is explicit:** pick and override paths never create `GolfEnrollment` rows.
   `tests/test_golf_auto_enroll_removed.py`.

@@ -50,7 +50,7 @@ def test_the_admin_changes_one_leagues_terms(app, client, golf_leagues):
     assert _terms() == (40, 'The Splash crowd.')
     assert _terms('handicap') == SEEDED['handicap']
     page = resp.get_data(as_text=True)
-    assert '$40 a seat' in page                       # back on The Tab, at the new fee
+    assert '$40 a line' in page                       # back on The Tab, at the new fee
     assert 'name="entry_fee"' in page and 'value="40"' in page
     assert 'value="The Splash crowd."' in page
 

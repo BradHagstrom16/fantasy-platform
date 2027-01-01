@@ -885,7 +885,7 @@ def test_the_pot_and_the_tab_are_each_leagues_fee_lines_and_penalties(app, golf_
 
     with _viewer(app, commish) as client:
         tab = _flat(client.get('/golf/pollyanna/admin/payments'))
-        assert '$30 a seat' in tab and '$20 a missed cut at a major' in tab
+        assert '$30 a line' in tab and '$20 a missed cut at a major' in tab
         assert 'Penalty pot</dt> <dd>$0</dd>' in tab
         assert 'Brad Bothpots' in tab and 'Han Handicappot' not in tab
         assert 'Penalty owed' not in tab          # Brad's Handicap flag is not on this tab
@@ -1166,8 +1166,8 @@ def test_join_page_offers_both_sheets_and_marks_the_joined_one(app, golf_leagues
         page = client.get('/golf/join').get_data(as_text=True)
         assert page.index('Handicap Pay Sheet') < page.index('Pollyanna Pay Sheet')
         assert page.index('Brad&#39;s pool.') < page.index('Tom T&#39;s pool.')
-        assert 'Take a seat on the Handicap Pay Sheet' in page
-        assert 'Take a seat on the Pollyanna Pay Sheet' in page
+        assert 'Sign the Handicap Pay Sheet' in page
+        assert 'Sign the Pollyanna Pay Sheet' in page
         assert '$25' in page and '$40' in page
         assert page.count('name="league"') == 2
         assert "You're on this sheet" not in page and '&#39;re on this sheet' not in page
@@ -1178,8 +1178,8 @@ def test_join_page_offers_both_sheets_and_marks_the_joined_one(app, golf_leagues
         page = client.get('/golf/join').get_data(as_text=True)
         held = page.split('Handicap Pay Sheet', 1)[1].split('Pollyanna Pay Sheet', 1)[0]
         assert 're on this sheet' in held and 'href="/golf/handicap/"' in held
-        assert 'Take a seat on the Handicap Pay Sheet' not in page
-        assert 'Take a seat on the Pollyanna Pay Sheet' in page
+        assert 'Sign the Handicap Pay Sheet' not in page
+        assert 'Sign the Pollyanna Pay Sheet' in page
         assert page.count('name="league"') == 1
 
 

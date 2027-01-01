@@ -360,7 +360,7 @@ def test_out_shell_loops_headliners_and_keeps_the_second_bill():
     no card can wear another game's copy) and keeps the second-bill strip
     for open games that are not headliners."""
     source = LOUNGE_OUT.read_text()
-    assert "{% for h in headliners %}" in source
+    assert "{% for row in bill %}" in source and "{% for h in row %}" in source
     assert "_conv_card.html" in source
     assert '{% include \'main/_second_bill.html\' %}' in source
 

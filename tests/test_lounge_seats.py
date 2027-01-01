@@ -40,6 +40,10 @@ def _panels(body):
     return re.findall(r'<section class="hl-panel hl-panel--([a-z]+)', body)
 
 
+def _rows(body):
+    return re.findall(r'class="hl-duo hl-duo--(\w+)"', body)
+
+
 def _cards(body):
     return re.findall(r'class="join hl-conv join--([a-z]+)', body)
 
@@ -124,7 +128,7 @@ def test_a_member_of_nothing_is_offered_golf_first(app, client, monkeypatch):
     login(client, make_member('newcomer', enrolled=False))
     body = _home(client)
     assert _panels(body) == ['golf', 'cfp', 'docket']
-    assert re.search(r'Take Your\s*<span class="home-metal-text">Seat</span>', body)
+    assert re.search(r'Sign Your\s*<span class="home-metal-text">Name</span>', body)
     assert 'The Pay Sheet is open to new players.' in body
 
 
@@ -146,17 +150,22 @@ def test_a_member_of_all_three_walks_through_the_winter(app, client, monkeypatch
 
     _at(monkeypatch, '2027-01-05T18:00:00')
     body = _home(client)
-    assert _panels(body) == ['cfp', 'docket', 'golf'] and 'hl-duo--trio' in body
+    assert _panels(body) == ['cfp', 'docket', 'golf']
+    assert _rows(body) == ['paired', 'wide']
 
     _at(monkeypatch, '2027-01-20T18:00:00')
     body = _home(client)
-    assert _panels(body) == ['cfp', 'golf'] and 'hl-duo--paired' in body
+    assert _panels(body) == ['cfp', 'golf'] and _rows(body) == ['paired']
     assert _strips(body) == ['docket']
     assert 'The 2026 season is decided.' in body
 
     _at(monkeypatch, '2027-02-03T18:00:00')
     body = _home(client)
-    assert _panels(body) == ['golf'] and 'hl-duo--' not in body
+    assert _panels(body) == ['golf'] and _rows(body) == ['wide']
+    # One game on the bill: no tile repeats it, and a member's strips for the
+    # two finished games carry no sales pitch.
+    assert 'court-games' not in body
+    assert body.count('second-bill--member') == 2 and 'second-bill-sub' not in body
     assert _strips(body) == ['cfp', 'docket']
     assert 'The 2026 pool is decided.' in body
 

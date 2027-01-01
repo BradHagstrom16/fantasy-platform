@@ -51,14 +51,17 @@ its provenance.
   <div class="out-bridge">◇ {% include 'main/_bill_line.html' %}</div>
   {% endif %}
 
-  {# The bill — one conversion card per headliner, meeting at the seam #}
-  <div class="hl-duo{% if headliners|length == 2 %} hl-duo--paired{% elif headliners|length == 3 %} hl-duo--trio{% elif headliners|length == 1 %} hl-duo--solo{% endif %}">
+  {# The bill — one conversion card per headliner: a pair meets at the seam,
+     a card on its own keeps a pair's width (home_context.bill_rows) #}
+  {% for row in bill %}
+  <div class="hl-duo {{ 'hl-duo--paired' if row|length == 2 else 'hl-duo--solo' }}">
     {# The seal says "Choose" only while both games can be joined. #}
-    {% if headliners|length == 2 %}<div class="hl-seal" aria-hidden="true"><span class="hl-seal-core">{{ 'Choose' if headliners | selectattr('join_open') | list | length == 2 else 'CCC' }}</span></div>{% endif %}
-    {% for h in headliners %}
+    {% if row|length == 2 %}<div class="hl-seal" aria-hidden="true"><span class="hl-seal-core">{{ 'Choose' if row | selectattr('join_open') | list | length == 2 else 'CCC' }}</span></div>{% endif %}
+    {% for h in row %}
       {% include h.tree ~ '/_conv_card.html' %}
     {% endfor %}
   </div>
+  {% endfor %}
 
   <div class="hl-signin">
     Already sworn in? <a href="{{ url_for('auth.login') }}">Sign in</a>

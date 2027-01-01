@@ -5,7 +5,7 @@
 <header class="admin-masthead">
   <div class="container">
     <h1 class="admin-page-title">The Commish&rsquo;s Note</h1>
-    <p class="admin-masthead-sub">The note on the home page, in your words. One per tournament moment.</p>
+    <p class="admin-masthead-sub">The note on the home page, in your words. One for each part of a season.</p>
   </div>
 </header>
 
@@ -24,8 +24,8 @@
               <textarea id="body_{{ state }}" name="body_{{ state }}" class="form-control" rows="5"
                         maxlength="4000">{{ bodies[state] }}</textarea>
               <div class="form-text">
-                Plain text. A blank line starts a new paragraph. Leave empty to hide the note in this state.
-                {% if state == 'post' %}Use <code>{champion}</code> for the winning country&rsquo;s name.{% endif %}
+                {{ state_hints[state] }}
+                {% if state == 'post' %}Use <code>{champion}</code> for the winner&rsquo;s name.{% endif %}
               </div>
             </div>
             {% endfor %}
@@ -38,8 +38,8 @@
       </div>
 
       <p class="form-text mt-3">
-        Shown under &ldquo;From the Commish&rdquo; on the home page. The state that displays
-        tracks the World Cup: tribute window (pre), tournament running (live), trophy lifted (post).
+        Shown under &ldquo;From the Commish&rdquo; on the home page. Plain text: a blank line starts a new
+        paragraph, and an empty box hides that note.
       </p>
 
     </div>

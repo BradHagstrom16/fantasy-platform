@@ -34,7 +34,11 @@ from games.registry import (
     lounge_game,
     second_bill_games,
 )
-from models.content import commish_note_paragraphs, latest_issue
+from models.content import (
+    COMMISH_NOTE_STATES,
+    commish_note_paragraphs,
+    latest_issue,
+)
 from utils.time import format_ct
 
 
@@ -101,6 +105,40 @@ def join_open(entry: GameRegistryEntry) -> bool:
     return entry.status == 'open'
 
 
+def bill_rows(headliners: list[Headliner]) -> list[list[Headliner]]:
+    """The bill as rows: two games pair at the seam, one stands alone.
+
+    Three games are never three columns (ADR-090). One stands alone at full
+    width and the other two pair: for a viewer who plays none of them, the
+    only one still taking entries; else the last game still to start; else
+    the last on the bill. Its row leads when its game leads the viewer's
+    order, and otherwise follows the pair.
+    """
+    if len(headliners) < 3:
+        return [headliners] if headliners else []
+    waiting = [h for h in headliners if h.state == 'pre']
+    joinable = [h for h in headliners if h.join_open]
+    if len(joinable) == 1 and not any(h.enrollment for h in headliners):
+        alone = joinable[0]
+    elif waiting:
+        alone = waiting[-1]
+    else:
+        alone = headliners[-1]
+    pair = [h for h in headliners if h is not alone]
+    return [[alone], pair] if headliners[0] is alone else [pair, [alone]]
+
+
+def commish_note_key(state: str, headliners: list[Headliner]) -> str:
+    """Which note this lounge shows: the shell's state, or the game's own
+    note when it is the only one on the page and in season (golf from
+    February to August, ADR-090)."""
+    if state == 'live' and len(headliners) == 1:
+        slug = headliners[0].entry.slug
+        if slug in COMMISH_NOTE_STATES:
+            return slug
+    return state
+
+
 def build_home_context(user: Any, state: str | None, headliners=None) -> dict:
     """Assemble the render context for the home page.
 
@@ -143,6 +181,7 @@ def build_home_context(user: Any, state: str | None, headliners=None) -> dict:
                 join_open=join_open(entry),
             ))
         ctx['headliners'] = built
+        ctx['bill'] = bill_rows(built)
         # Registry-generic union for the shared tile strip, deduped by
         # endpoint (both games name the same WC archive tile). Defensive on
         # shape: a game dict that mistypes the key must not break the shell.
@@ -183,13 +222,15 @@ def build_home_context(user: Any, state: str | None, headliners=None) -> dict:
         # champion is the first post-state headliner's, legacy reads the
         # flat overlay key.
         champion = ctx.get('champion_team')
+        note = state
         if headliners is not None:
+            note = commish_note_key(state, ctx['headliners'])
             champion = next(
                 (h.ctx.get('champion_team') for h in ctx['headliners']
                  if h.state == 'post' and h.ctx.get('champion_team')),
                 None,
             )
-        ctx['commish_paragraphs'] = commish_note_paragraphs(state, champion)
+        ctx['commish_paragraphs'] = commish_note_paragraphs(note, champion)
         # The Tribune's line under the note: the latest letter the Commish
         # sent (models.content, never a blueprint). None when nothing has
         # gone out, and the partial renders nothing.

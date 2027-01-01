@@ -2,6 +2,7 @@
 home page carries the ask for a visitor, a member without a seat, and a 2026
 player, and the seat turns it into the way in."""
 import re
+from pathlib import Path
 
 import pytest
 
@@ -33,6 +34,22 @@ def test_golf_is_open_and_seated():
     assert golf.status == 'open' and golf.is_seated
 
 
+def test_a_member_signs_a_line_and_never_takes_a_seat():
+    """ADR-090: golf's pages say sign and line. Jinja comments are not copy."""
+    root = Path(__file__).resolve().parent.parent / 'games' / 'golf' / 'templates'
+    for page in sorted(root.rglob('*.html')):
+        copy = re.sub(r'\{#.*?#\}', '', page.read_text(), flags=re.S)
+        assert not re.search(r'\bseats?\b', copy, re.I), page.name
+
+
+def test_signing_confirms_in_the_same_words(client):
+    login(client, make_member('inked', enrolled=False))
+    page = client.get('/golf/join').get_data(as_text=True)
+    assert re.search(r'You sign as\s*<strong class="golf-join-ink">', page)
+    signed = client.post('/golf/join', data={'league': 'handicap'}, follow_redirects=True)
+    assert 'Signed. You&#39;re on the Handicap Pay Sheet.' in signed.get_data(as_text=True)
+
+
 def test_a_visitor_is_sent_through_registration_to_the_join_page(client):
     body = client.get('/').get_data(as_text=True)
     card = body[body.index('join--golf'):]
@@ -41,7 +58,7 @@ def test_a_visitor_is_sent_through_registration_to_the_join_page(client):
 
 def test_a_signed_in_member_goes_straight_to_the_join_page(app, client):
     login(client, make_member('newgolfer', enrolled=False))
-    assert 'class="hl-cta" href="/golf/join">Take a Seat</a>' in _golf_panel(client)
+    assert 'class="hl-cta" href="/golf/join">Sign the Sheet</a>' in _golf_panel(client)
     page = client.get('/golf/join')
     assert page.status_code == 200
     body = page.get_data(as_text=True)

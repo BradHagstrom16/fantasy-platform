@@ -714,16 +714,15 @@ def test_weekly_board_ranks_as_all_sheets_does(app, client, monkeypatch):
 
 
 def test_board_points_take_the_line_under_the_name_when_narrow():
-    """On a phone and in a three-headliner column the figure moves under the
-    name (the Pay Sheet's rule), so no name breaks beside it."""
+    """On a phone the figure moves under the name (the Pay Sheet's rule), so
+    no name breaks beside it."""
     from pathlib import Path
     css = (Path(__file__).resolve().parent.parent / 'static' / 'css'
            / 'style.css').read_text()
-    for scope in ('.home-shell .hl-panel--docket',
-                  '.home-shell .hl-duo--trio .hl-panel--docket'):
-        assert (f'{scope} .roll-row {{ grid-template-columns: 36px 1fr; '
-                'row-gap: .15rem; }') in css
-        assert f'{scope} .roll-pts {{ grid-column: 2; justify-self: start; }}' in css
+    scope = '.home-shell .hl-panel--docket'
+    assert (f'{scope} .roll-row {{ grid-template-columns: 36px 1fr; '
+            'row-gap: .15rem; }') in css
+    assert f'{scope} .roll-pts {{ grid-column: 2; justify-self: start; }}' in css
 
 
 def test_board_record_loss_takes_the_small_text_red():
