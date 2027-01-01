@@ -18,6 +18,11 @@ SEASON_YEAR = 2026
 # 6:30 PM CT. Naive UTC, like every cfp_* column.
 JOIN_CLOSES_AT = datetime(2026, 12, 20, 0, 30)
 
+# The final standings keep the lounge seat for a week after the record closes
+# (Tue Jan 26 2027); then the pool moves to the second bill: Tue Feb 2, 6:00 AM
+# CT, the same hour the Docket's seat ends. Naive UTC.
+LOUNGE_SEAT_ENDS_AT = datetime(2027, 2, 2, 12, 0)
+
 
 @dataclass(frozen=True, slots=True)
 class Round:

@@ -86,13 +86,14 @@ def test_join_window_open_flips_at_the_enrollment_deadline(app, monkeypatch):
 # --- Context builder -------------------------------------------------------
 
 def test_context_out_counts_enrollments(app, monkeypatch):
+    at(monkeypatch, IN_SEASON)
     with app.app_context():
         make_enrollment(make_user('clerk1'))
         make_enrollment(make_user('clerk2'))
         ctx = lounge.build_lounge_context(None, None)
     # roster_count is the floor-gated display count (ADR-051): 0 below
     # ROSTER_COUNT_FLOOR so the bill hides a tiny pre-launch roster.
-    assert ctx == {'total_enrolled': 2, 'roster_count': 0}
+    assert ctx == {'total_enrolled': 2, 'roster_count': 0, 'season_over': False}
 
 
 def test_context_pre_first_deadline_line(app, monkeypatch):

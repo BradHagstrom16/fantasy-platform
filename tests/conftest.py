@@ -20,12 +20,14 @@ test instead of created and dropped.
 import os
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, insert, text
 from sqlalchemy.engine import make_url
 
 from app import create_app
 from config import TestingConfig
 from extensions import db as _db
+from games.golf.constants import LEAGUE_SEED
+from games.golf.models import PENALTY_PER_INCIDENT, GolfLeague
 
 _BASE_DATABASE_URL = os.environ.get('TEST_DATABASE_URL')
 ON_POSTGRES = bool(_BASE_DATABASE_URL)
@@ -105,6 +107,17 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip)
 
 
+@event.listens_for(GolfLeague.__table__, 'after_create')
+def _seed_golf_leagues(_table, connection, **_kw):
+    """Production always holds the two league rows (migration 32cd68a3e8ea
+    writes them) and the home page reads them for every viewer, so every
+    test database holds them too, whichever fixture builds its tables."""
+    connection.execute(insert(GolfLeague), [
+        {'slug': slug, 'name': name, 'ordinal': ordinal, 'entry_fee': fee, 'blurb': blurb,
+         'penalty_per_incident': PENALTY_PER_INCIDENT}
+        for slug, name, ordinal, fee, blurb in LEAGUE_SEED])
+
+
 def _empty_every_table(connection):
     tables = connection.execute(text(
         "SELECT quote_ident(tablename) FROM pg_tables "
@@ -112,6 +125,8 @@ def _empty_every_table(connection):
     if tables:
         connection.execute(text(
             f'TRUNCATE {", ".join(tables)} RESTART IDENTITY CASCADE'))
+    if GolfLeague.__tablename__ in tables:
+        _seed_golf_leagues(GolfLeague.__table__, connection)
 
 
 @pytest.fixture(scope='session', autouse=True)

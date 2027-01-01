@@ -11,7 +11,8 @@ Uniqueness is a soft, write-time check (case-folded through
 ``normalize_identifier`` against every other member's display name AND
 username) rather than a DB index — the platform's standing decision is no
 functional ``lower()`` index (CLAUDE.md → Auth), and the username half stops a
-member from standing under somebody else's login name.
+member from standing under somebody else's login name. A history-only record
+(ADR-088) holds no name: the person it stands for may sign up under it.
 """
 import re
 
@@ -46,7 +47,7 @@ def normalize_display_name(raw, *, exclude_user_id=None):
         return None, _TOO_LONG_MSG
 
     folded = normalize_identifier(value)
-    stmt = select(User.id).where(or_(
+    stmt = select(User.id).where(User.is_history_only.is_(False), or_(
         func.lower(User.display_name) == folded,
         func.lower(User.username) == folded,
     ))

@@ -426,8 +426,11 @@ Ordered by user impact.
       `is_featured=False`: `/golf/join` opens and the lounge's second-bill strip offers "Join The Pay Sheet".
       The 15 tests that assumed golf was closed now pin it closed; the live state is
       `tests/test_golf_signups.py`.
-- [ ] **The lounge seat** (`is_featured=True`), planned with the lounge's winter: three live games until the
-      Docket's last game (Jan 10), then CFP and golf until CFP's last game (Jan 25), then golf alone.
+- [x] **The lounge seat** (`golf-history-and-lounge-seats`, ADR-089): three games now, CFP and golf from Tue
+      Jan 19, golf alone from Tue Feb 2, each on its date with no deploy (`tests/test_lounge_seats.py`).
+- [x] **The 13 players with no account** (same branch, ADR-088): their season becomes a history-only record and
+      `flask golf history link` gives it to the account they sign up with (`tests/test_golf_history.py`).
+- [ ] Run `flask golf history park` for the 13 on prod after that deploy, before the invites.
 - [x] Prod `.env` (`SLASHGOLF_API_KEY`, `SYNC_MODE=free`, `SEASON_YEAR=2027`), the 2026 import, golf 2026 on
       the record, and the 2027 schedule seeded and linked to the feed (31 of 31), all 2027-01-01.
 - [ ] Enable + start the six `golf-*` timers (`systemd-analyze calendar` each); confirm the monthly

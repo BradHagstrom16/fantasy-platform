@@ -13,6 +13,7 @@ from core.main import main_bp
 from core.main.home_context import (
     aggregate_lounge_state,
     build_home_context,
+    joinable_first,
     visible_headliners,
 )
 from games.registry import in_member_order, lounge_games
@@ -50,7 +51,7 @@ def index():
     if not current_user.is_authenticated or not games:
         # Anonymous, or the between-eras fallback (no headliner at all):
         # the shell's own out surface, one conversion card per headliner.
-        resolved = [(game, None) for game in games]
+        resolved = joinable_first([(game, None) for game in games])
         ctx = build_home_context(None, None, headliners=resolved)
         return render_template('main/index.html', state='out',
                                lounge_tree=None, **ctx)

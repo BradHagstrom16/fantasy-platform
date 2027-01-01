@@ -1,0 +1,13 @@
+{# The door answer under the club's hero (signed out) and under a newcomer's
+   greet: what on the bill can still be joined. It counts the open games, never
+   the panels, because a closed game is not one to play (ADR-089). #}
+{%- set _open = headliners | selectattr('join_open') | list -%}
+{%- if _open|length == 1 -%}
+{{ _open[0].entry.display_name }} is open to new players.
+{%- elif _open|length < headliners|length -%}
+Two games are open to new players. Play one, or play both.
+{%- elif _open|length == 2 -%}
+Two games on the card. Play one, or play both.
+{%- else -%}
+Three games on the card. Play one, or play them all.
+{%- endif -%}

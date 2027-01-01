@@ -89,6 +89,14 @@ class GameRegistryEntry:
     # both fall-'26 games close at the shared Week 1 deadline, Sat Sep 5
     # 11:00 AM CT); late membership is granted via admin enrollment only.
     join_open: Callable[[], bool] | None = None
+    # When a finished season gives up its lounge seat, judged on the game's
+    # own clock (ADR-089): False takes a featured game off the bill and onto
+    # the second-bill strip, for its own members, under `final_cadence`. None
+    # means is_featured alone decides.
+    lounge_seated: Callable[[], bool] | None = None
+    # The strip's line once the seat is given up: lounge_cadence speaks of a
+    # season still being played.
+    final_cadence: str = ''
     # The club's permanent record (ADR-068): (season_year) -> the finished
     # season's board as models.records.FinishDraft rows, place 1 first, or
     # raise models.records.SeasonNotClosed while the season still runs
@@ -111,6 +119,18 @@ class GameRegistryEntry:
     # the game. None falls back to get_enrollment; '' says nothing.
     admin_enrolled: Callable[[int], Any | None] | None = None
     admin_enroll_note: str = ''
+
+    @property
+    def is_seated(self) -> bool:
+        """Featured, and not yet past the end of its seat."""
+        return self.is_featured and (self.lounge_seated is None or self.lounge_seated())
+
+    @property
+    def strip_cadence(self) -> str:
+        """The second-bill strip's line: the season's rhythm, or its end."""
+        if self.lounge_seated is not None and not self.lounge_seated():
+            return self.final_cadence
+        return self.lounge_cadence
 
 
 # Populated in Tasks 3, 5, 8. Intentionally empty at file-creation time so
@@ -163,6 +183,8 @@ GAMES: list[GameRegistryEntry] = [
         lounge_state=_cfp_lounge.cfp_lounge_state,
         lounge_context=_cfp_lounge.build_lounge_context,
         join_open=_cfp_enrollment.join_window_open,
+        lounge_seated=_cfp_lounge.seat_open,
+        final_cadence='The 2026 pool is decided. The final standings and every pick are inside.',
         season_finishes=_cfp_records.season_finishes,
     ),
     GameRegistryEntry(
@@ -214,6 +236,8 @@ GAMES: list[GameRegistryEntry] = [
         lounge_state=_docket_lounge.docket_lounge_state,
         lounge_context=_docket_lounge.build_lounge_context,
         join_open=_docket_lounge.join_window_open,
+        lounge_seated=_docket_lounge.seat_open,
+        final_cadence='The 2026 season is decided. The final ledger and every sheet are inside.',
         season_finishes=_docket_records.season_finishes,
         wire_preview=_docket_wire.wire_preview,
     ),
@@ -226,7 +250,7 @@ GAMES: list[GameRegistryEntry] = [
         ),
         emoji='⛳',
         status='open',
-        is_featured=False,
+        is_featured=True,
         blueprint_index='golf.room',
         blueprint_join='golf.join',
         get_enrollment=_golf_enrollment.get_enrollment,
@@ -239,11 +263,8 @@ GAMES: list[GameRegistryEntry] = [
         format_label='Golf One & Done',
         lounge_label='The Pay Sheet',
         lounge_cadence='The field posts Tuesday. Picks lock at the first tee.',
-        # Open for sign-ups without a lounge seat (2027-01-01): the home page
-        # carries the second-bill strip, and the panel (U7) renders once
-        # is_featured is True (lounge_games() needs both). No join_open: the
-        # seat stays open all season while the game is open (Brad,
-        # 2026-10-06), so status alone decides.
+        # No join_open: the seat stays open all season while the game is open
+        # (Brad, 2026-10-06), so status alone decides.
         lounge_state=_golf_lounge.golf_lounge_state,
         lounge_context=_golf_lounge.build_lounge_context,
     ),
@@ -325,7 +346,7 @@ def lounge_games() -> list[GameRegistryEntry]:
     """
     return [
         entry for entry in GAMES
-        if entry.is_featured
+        if entry.is_seated
         and entry.status == 'open'
         and entry.lounge_state is not None
         and entry.lounge_context is not None

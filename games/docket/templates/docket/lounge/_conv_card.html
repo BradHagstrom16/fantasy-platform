@@ -8,7 +8,7 @@
 {% set g = h.ctx %}
 <div class="join hl-conv join--docket">
   <div class="join-head">
-    <div class="seal">◇ Now in Session &middot; The Docket &rsquo;26</div>
+    <div class="seal">◇ {{ 'Season Final' if g.season_over else 'Now in Session' }} &middot; The Docket &rsquo;26</div>
     {# Floor-gated display count — see the CFB card's twin comment. #}
     {% if g.roster_count > 0 %}
     <div class="count">
@@ -25,12 +25,14 @@
     <li>One headliner worth double</li>
     <li>One number settles the week</li>
   </ul>
-  <div class="hl-conv-meta">First docket posts Tuesday, Sep 1</div>
   {% if h.join_open %}
+  <div class="hl-conv-meta">First docket posts Tuesday, Sep 1</div>
   <a class="hl-cta" href="{{ url_for('auth.register', next=url_for(h.entry.blueprint_join)) }}">
     Join the Docket
     <i class="bi bi-arrow-right" aria-hidden="true"></i>
   </a>
+  {% elif g.season_over %}
+  <div class="hl-conv-closed">The season is decided.</div>
   {% else %}
   <div class="hl-conv-closed">The court is in session. Late filings require the Commish&rsquo;s approval.</div>
   {% endif %}

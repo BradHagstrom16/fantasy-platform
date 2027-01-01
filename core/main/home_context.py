@@ -73,20 +73,29 @@ def visible_headliners(user, resolved):
     member of at least one game stops seeing games they did not join — no
     late cross-sell, and the game is not theirs. Members of both keep
     both; visitors and joined-neither members keep the full bill (the
-    club's face), with the templates retiring the ask via join_open.
+    club's face), with the templates retiring the ask via join_open. For
+    a joined-neither member the games still taking entries lead, unless
+    they saved an order of their own.
     """
     enrollments = {
         entry.slug: entry.get_enrollment(user.id) for entry, _ in resolved
     }
     if not any(enr is not None for enr in enrollments.values()):
-        return resolved
+        return resolved if user.lounge_order else joinable_first(resolved)
     return [
         (entry, state) for entry, state in resolved
-        if enrollments[entry.slug] is not None or _join_open(entry)
+        if enrollments[entry.slug] is not None or join_open(entry)
     ]
 
 
-def _join_open(entry: GameRegistryEntry) -> bool:
+def joinable_first(resolved):
+    """(entry, state) pairs with the games still taking entries in front,
+    each group in billing order (ADR-089): a newcomer meets what they can
+    join before what has closed."""
+    return sorted(resolved, key=lambda pair: not join_open(pair[0]))
+
+
+def join_open(entry: GameRegistryEntry) -> bool:
     if entry.join_open is not None:
         return entry.join_open()
     return entry.status == 'open'
@@ -131,7 +140,7 @@ def build_home_context(user: Any, state: str | None, headliners=None) -> dict:
                 tree=f'{entry.slug}/lounge',
                 enrollment=(entry.get_enrollment(user.id)
                             if state is not None else None),
-                join_open=_join_open(entry),
+                join_open=join_open(entry),
             ))
         ctx['headliners'] = built
         # Registry-generic union for the shared tile strip, deduped by

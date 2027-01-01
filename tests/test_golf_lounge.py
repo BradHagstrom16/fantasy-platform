@@ -117,21 +117,66 @@ def test_state_ignores_another_season(app, monkeypatch):
 # The context
 # ============================================================================
 
-def test_logged_out_context_carries_the_floor_and_the_first_lock(app, golf_leagues):
+def test_logged_out_context_carries_the_floor_and_the_next_pick(app, monkeypatch, golf_leagues):
     season = app.config['SEASON_YEAR']
+    monkeypatch.setenv('GOLF_FAKE_NOW', '2026-01-05T15:00:00')
     ctx = build_lounge_context(None, None)
     assert ctx['roster_count'] == 0 and ctx['total_enrolled'] == 0
-    assert ctx['first_event'] is None and ctx['first_lock'] is None
-    assert ctx['season_year'] == season
+    assert ctx['scheduled'] is False and ctx['next_event'] is None
+    assert ctx['season_year'] == season and ctx['season_state'] == 'pre'
 
     for i in range(ROSTER_COUNT_FLOOR):
         _member(season, f'm{i}', league_id=golf_leagues['handicap'].id)
-    _tournament(season, name='Sony Open in Hawaii', week=1, status='upcoming',
-                start=datetime(2026, 1, 15), lock=datetime(2026, 1, 15, 7, 30))
+    # The schedule is seeded months ahead; the lock arrives with the field.
+    sony = _tournament(season, name='Sony Open in Hawaii', week=1, status='upcoming',
+                       start=datetime(2026, 1, 15), end=datetime(2026, 1, 18), lock=None)
     ctx = build_lounge_context(None, None)
     assert ctx['roster_count'] == ROSTER_COUNT_FLOOR
-    assert ctx['first_event'] == 'Sony Open in Hawaii'
-    assert ctx['first_lock'].startswith('Thu Jan 15')
+    assert ctx['next_event'] == 'Sony Open in Hawaii'
+    assert ctx['next_lock'] is None and ctx['next_day'] == 'Thursday, Jan 15'
+
+    sony.pick_deadline = datetime(2026, 1, 15, 7, 30)
+    db.session.commit()
+    assert build_lounge_context(None, None)['next_lock'].startswith('Thu Jan 15')
+
+
+def test_the_card_never_sells_an_event_already_played(app, client, monkeypatch, golf_leagues):
+    season = app.config['SEASON_YEAR']
+    _tournament(season, name='Sony Open in Hawaii', week=1, status='complete', finalized=True,
+                start=datetime(2026, 1, 15), end=datetime(2026, 1, 18),
+                lock=datetime(2026, 1, 15, 7, 30))
+    heritage = _tournament(season, name='RBC Heritage', week=14, status='upcoming',
+                           start=datetime(2026, 4, 16), end=datetime(2026, 4, 19), lock=None)
+
+    def card():
+        text = client.get('/').get_data(as_text=True)
+        return ' '.join(text[text.index('join--golf'):text.index('Join the Pay Sheet')].split())
+
+    monkeypatch.setenv('GOLF_FAKE_NOW', TUESDAY_BEFORE)
+    assert 'In Season &middot; The Pay Sheet' in card()
+    assert 'Next up: RBC Heritage, <span class="hl-nowrap">Thursday, Apr 16</span>' in card()
+    assert 'Sony Open' not in card() and 'The schedule posts' not in card()
+
+    heritage.status, heritage.results_finalized = 'complete', True
+    heritage.pick_deadline = datetime(2026, 4, 16, 6)
+    db.session.commit()
+    monkeypatch.setenv('GOLF_FAKE_NOW', '2026-09-01T12:00:00')
+    assert 'Season Final' in card() and 'hl-conv-meta' not in card()
+
+
+def test_the_pre_panel_names_the_opening_day_until_the_lock_is_set(
+        app, client, monkeypatch, golf_leagues):
+    season = app.config['SEASON_YEAR']
+    me = _member(season, 'me', league_id=golf_leagues['handicap'].id)
+    _tournament(season, name='Sony Open in Hawaii', week=1, status='upcoming',
+                start=datetime(2026, 1, 15), end=datetime(2026, 1, 18), lock=None)
+    monkeypatch.setenv('GOLF_FAKE_NOW', '2026-01-05T15:00:00')
+    with client.session_transaction() as sess:
+        sess['_user_id'], sess['_fresh'] = me.auth_id, True
+    text = client.get('/').get_data(as_text=True)
+    assert ('Sony Open in Hawaii opens the season '
+            '<span class="hl-nowrap">Thursday, Jan 15.</span>') in text
+    assert 'The schedule posts in January' not in text
 
 
 def test_pre_context_names_the_opening_event(app, monkeypatch, golf_leagues):

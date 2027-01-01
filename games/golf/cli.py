@@ -14,6 +14,8 @@ Usage:
     flask golf remind
     flask golf league list
     flask golf league set pollyanna --entry-fee 30
+    flask golf history list
+    flask golf history link "Old Name=newusername" --dry-run
 """
 import os
 import sys
@@ -529,6 +531,88 @@ def league_set_cmd(slug, name, entry_fee, penalty):
     db.session.commit()
     click.echo(f"{league.slug}: {league.name}, fee ${league.entry_fee}, "
                f"penalty ${league.penalty_per_incident}")
+
+
+# ── past seasons for people who have not signed up (ADR-088) ──────────────
+
+@golf_cli.group('history')
+def history_cli():
+    """A past season held for someone with no account, and the link to the
+    account they make later."""
+
+
+def _settle(dry_run):
+    """Commit, or roll a practice run back and say so."""
+    if dry_run:
+        db.session.rollback()
+        click.echo('DRY RUN: nothing was changed.')
+    else:
+        db.session.commit()
+        click.echo('Done.')
+
+
+@history_cli.command('park')
+@click.argument('usernames', nargs=-1, required=True)
+@click.option('--season', type=int, default=2026, show_default=True,
+              help='The one season these accounts may hold.')
+@click.option('--dry-run', is_flag=True, help='Check everything, then change nothing.')
+def history_park_cmd(usernames, season, dry_run):
+    """Turn imported accounts into history-only records: no sign-in, and the
+    username, email and display name are free to sign up with again.
+
+    All or nothing. Exit 1 on an unknown name, an admin, or an account with
+    anything on it besides that golf season.
+    """
+    from games.golf.services.history import HistoryError, park
+    try:
+        parked = park(usernames, season=season)
+    except HistoryError as exc:
+        db.session.rollback()
+        click.echo(f'Error: {exc}. Nothing was changed.')
+        sys.exit(1)
+    for user in parked:
+        click.echo(f'{user.display_name}: history only')
+    click.echo(f'{len(parked)} accounts')
+    _settle(dry_run)
+
+
+@history_cli.command('list')
+def history_list_cmd():
+    """Every history-only record, and any member who signed up with its old
+    email or name. Changes nothing."""
+    from games.golf.services.history import parked_records
+    records = parked_records()
+    if not records:
+        click.echo('No history is waiting for an account.')
+        return
+    for record in records:
+        seasons = ', '.join(str(year) for year in record.seasons)
+        who = ', '.join(user.username for user in record.matches) or 'nobody yet'
+        click.echo(f'{record.user.display_name} (was {record.old_username}), {seasons}. '
+                   f'Possible match: {who}')
+
+
+@history_cli.command('link')
+@click.argument('pairs', nargs=-1, required=True, metavar='"OLD NAME=USERNAME"...')
+@click.option('--dry-run', is_flag=True, help='Check everything, then change nothing.')
+def history_link_cmd(pairs, dry_run):
+    """Move a history-only record's seasons, picks and place on the record to
+    the member it belongs to, then delete the record.
+
+    All or nothing. Exit 1 on an unknown name, or a member who already has a
+    line in the same league and season.
+    """
+    from games.golf.services.history import link
+    try:
+        linked = link(_parse_pairs(pairs, 'history link').items())
+    except ValueError as exc:  # a malformed pair, or link's own HistoryError
+        db.session.rollback()
+        click.echo(f'Error: {exc}. Nothing was changed.')
+        sys.exit(1)
+    for name, username, seasons, picks in linked:
+        years = ', '.join(str(year) for year in seasons)
+        click.echo(f'{name} -> {username}: {years}, {picks} picks')
+    _settle(dry_run)
 
 
 def register_golf_cli(app):

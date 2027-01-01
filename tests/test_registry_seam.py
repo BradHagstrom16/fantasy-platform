@@ -141,12 +141,15 @@ def test_lounge_game_none_when_sole_featured_open_lacks_resolver(app, monkeypatc
     assert registry.lounge_game() is None
 
 
-def test_the_real_bill_is_cfp_then_docket(app):
-    """The live lineup since 2026-12-17 (ADR-082): the CFP pool took
-    Survivor's seat, and Survivor's room stays open off the bill."""
+def test_the_real_bill_is_cfp_docket_then_golf(app, monkeypatch):
+    """The live lineup in January 2027 (ADR-082, ADR-089): the CFP pool in
+    Survivor's seat, golf third, and Survivor's room open off the bill. The
+    seats that end are tests/test_lounge_seats.py."""
     from games.registry import get_entry, lounge_game, lounge_games
+    monkeypatch.setenv('CFP_FAKE_NOW', '2027-01-05T18:00:00')
+    monkeypatch.setenv('DOCKET_FAKE_NOW', '2027-01-05T18:00:00')
     assert lounge_game().slug == 'cfp'
-    assert [e.slug for e in lounge_games()] == ['cfp', 'docket']
+    assert [e.slug for e in lounge_games()] == ['cfp', 'docket', 'golf']
     assert get_entry('cfb').status == 'open'
 
 

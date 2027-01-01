@@ -9,8 +9,8 @@
    the ~Oct multi-featured redesign, which is where that work belongs.
 
    Registry-generic on purpose: no game is named in the markup. Today it
-   renders Survivor, for its own members (ADR-082), and The Pay Sheet, for
-   everyone, until golf takes a lounge seat.
+   renders Survivor, for its own members (ADR-082); the Docket and the CFP
+   pool join it when their seats end (ADR-089).
 
    Informational register (DESIGN.md §5): the strip states the record, it does
    not ask anything of you before a deadline. Its CTA is `.cta-outline`, never
@@ -26,8 +26,8 @@
     <h2 class="second-bill-title" id="second-bill-{{ entry.slug }}">{{ entry.display_name }}</h2>
   </div>
   <p class="second-bill-sub">{{ entry.description }}</p>
-  {% if entry.lounge_cadence %}
-  <p class="second-bill-cadence">{{ entry.lounge_cadence }}</p>
+  {% if entry.strip_cadence %}
+  <p class="second-bill-cadence">{{ entry.strip_cadence }}</p>
   {% endif %}
   {# Join vs enter, off the paired enrollment. A logged-out viewer routes
      through auth.register with `next=blueprint_join` so signing up lands on

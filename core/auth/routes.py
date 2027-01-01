@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 from core.auth import auth_bp
 from core.auth.tokens import generate_reset_token, verify_reset_token
-from core.main.home_context import visible_headliners
+from core.main.home_context import join_open, visible_headliners
 from extensions import db, limiter
 from games.registry import in_member_order, lounge_games
 from games.worldcup.services import enrollment as worldcup_enrollment
@@ -85,7 +85,7 @@ def login():
             flash('Invalid login or password.', 'error')
 
     # The callout under the form: the first billed game still taking entries.
-    open_game = next((e for e in lounge_games() if e.join_open and e.join_open()), None)
+    open_game = next((e for e in lounge_games() if join_open(e)), None)
     return render_template('auth/login.html', open_game=open_game)
 
 

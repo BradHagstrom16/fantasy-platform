@@ -8,6 +8,7 @@ import pytest
 
 from app import create_app
 from extensions import db
+from tests._registry_helpers import set_status
 
 
 @pytest.fixture()
@@ -41,8 +42,13 @@ def test_default_names_the_game_still_taking_entries(client, monkeypatch):
     monkeypatch.setenv('DOCKET_FAKE_NOW', '2026-12-18T02:00:00')
     monkeypatch.setenv('CFP_FAKE_NOW', '2026-12-18T02:00:00')
     assert 'CFP Confidence Pool</strong> is open. Join today.' in _callout(client)
-    # Every join window closed: no callout, never a stale invitation.
+    # The pool closes and golf, which has no join window, is next to ask.
     monkeypatch.setenv('CFP_FAKE_NOW', '2026-12-20T00:30:00')
+    body = _callout(client)
+    assert '<strong>The Pay Sheet</strong> is open. Join today.' in body
+    assert 'The <strong>The' not in body
+    # Nothing left to join: no callout, never a stale invitation.
+    set_status(monkeypatch, 'golf', 'completed')
     assert 'Join today.' not in _callout(client)
 
 
