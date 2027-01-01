@@ -39,10 +39,13 @@ def test_docket_entry_registered_in_GAMES(app):
     assert 'docket' in slugs
 
 
-def test_docket_entry_is_featured_co_headliner(app):
+def test_docket_entry_is_featured_co_headliner(app, monkeypatch):
     """The multi-featured lounge (2026-08-18): The Docket co-headlines with
     both lounge callables wired to the canonical module functions, the
-    college game keeps first billing, and the endpoints are unchanged."""
+    college game keeps first billing, and the endpoints are unchanged. Pinned
+    in season: both seats end on a date (tests/test_lounge_seats.py)."""
+    monkeypatch.setenv('DOCKET_FAKE_NOW', '2027-01-05T18:00:00')
+    monkeypatch.setenv('CFP_FAKE_NOW', '2027-01-05T18:00:00')
     from games.docket.services import lounge as docket_lounge
     from games.registry import get_entry, lounge_game, lounge_games
     entry = get_entry('docket')

@@ -215,7 +215,7 @@ def test_completed_game_still_joined_for_enrolled_user(app, monkeypatch):
 def test_home_route_resolves_state_via_lounge_game(app, client, monkeypatch):
     """The home route must call EVERY headliner's lounge_state resolver
     (never import a game's state function directly). Every real headliner
-    get a spy so the test is wall-clock-independent."""
+    gets a spy and keeps its seat, so the test is wall-clock-independent."""
     from games import registry
     auth_id = _make_user(app)
     calls = []
@@ -227,15 +227,15 @@ def test_home_route_resolves_state_via_lounge_game(app, client, monkeypatch):
         return fake_resolver
 
     patched = [
-        replace(entry, lounge_state=make_resolver(entry.slug))
-        if entry.slug in ('cfp', 'cfb', 'docket') else entry
+        replace(entry, lounge_state=make_resolver(entry.slug), lounge_seated=None)
+        if entry.slug in ('cfp', 'cfb', 'docket', 'golf') else entry
         for entry in registry.GAMES
     ]
     monkeypatch.setattr(registry, 'GAMES', patched)
     _login(client, auth_id)
     resp = client.get('/')
     assert resp.status_code == 200
-    assert sorted(calls) == ['cfp', 'docket'], (
+    assert sorted(calls) == ['cfp', 'docket', 'golf'], (
         'the home route must resolve state through each headliner, '
         f'got {calls}'
     )

@@ -481,7 +481,11 @@ def test_rendered_out_state_heading_outline_is_h1_then_h2_no_skips(monkeypatch):
     merge — the conversion card's pool name is now an H2 (`.join-title`) and the
     breadth section keeps its H2 (`out-registry-head`), so the outline is
     H1 → H2 → H2 with no gap. Neither the old skip nor the featured H3 may
-    return. The breadth section renders only while a game is coming soon."""
+    return. The breadth section renders only while a game is coming soon, and
+    the clock is pinned while the football games hold their seats."""
+    monkeypatch.setenv('ENVIRONMENT', 'testing')
+    monkeypatch.setenv('DOCKET_FAKE_NOW', '2027-01-05T18:00:00')
+    monkeypatch.setenv('CFP_FAKE_NOW', '2027-01-05T18:00:00')
     set_status(monkeypatch, 'golf', 'coming_soon')
     from app import create_app
     from extensions import db
