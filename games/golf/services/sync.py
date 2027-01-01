@@ -967,6 +967,13 @@ class TournamentSync:
             logger.error("Failed to fetch leaderboard for %s", tournament.name)
             return 0
 
+        # A results run can settle the event while the feed is answering. Its
+        # earnings are final, and no later run would repair a projection.
+        db.session.refresh(tournament)
+        if tournament.results_finalized:
+            logger.info("%s settled during the live read; nothing written", tournament.name)
+            return 0
+
         updated = 0
         leaderboard_rows = data.get("leaderboardRows", [])
 

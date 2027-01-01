@@ -11,9 +11,15 @@ from datetime import datetime
 from unittest.mock import patch
 
 import pytest
+from sqlalchemy import select, update
 
 from extensions import db
-from games.golf.models import GolfPlayer, GolfTournament, GolfTournamentField
+from games.golf.models import (
+    GolfPlayer,
+    GolfTournament,
+    GolfTournamentField,
+    GolfTournamentResult,
+)
 from games.golf.services.reminders import get_upcoming_tournament_for_reminders
 from games.golf.services.sync import (
     TournamentSync,
@@ -123,6 +129,33 @@ def test_live_run_ignores_an_event_before_its_lock(app, at):
     _event(SENTRY, status='upcoming')
     at('2027-01-27 08:00')
     assert get_active_tournaments() == []
+
+
+def test_live_run_never_writes_over_results_settled_while_it_read(app, at):
+    """A results run, or the Commish, settles the event while the live read is
+    out at the feed. Nothing would ever replace the projections again."""
+    at('2027-01-24 20:00')
+    event = _event(AMEX)
+    player = GolfPlayer(api_player_id='P1', first_name='A', last_name='B')
+    db.session.add(player)
+    db.session.flush()
+    db.session.add(GolfTournamentResult(tournament_id=event.id, player_id=player.id,
+                                        status='complete', final_position='1', earnings=1_728_000))
+    db.session.commit()
+
+    class _SettledMeanwhile(_API):
+        def get_leaderboard(self, tourn_id, year):
+            db.session.execute(
+                update(GolfTournament).values(status='complete', results_finalized=True),
+                execution_options={'synchronize_session': False})
+            return super().get_leaderboard(tourn_id, year)
+
+    api = _SettledMeanwhile({'status': 'Official', 'leaderboardRows': [
+        {'playerId': 'P1', 'position': '2', 'status': 'active', 'rounds': [{}] * 4, 'total': '-20'}]})
+    assert event.results_finalized is False      # loaded before the results landed
+    assert TournamentSync(api).sync_live_leaderboard(event) == 0
+    assert db.session.scalar(select(GolfTournamentResult.earnings)) == 1_728_000
+    assert event.status == 'complete'
 
 
 # ── Field: a passed lock is final ────────────────────────────────────────────
