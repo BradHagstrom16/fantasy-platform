@@ -225,7 +225,7 @@ GAMES: list[GameRegistryEntry] = [
             'once. Season-long PGA Tour; points are prize money.'
         ),
         emoji='⛳',
-        status='coming_soon',
+        status='open',
         is_featured=False,
         blueprint_index='golf.room',
         blueprint_join='golf.join',
@@ -239,10 +239,11 @@ GAMES: list[GameRegistryEntry] = [
         format_label='Golf One & Done',
         lounge_label='The Pay Sheet',
         lounge_cadence='The field posts Tuesday. Picks lock at the first tee.',
-        # Wired behind the flip (U7): nothing renders until Phase L sets
-        # status 'open' and is_featured True (lounge_games() needs both). No
-        # join_open: the seat stays open all season while the game is open
-        # (Brad, 2026-10-06), so status alone decides.
+        # Open for sign-ups without a lounge seat (2027-01-01): the home page
+        # carries the second-bill strip, and the panel (U7) renders once
+        # is_featured is True (lounge_games() needs both). No join_open: the
+        # seat stays open all season while the game is open (Brad,
+        # 2026-10-06), so status alone decides.
         lounge_state=_golf_lounge.golf_lounge_state,
         lounge_context=_golf_lounge.build_lounge_context,
     ),

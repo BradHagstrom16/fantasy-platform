@@ -422,15 +422,14 @@ Ordered by user impact.
       `golf-*` firing read from `deploy/`, a fake feed and captured mail. The American Express with a
       Monday finish, The Sentry, and a field that posts late all opened, locked, reminded and settled;
       about 123 API calls a month.
-- [ ] **Open sign-ups, before the lounge seat.** `status='open'` with `is_featured=False` works (checked
-      2027-01-01): `/golf/join` opens and the lounge's second-bill strip offers "Join The Pay Sheet".
-      It is one line plus 15 tests that assume golf is closed: `test_docket_lounge_strip` (9),
-      `test_design_p4_s4_1_1` (2), and one each in `test_cfb_lounge`, `test_golf_sheet`, `test_join_flows`
-      and `test_admin_enrollments`.
+- [x] **Open sign-ups, before the lounge seat** (`golf-open-signups`, 2027-01-01). `status='open'` with
+      `is_featured=False`: `/golf/join` opens and the lounge's second-bill strip offers "Join The Pay Sheet".
+      The 15 tests that assumed golf was closed now pin it closed; the live state is
+      `tests/test_golf_signups.py`.
 - [ ] **The lounge seat** (`is_featured=True`), planned with the lounge's winter: three live games until the
       Docket's last game (Jan 10), then CFP and golf until CFP's last game (Jan 25), then golf alone.
-- [ ] Prod `.env`: `SLASHGOLF_API_KEY` (from `instance/env_config.sh`), `SYNC_MODE=free`,
-      `SEASON_YEAR=2027` (set at Phase I). `flask golf seed-schedule` for 2027 on prod.
+- [x] Prod `.env` (`SLASHGOLF_API_KEY`, `SYNC_MODE=free`, `SEASON_YEAR=2027`), the 2026 import, golf 2026 on
+      the record, and the 2027 schedule seeded and linked to the feed (31 of 31), all 2027-01-01.
 - [ ] Enable + start the six `golf-*` timers (`systemd-analyze calendar` each); confirm the monthly
       call estimate stays ≤ 250 against the U6 meter.
 - [ ] The first real week, read as it happens (the PGA Tour has no event before The American Express, so

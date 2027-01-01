@@ -99,6 +99,8 @@ import re
 from pathlib import Path
 from unittest.mock import patch
 
+from tests._registry_helpers import set_status
+
 ROOT = Path(__file__).parent.parent
 CSS = (ROOT / 'static' / 'css' / 'style.css').read_text()
 HOME_OUT = (ROOT / 'games' / 'worldcup' / 'templates' / 'worldcup' / 'lounge' / '_home_out.html').read_text()
@@ -472,14 +474,15 @@ def test_f1_join_alt_link_carries_focus_visible_ring():
 # Rendered-HTML assertions — full-page integration with the Flask test client.
 # ---------------------------------------------------------------------------
 
-def test_rendered_out_state_heading_outline_is_h1_then_h2_no_skips():
+def test_rendered_out_state_heading_outline_is_h1_then_h2_no_skips(monkeypatch):
     """Logged-out home page (state='out') must render a clean H1 → H2 outline
     with no skipped levels. The original H1 → H3 jump was an axe heading-order
     violation. Distill 2026-06-08: the featured card's H3 retired with the
     merge — the conversion card's pool name is now an H2 (`.join-title`) and the
     breadth section keeps its H2 (`out-registry-head`), so the outline is
     H1 → H2 → H2 with no gap. Neither the old skip nor the featured H3 may
-    return."""
+    return. The breadth section renders only while a game is coming soon."""
+    set_status(monkeypatch, 'golf', 'coming_soon')
     from app import create_app
     from extensions import db
     app = create_app('testing')
@@ -514,10 +517,11 @@ def test_rendered_out_state_heading_outline_is_h1_then_h2_no_skips():
     )
 
 
-def test_rendered_out_state_no_longer_carries_col_md_4_registry_grid():
+def test_rendered_out_state_no_longer_carries_col_md_4_registry_grid(monkeypatch):
     """End-to-end check: the rendered logged-out page must not contain the
     pre-S4.1.1 `col-md-4` 3-up registry grid. This catches both source-
     template regressions and any future routing-level reintroduction."""
+    set_status(monkeypatch, 'golf', 'coming_soon')
     from app import create_app
     from extensions import db
     app = create_app('testing')

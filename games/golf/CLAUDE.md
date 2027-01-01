@@ -1,6 +1,6 @@
 # games/golf/ — The Pay Sheet (Golf One & Done)
 
-Renamed from Golf Pick 'Em 2026-10-06 (ADR-072); **`short_name='Golf'` is string-locked.** `coming_soon`, launches ~Jan 2027. UI Phase U is complete: pages and their service modules are in `games/golf/DESIGN.md`, status in `docs/golf-pickem-launch-prep-roadmap-2026-06-30.md`. **Phase L flips `status` + `is_featured` and the lounge seats golf as the third headliner (`.hl-duo--trio`)**; the seat stays open all season while the game is open (no `join_open`, Brad 2026-10-06).
+Renamed from Golf Pick 'Em 2026-10-06 (ADR-072); **`short_name='Golf'` is string-locked.** Registry `open` for 2027 sign-ups since 2027-01-01, unfeatured: the home page's second-bill strip carries the join link (`tests/test_golf_signups.py`). First event Thu Jan 21 2027. UI Phase U is complete: pages and their service modules are in `games/golf/DESIGN.md`, status in `docs/golf-pickem-launch-prep-roadmap-2026-06-30.md`. **`is_featured=True` (still to come) seats golf in the lounge as the third headliner (`.hl-duo--trio`)**; the seat stays open all season while the game is open (no `join_open`, Brad 2026-10-06).
 
 ## Two leagues inside the one game (ADR-075, 2026-10-19)
 
