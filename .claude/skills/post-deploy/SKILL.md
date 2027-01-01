@@ -41,7 +41,7 @@ curl -sI https://cccfantasy.com/ | head -1
 - gunicorn's start time is AFTER the deploy (an older one means systemd still serves the old code, the load-bearing check) and its args match `deploy/fantasy-platform.service`'s `ExecStart`.
 - `active`; `NRestarts` 0 or unchanged.
 - No `DRIFT` line (a drifted unit means `deploy.sh`'s sync did not land).
-- Timer states match `deploy/CLAUDE.md` → Scheduled jobs: club, cfb, docket and scores timers enabled in season; every `golf-*` disabled until Phase L; every `worldcup-*` disabled. Re-check that section before quoting it.
+- Timer states match `deploy/CLAUDE.md` → Scheduled jobs: club, cfb, cfp, docket, scores and golf timers enabled in season; every `worldcup-*` disabled. Re-check that section before quoting it.
 - A backup from today (ADR-067), unless he deployed with `SKIP_DB_BACKUP=1`.
 - `db current` equals `db heads`, both read on the box. With `HEAD` == `origin/main`, the box's heads are `origin/main`'s. A blank value means the command failed: NOT VERIFIED.
 - `journal: 0 tracebacks` and `journal scan done`, since the restart time it prints. The two counts are taken over the whole scan before the list is cut to 20 lines, so a traceback that scrolled off still counts: a traceback count above 0 is NOT VERIFIED, and more than 20 matching lines means the list is cut (ask for the scan without `| tail -20` before calling it). `JOURNAL READ FAILED`, or a blank `journal since`, is NOT VERIFIED.

@@ -14,7 +14,7 @@ Renamed from Golf Pick 'Em 2026-10-06 (ADR-072); **`short_name='Golf'` is string
 
 ## Budget
 
-**SlashGolf runs on the FREE RapidAPI tier (250 calls/mo, prod `SYNC_MODE=free`) — the `golf-*` timer cadence IS the budget gate** (`tests/test_golf_timers.py`; ~115 calls/mo). All six `golf-*` timers stay disabled until Phase L; never widen the cadence without re-doing that arithmetic.
+**SlashGolf runs on the FREE RapidAPI tier (250 calls/mo, prod `SYNC_MODE=free`) — the `golf-*` timer cadence IS the budget gate** (`tests/test_golf_timers.py`; ~115 calls/mo). All six `golf-*` timers are on since 2027-01-01; never widen the cadence without re-doing that arithmetic.
 
 ## CLI (full surface in `games/golf/cli.py`)
 
