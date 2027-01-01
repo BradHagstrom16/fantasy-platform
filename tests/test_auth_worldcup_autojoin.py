@@ -103,6 +103,14 @@ def test_register_form_carries_next_hidden_field(app, client):
     assert 'value="/worldcup/join"' in body
 
 
+def test_login_page_hands_next_to_the_register_link(app, client):
+    """An invited non-member opens a join link, meets the sign-in page and
+    taps "Join the Club": the join page is still where signing up lands."""
+    body = client.get('/login?next=/golf/join').get_data(as_text=True)
+    assert 'href="/register?next=/golf/join"' in body
+    assert 'href="/register"' in client.get('/login').get_data(as_text=True)
+
+
 def test_register_honors_safe_relative_next(app, client):
     """A safe relative `next` is honored after signup (post-deadline here to
     isolate the redirect from the pre-deadline auto-join path)."""
