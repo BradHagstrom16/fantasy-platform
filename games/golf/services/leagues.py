@@ -4,8 +4,8 @@ A league is a row in ``golf_league``. Production's rows were written by
 migration 32cd68a3e8ea. ``seed_leagues`` creates any league in
 ``constants.LEAGUE_SEED`` that is missing (a ``create_all`` database: the
 tests), the penalty from ``models.PENALTY_PER_INCIDENT``. A league already on
-file is left as it stands: the row is the source of truth for its name, fee
-and penalty.
+file is left as it stands: the row is the source of truth for its name, fee,
+penalty and blurb.
 """
 from sqlalchemy import select
 
@@ -17,10 +17,10 @@ from games.golf.models import PENALTY_PER_INCIDENT, GolfLeague
 def seed_leagues() -> list[GolfLeague]:
     """Create every seeded league not yet on file (idempotent by slug); commits."""
     on_file = set(db.session.scalars(select(GolfLeague.slug)))
-    for slug, name, ordinal, entry_fee in LEAGUE_SEED:
+    for slug, name, ordinal, entry_fee, blurb in LEAGUE_SEED:
         if slug not in on_file:
             db.session.add(GolfLeague(
-                slug=slug, name=name, ordinal=ordinal, entry_fee=entry_fee,
+                slug=slug, name=name, ordinal=ordinal, entry_fee=entry_fee, blurb=blurb,
                 penalty_per_incident=PENALTY_PER_INCIDENT,
             ))
     db.session.commit()

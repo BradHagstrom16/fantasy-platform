@@ -6,7 +6,7 @@ Renamed from Golf Pick 'Em 2026-10-06 (ADR-072); **`short_name='Golf'` is string
 
 - `GolfLeague` rows `handicap` (Handicap Pay Sheet, the house league) and `pollyanna` (Pollyanna Pay Sheet); `league_id` on enrollments, picks and usage (**the usage key is per league**).
 - The league is in the URL (`/golf/<league>/...`); `/golf/` is the door to the viewer's league; `/golf/schedule` and `/golf/join` are shared; an unknown slug is the club 404; a league endpoint built bare outside the room raises `BuildError`.
-- Fee and penalty live on the `golf_league` row (`flask golf league list|set`), not in env.
+- Fee, penalty and the join-page line (`blurb`) live on the `golf_league` row, not in env: the platform admin changes fee and blurb on The Tab (`/golf/<league>/admin/payments`, "The terms"; `tests/test_golf_league_terms.py`), name, fee and penalty by `flask golf league list|set`.
 - The commissioner is the league enrollment's `is_admin` (appointed from The Roster, league pages only); Settle the Book and the API meter are platform admin's. `/admin/enrollments` seats the house league; the record closes one board per league; `/admin/announce` offers `golf:<slug>` audiences.
 - **Payment:** golf's gate takes the league's line (`payment_nudge_for(line, is_platform_admin)`: that league's fee, hidden for that league's commissioner too), the card is the room's own `.golf-leaf.golf-settle`, and the Zelle memo names the league (ADR-075 D4; `tests/test_golf_payment_nudge.py`).
 - `tests/test_golf_leagues.py`.

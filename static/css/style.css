@@ -7773,7 +7773,8 @@ textarea.golf-input { width: 100%; resize: vertical; }
 /* The pen (the override form): a label over each control, two across from 576px. */
 .golf-pen-field { margin: 1rem 0 0; }
 .golf-pen-field > .golf-label { margin-bottom: .375rem; }
-.golf-pen-field > .golf-select { width: 100%; }
+.golf-pen-field > .golf-select,
+.golf-pen-field > .golf-input { width: 100%; }
 .golf-pen-grid { display: grid; column-gap: 1.5rem; }
 @media (min-width: 576px) {
   .golf-pen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

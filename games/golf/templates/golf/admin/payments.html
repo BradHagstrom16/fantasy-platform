@@ -89,6 +89,30 @@
             <p class="golf-empty">Nobody has a seat yet, so there is no tab.</p>
             {% endif %}
         </section>
+
+        {# The terms are platform admin's: a league commissioner marks the tab, never prices it. #}
+        {% if current_user.is_admin %}
+        <section class="golf-leaf" aria-labelledby="golf-terms-label">
+            <div class="golf-leaf-head">
+                <h2 class="golf-label" id="golf-terms-label">The terms</h2>
+            </div>
+            <p class="golf-leaf-lead">This sheet only. A new fee shows everywhere at once; a member already marked paid stays paid.</p>
+            <form class="golf-pen" method="POST" action="{{ url_for('golf.admin_league_terms') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="golf-pen-grid">
+                    <div class="golf-pen-field">
+                        <label class="golf-label" for="golf-terms-fee">Entry fee, dollars</label>
+                        <input class="golf-input" id="golf-terms-fee" name="entry_fee" type="number" min="0" max="{{ fee_limit }}" step="1" value="{{ golf_league.entry_fee }}" required>
+                    </div>
+                    <div class="golf-pen-field">
+                        <label class="golf-label" for="golf-terms-blurb">Line on the join page</label>
+                        <input class="golf-input" id="golf-terms-blurb" name="blurb" type="text" maxlength="{{ blurb_limit }}" value="{{ golf_league.blurb }}" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-game golf-btn">Save the terms</button>
+            </form>
+        </section>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

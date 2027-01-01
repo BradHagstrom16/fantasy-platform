@@ -180,7 +180,7 @@ never shown with its cause suppressed: the hierarchy is money → golfer → pic
 "$3,645,000 · Scheffler · 2nd", never a bare number.
 
 ### 1.4 Projected is pencil, banked is ink
-Live earnings are projections from position (read at noon, 4 PM and 8 PM CT, Thursday to Sunday) and
+Live earnings are projections from position (read at noon, 4 PM and 8 PM CT on every day of play) and
 become real only when results finalize on Monday. The interface never lets a member mistake the one
 for the other: the states are named in words and drawn in different materials (§6.6).
 
@@ -614,7 +614,7 @@ applies.
 Platform shape (`page-hero` in the pen family, the rules as a four-term `<dl>`
 (`.golf-join-rules`: Every week, Once only, The backup, The pot) in the thesis's words, the current
 display name under `#join-current-name`); collects no name. **Two sheets (ADR-075):** one page lists
-every league in ordinal order, each with its blurb (`constants.LEAGUE_BLURBS` by slug, Brad's words)
+every league in ordinal order, each with its blurb (the league row's `blurb`, changed on The Tab)
 and its own `.btn-game` "Take a seat on the {league name}" (`name="league"`); a league the member
 already holds reads "You're on this sheet." with a link to that sheet instead of the button, and a
 member on every sheet still sees the page. The POST seats one league and lands on its sheet.
@@ -1002,7 +1002,8 @@ member's line as `.golf-linkbtn` POST forms: "Make commish" / "Remove commish" (
 sheet) and "Move to the {other league}", which the route refuses while the line holds a pick or the
 member already holds the other line, and which clears the pen. The Roster never adds a member. **The Tab** (`payments.html`): the same three tiles, then "Line by line"
 (the unpaid count as the aside): every enrollee with the check, and under a member who owes a
-penalty the penalty line (§8.21). **The Commish's Pen** (`override_pick.html`, §8.22). Each page's
+penalty the penalty line (§8.21); then, for platform admin only, **The terms**, a `.golf-pen` form for
+this league's entry fee and its join-page line, the page's one fill. **The Commish's Pen** (`override_pick.html`, §8.22). Each page's
 empty state is a sentence in `.golf-empty` ("Nobody has a seat yet, so there is no tab.").
 
 ### 8.21 The back office's marks — `.golf-meter`, `.golf-check`, `.golf-input`, `.golf-sheet-fee`, `.golf-sheet-state`, `.golf-penalty`, `.golf-leaf-aside`, `.golf-email`

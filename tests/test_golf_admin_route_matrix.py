@@ -60,6 +60,7 @@ POST_ROUTES = [
     '/golf/handicap/admin/override-pick',
     '/golf/handicap/admin/commissioner/999',
     '/golf/handicap/admin/move/999',
+    '/golf/handicap/admin/terms',
 ]
 
 POST_ONLY_ROUTES = [
@@ -67,6 +68,7 @@ POST_ONLY_ROUTES = [
     '/golf/handicap/admin/process-results/999',
     '/golf/handicap/admin/commissioner/999',
     '/golf/handicap/admin/move/999',
+    '/golf/handicap/admin/terms',
 ]
 
 
