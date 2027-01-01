@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import func, select
 
 from extensions import db
+from games.docket.models import DocketEnrollment
 from games.golf.models import (
     GolfEnrollment,
     GolfPick,
@@ -220,6 +221,31 @@ def test_a_link_never_gives_one_member_two_lines(app, golf_leagues, casey):
     for pair in ('Casey=nobody', 'Nobody=played', 'Casey'):
         result = _run(app, 'link', pair)
         assert result.exit_code == 1 and 'Nothing was changed' in result.output, pair
+
+
+def test_a_bad_second_pair_undoes_the_first(app, casey):
+    park(['CaseyOld'], season=2026)
+    member_id = _account('cj2027').id
+    old_id = casey.id
+    result = _run(app, 'link', 'Casey=cj2027', 'Stranger=cj2027')
+    assert result.exit_code == 1 and 'Nothing was changed' in result.output
+    db.session.expire_all()
+    assert db.session.get(User, old_id).is_history_only
+    assert _rows(old_id) == [1, 1, 1, 1] and _rows(member_id) == [0, 0, 0, 0]
+
+
+def test_an_admin_cannot_seat_a_parked_record(app, casey):
+    """A form opened before the park still carries the record's id."""
+    admin = _account('boss')
+    admin.is_admin = True
+    park(['CaseyOld'], season=2026)
+    db.session.commit()
+    casey_id = casey.id
+    with _viewer(app, admin.id) as browser:
+        body = browser.post('/admin/enrollments', data={'user_id': casey_id, 'game_slug': 'docket'},
+                            follow_redirects=True).get_data(as_text=True)
+    assert 'User not found.' in body
+    assert db.session.scalar(select(func.count()).select_from(DocketEnrollment)) == 0
 
 
 # == the import =============================================================

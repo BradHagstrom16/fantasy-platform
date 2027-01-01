@@ -18,6 +18,7 @@ from games import registry
 from games.docket.services.enrollment import admin_enroll as docket_enroll
 from games.golf.services.enrollment import admin_enroll as golf_enroll
 from tests._cfp_fixtures import login, make_member, set_now
+from tests._registry_helpers import set_status
 
 
 @pytest.fixture(autouse=True)
@@ -158,6 +159,29 @@ def test_a_member_of_all_three_walks_through_the_winter(app, client, monkeypatch
     assert _panels(body) == ['golf'] and 'hl-duo--' not in body
     assert _strips(body) == ['cfp', 'docket']
     assert 'The 2026 pool is decided.' in body
+
+
+def test_a_docket_only_member_is_never_shown_the_closed_pool(app, client, monkeypatch):
+    """Their own game leaving its seat does not make them a newcomer."""
+    user = make_member('docketonly', enrolled=False)
+    docket_enroll(user.id)
+    db.session.commit()
+    login(client, user)
+    for iso, panels in (('2027-01-05T18:00:00', ['docket', 'golf']),
+                        ('2027-01-20T18:00:00', ['golf'])):
+        _at(monkeypatch, iso)
+        assert _panels(_home(client)) == panels
+    assert _strips(_home(client)) == ['docket']
+
+
+def test_a_member_with_nothing_left_to_see_keeps_the_clubs_face(app, client, monkeypatch):
+    _at(monkeypatch, '2027-01-20T18:00:00')
+    set_status(monkeypatch, 'golf', 'completed')
+    user = make_member('docketlast', enrolled=False)
+    docket_enroll(user.id)
+    db.session.commit()
+    login(client, user)
+    assert _panels(_home(client)) == ['cfp']
 
 
 def test_a_golf_only_member_sees_golf_alone_from_the_first_day(app, client, monkeypatch):

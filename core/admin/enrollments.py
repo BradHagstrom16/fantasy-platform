@@ -37,7 +37,7 @@ def enrollments():
             return redirect(url_for('admin.enrollments'))
 
         user = db.session.get(User, user_id)
-        if user is None:
+        if user is None or user.is_history_only:
             flash('User not found.', 'error')
             return redirect(url_for('admin.enrollments'))
 

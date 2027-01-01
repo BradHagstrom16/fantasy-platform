@@ -71,21 +71,21 @@ def visible_headliners(user, resolved):
 
     The 2026-08-18 enrollment ruling: once a game's join window closes, a
     member of at least one game stops seeing games they did not join — no
-    late cross-sell, and the game is not theirs. Members of both keep
-    both; visitors and joined-neither members keep the full bill (the
+    late cross-sell, and the game is not theirs. Membership counts every
+    open game, seated or not: a game whose seat has ended (ADR-089) is
+    still theirs. Members of both keep both; visitors, joined-neither
+    members and a member with nothing left to see keep the full bill (the
     club's face), with the templates retiring the ask via join_open. For
     a joined-neither member the games still taking entries lead, unless
     they saved an order of their own.
     """
-    enrollments = {
-        entry.slug: entry.get_enrollment(user.id) for entry, _ in resolved
-    }
-    if not any(enr is not None for enr in enrollments.values()):
+    joined = {entry.slug for entry in joined_games(user) if entry.status == 'open'}
+    if not joined:
         return resolved if user.lounge_order else joinable_first(resolved)
     return [
         (entry, state) for entry, state in resolved
-        if enrollments[entry.slug] is not None or join_open(entry)
-    ]
+        if entry.slug in joined or join_open(entry)
+    ] or resolved
 
 
 def joinable_first(resolved):
