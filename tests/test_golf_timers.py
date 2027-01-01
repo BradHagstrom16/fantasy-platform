@@ -113,17 +113,19 @@ def test_schedule_syncs_monday_morning_only():
 
 
 def test_live_reads_twice_a_day_during_play():
-    """Noon + 4 PM CT, Thu–Sun. Each firing is one leaderboard call for the
-    active tournament (off-week firings make no call)."""
-    assert _rules('golf-live.timer') == ['Thu..Sun *-*-* 12,16:00:00 America/Chicago']
+    """Noon + 4 PM CT, Wed–Sun. Each firing is one leaderboard call for the
+    active tournament (a firing with none active makes no call, so Wednesday
+    costs nothing except in the one week that starts on it, The Sentry)."""
+    assert _rules('golf-live.timer') == ['Wed..Sun *-*-* 12,16:00:00 America/Chicago']
     assert _mode(DEPLOY / 'golf-live.service') == 'live'
 
 
 def test_live_wd_is_the_8pm_read_with_the_withdrawal_check():
     """The third daily read is the one users know as "leaderboard updates at
-    8 PM Central", and it carries the withdrawal check — Friday's run is the
-    one that catches a pre-Round-2 WD and activates the backup."""
-    assert _rules('golf-live-wd.timer') == ['Thu..Sun *-*-* 20:00:00 America/Chicago']
+    8 PM Central", and it carries the withdrawal check: the second round's run
+    (Friday's, or Thursday's for The Sentry) is the one that catches a
+    pre-Round-2 WD and activates the backup."""
+    assert _rules('golf-live-wd.timer') == ['Wed..Sun *-*-* 20:00:00 America/Chicago']
     assert _mode(DEPLOY / 'golf-live-wd.service') == 'live-with-wd'
 
 

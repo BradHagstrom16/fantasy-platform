@@ -1,5 +1,5 @@
 # Runs the Golf Pick 'Em live leaderboard sync twice a day during play — noon
-# and 4 PM CT, Thu–Sun. Updates positions + projected earnings and (majors)
+# and 4 PM CT, Wed–Sun. Updates positions + projected earnings and (majors)
 # live-refreshes the cut/DQ penalty side pot. The third daily read, 8 PM CT
 # with the withdrawal check, is golf-live-wd.timer.
 #
@@ -8,15 +8,17 @@
 # this cadence IS the budget gate. Three reads a day mirrors what the retired
 # PythonAnywhere app ran for the whole 2026 season (~115 calls/month across
 # every golf timer); the original every-30-min rule was ~600/month. Off-week
-# firings are free: get_active_tournaments() returns nothing, no API call.
+# firings are free: get_active_tournaments() returns nothing, no API call. So
+# Wednesday costs calls only in a week that starts on one (The Sentry 2027,
+# Wed Jan 27 to Sat Jan 30).
 # Locked by tests/test_golf_timers.py.
 [Unit]
-Description=Run Golf Pick 'Em live leaderboard sync (Thu–Sun, noon + 4 PM CT)
+Description=Run Golf Pick 'Em live leaderboard sync (Wed–Sun, noon + 4 PM CT)
 
 [Timer]
 # Timezone is INLINE in OnCalendar — no TimeZone= directive exists for timers.
-# Validate on the droplet: systemd-analyze calendar 'Thu..Sun *-*-* 12,16:00:00 America/Chicago'
-OnCalendar=Thu..Sun *-*-* 12,16:00:00 America/Chicago
+# Validate on the droplet: systemd-analyze calendar 'Wed..Sun *-*-* 12,16:00:00 America/Chicago'
+OnCalendar=Wed..Sun *-*-* 12,16:00:00 America/Chicago
 Persistent=true
 
 [Install]

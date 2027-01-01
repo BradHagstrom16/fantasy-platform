@@ -1,6 +1,6 @@
 # Golf Pick 'Em 8 PM CT live sync + withdrawal check — the live leaderboard
 # update plus a forced check_withdrawals() pass (pre-Round-2 WDs activate the
-# backup on the live board). Fired Thu–Sun by golf-live-wd.timer. Identical to
+# backup on the live board). Fired Wed–Sun by golf-live-wd.timer. Identical to
 # golf-live.service except for the mode.
 
 [Unit]
