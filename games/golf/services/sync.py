@@ -17,7 +17,7 @@ API Endpoints Used:
 
 Email Notifications:
 - "Picks Are Open" - Sent when field syncs with >=50 players
-- Admin Alert - Sent on Wednesday evening if field still has <50 players
+- Admin Alert - Sent the evening before play if field still has <50 players
 """
 
 import logging
@@ -55,6 +55,8 @@ from games.golf.services.api_usage import api_log_dir
 from games.golf.utils import (
     GOLF_LEAGUE_TZ,
     calculate_projected_earnings,
+    get_current_time,
+    league_wall_clock,
     normalize_position,
     parse_score_to_par,
 )
@@ -345,7 +347,7 @@ class TournamentSync:
 
     def _derive_status(self, tournament: GolfTournament, leaderboard_data: dict | None = None) -> str:
         status_hint = (leaderboard_data or {}).get("status", "").lower()
-        now = datetime.now(GOLF_LEAGUE_TZ)
+        now = get_current_time()
         start = tournament.start_date if tournament.start_date.tzinfo else tournament.start_date.replace(tzinfo=GOLF_LEAGUE_TZ)
         end = tournament.end_date if tournament.end_date.tzinfo else tournament.end_date.replace(tzinfo=GOLF_LEAGUE_TZ)
 
@@ -467,23 +469,39 @@ class TournamentSync:
         print(f"Updated {updated} tournaments for {year}")
         return updated
 
-    def sync_tournament_field(self, tournament: GolfTournament, is_wednesday_evening: bool = False) -> tuple[int, datetime | None]:
+    def sync_tournament_field(self, tournament: GolfTournament, is_eve: bool = False) -> tuple[int, datetime | None]:
         """
         Sync tournament field and get first tee time.
         Call this Tuesday/Wednesday before the tournament.
 
+        A passed lock is final: once it goes by, this makes no call and changes
+        nothing. The field job also runs on Wednesday, the day The Sentry
+        starts, when the feed already lists later rounds' tee times.
+
         Args:
             tournament: GolfTournament object to sync
-            is_wednesday_evening: True if this is the Wednesday evening pass (for admin alerts)
+            is_eve: True on the last pass, the evening before the event starts
+                (a field still missing then alerts the admin)
 
         Returns:
             Tuple of (new_players_synced, first_tee_time)
         """
+        if tournament.is_deadline_passed():
+            logger.info("Picks are locked for %s; field sync skipped", tournament.name)
+            return 0, None
+
         # Get leaderboard data (has field + tee times)
         data = self.api.get_leaderboard(tournament.api_tourn_id, str(tournament.season_year))
 
         if not data or "leaderboardRows" not in data:
+            # The feed answers nothing for an event until its field posts.
             logger.error("Failed to fetch leaderboard for %s", tournament.name)
+            if is_eve:
+                self._alert_missing_field(tournament.id)
+            return 0, None
+
+        if tournament.is_deadline_passed():
+            logger.info("Picks locked for %s during the field read; nothing written", tournament.name)
             return 0, None
 
         new_players_synced = 0
@@ -605,23 +623,27 @@ class TournamentSync:
             except Exception:
                 logger.exception("Failed to send 'picks open' email for tournament %s", tournament_id)
 
-        # Check if it's Wednesday evening and field is still insufficient - send admin alert
-        if is_wednesday_evening and field_count < MIN_FIELD_SIZE:
-            # Re-query tournament to check flag
-            tournament = db.session.get(GolfTournament, tournament_id)
-            if not tournament.field_alert_sent:
-                try:
-                    from games.golf.services.reminders import send_admin_field_alert
-                    # Pass tournament_id instead of tournament object
-                    if send_admin_field_alert(tournament_id, field_count):
-                        tournament.field_alert_sent = True
-                        db.session.commit()
-                        logger.warning("Sent admin alert for tournament %s - only %s players in field",
-                                      tournament_id, field_count)
-                except Exception as e:
-                    logger.error("Failed to send admin alert for tournament %s: %s", tournament_id, e)
+        if is_eve:
+            self._alert_missing_field(tournament_id)
 
         return new_players_synced, first_tee_time
+
+    def _alert_missing_field(self, tournament_id: int) -> None:
+        """Tell the admin, once per event, that the eve's last pass left the
+        field too thin for picks to open."""
+        field_count = GolfTournamentField.query.filter_by(tournament_id=tournament_id).count()
+        tournament = db.session.get(GolfTournament, tournament_id)
+        if field_count >= MIN_FIELD_SIZE or tournament.field_alert_sent:
+            return
+        try:
+            from games.golf.services.reminders import send_admin_field_alert
+            if send_admin_field_alert(tournament_id, field_count):
+                tournament.field_alert_sent = True
+                db.session.commit()
+                logger.warning("Sent admin alert for tournament %s - only %s players in field",
+                               tournament_id, field_count)
+        except Exception:
+            logger.exception("Failed to send admin alert for tournament %s", tournament_id)
 
     def _backfill_purse_from_schedule(self, tournament: GolfTournament) -> int | None:
         """Write the official purse from the schedule endpoint when it was never
@@ -949,6 +971,13 @@ class TournamentSync:
             logger.error("Failed to fetch leaderboard for %s", tournament.name)
             return 0
 
+        # A results run can settle the event while the feed is answering. Its
+        # earnings are final, and no later run would repair a projection.
+        db.session.refresh(tournament)
+        if tournament.results_finalized:
+            logger.info("%s settled during the live read; nothing written", tournament.name)
+            return 0
+
         updated = 0
         leaderboard_rows = data.get("leaderboardRows", [])
 
@@ -1058,7 +1087,7 @@ def refresh_tournament_penalties(tournament: GolfTournament) -> int:
 
 def get_upcoming_tournament(days_ahead: int = 7) -> GolfTournament | None:
     """Get the next upcoming tournament within specified days."""
-    now = datetime.now(GOLF_LEAGUE_TZ)
+    now = league_wall_clock()
     cutoff = now + timedelta(days=days_ahead)
 
     return GolfTournament.query.filter(
@@ -1069,7 +1098,7 @@ def get_upcoming_tournament(days_ahead: int = 7) -> GolfTournament | None:
 
 
 def _refresh_statuses(tournaments):
-    now = datetime.now(GOLF_LEAGUE_TZ)
+    now = get_current_time()
     changed = False
     for tournament in tournaments:
         previous = tournament.status
@@ -1094,13 +1123,13 @@ def _resolve_season_year(season_year: int | None = None) -> int:
         configured = current_app.config.get("SEASON_YEAR")
         if configured:
             return int(configured)
-    return datetime.now(GOLF_LEAGUE_TZ).year
+    return get_current_time().year
 
 
 def get_upcoming_tournaments_window(days_ahead: int = 10,
                                     season_year: int | None = None) -> list[GolfTournament]:
     season_year = _resolve_season_year(season_year)
-    now = datetime.now(GOLF_LEAGUE_TZ)
+    now = league_wall_clock()
     cutoff = now + timedelta(days=days_ahead)
     tournaments = GolfTournament.query.filter(
         GolfTournament.season_year == season_year,
@@ -1115,26 +1144,38 @@ def get_upcoming_tournaments_window(days_ahead: int = 10,
 def get_active_tournaments(season_year: int | None = None) -> list[GolfTournament]:
     """Return all tournaments currently in 'active' status for the season.
 
-    Queries by status directly — the authoritative field maintained by
-    update_status_from_time(). Avoids brittle end_date window math that
-    breaks when end_date is stored as midnight UTC rather than end-of-day.
+    Statuses are brought up to the clock first: otherwise an event only turns
+    active when someone opens a golf page, and the live read after a quiet
+    morning finds nothing to read.
     """
     season_year = _resolve_season_year(season_year)
+    _refresh_statuses(GolfTournament.query.filter(
+        GolfTournament.season_year == season_year,
+        GolfTournament.status == "upcoming",
+        GolfTournament.start_date <= league_wall_clock(),
+    ).all())
     return GolfTournament.query.filter(
         GolfTournament.season_year == season_year,
         GolfTournament.status == "active",
     ).order_by(GolfTournament.start_date).all()
 
 
-def get_recently_completed_tournaments(days_back: int = 2,
+def get_recently_completed_tournaments(days_back: int = 10,
                                        season_year: int | None = None) -> list[GolfTournament]:
+    """Events past their last day's start that no results run has settled.
+
+    The window reaches the following week's runs, so an event that settles late
+    (a Monday finish, a Saturday one, a feed outage) is tried again. A settled
+    event is left out, so the reach costs no API call.
+    """
     season_year = _resolve_season_year(season_year)
-    now = datetime.now(GOLF_LEAGUE_TZ)
+    now = league_wall_clock()
     since = now - timedelta(days=days_back)
     tournaments = GolfTournament.query.filter(
         GolfTournament.season_year == season_year,
         GolfTournament.end_date >= since,
-        GolfTournament.end_date <= now + timedelta(hours=12),
+        GolfTournament.end_date <= now,
+        GolfTournament.results_finalized.is_(False),
     ).order_by(GolfTournament.end_date.desc()).all()
     _refresh_statuses(tournaments)
     return tournaments

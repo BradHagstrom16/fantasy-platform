@@ -36,7 +36,6 @@ from sqlalchemy.orm import contains_eager, joinedload
 from extensions import db
 from games.common import enrollment_required, game_must_be_open
 from games.golf import golf_bp
-from games.golf.constants import LEAGUE_BLURBS
 from games.golf.models import (
     GolfEnrollment,
     GolfLeague,
@@ -485,8 +484,7 @@ def join():
                 flash(f'Welcome to the {league.name}!', 'success')
         return redirect(url_for('golf.index', league=league.slug))
 
-    return render_template('golf/join.html', leagues=all_leagues, joined=joined,
-                           blurbs=LEAGUE_BLURBS)
+    return render_template('golf/join.html', leagues=all_leagues, joined=joined)
 
 
 @golf_bp.route('/leaderboard')
@@ -1090,7 +1088,36 @@ def admin_payments():
         total_penalty_pot=total_penalty_pot,
         total_penalty_collected=total_penalty_collected,
         penalty_per_incident=league.penalty_per_incident,
+        blurb_limit=GolfLeague.blurb.type.length,
+        fee_limit=ENTRY_FEE_LIMIT,
     )
+
+
+# A typo guard on The Tab's fee field, in dollars; well inside the column.
+ENTRY_FEE_LIMIT = 10_000
+
+
+@golf_bp.route('/<league>/admin/terms', methods=['POST'])
+@golf_admin_required
+@golf_platform_admin_required
+def admin_league_terms():
+    """The Tab's terms form (platform admin only): the league's entry fee and
+    its line on the join page. Paid marks stay as they are; a new fee reprices
+    every line, paid and unpaid."""
+    league = g.golf_league
+    fee = request.form.get('entry_fee', type=int)
+    blurb = request.form.get('blurb', '').strip()
+    limit = GolfLeague.blurb.type.length
+    if fee is None or not 0 <= fee <= ENTRY_FEE_LIMIT:
+        flash(f'The entry fee is a whole number of dollars, 0 to {ENTRY_FEE_LIMIT:,}. '
+              'Nothing was changed.', 'error')
+    elif not 0 < len(blurb) <= limit:
+        flash(f'The join page line is 1 to {limit} characters. Nothing was changed.', 'error')
+    else:
+        league.entry_fee, league.blurb = fee, blurb
+        db.session.commit()
+        flash(f'{league.name}: ${fee} a seat, and the join page says "{blurb}"', 'success')
+    return redirect(url_for('golf.admin_payments'))
 
 
 @golf_bp.route('/<league>/admin/update-payment/<int:user_id>', methods=['POST'])

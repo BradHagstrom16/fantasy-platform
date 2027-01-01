@@ -6,23 +6,18 @@ and season configuration.
 """
 from datetime import UTC, datetime
 
-# The Pay Sheet's leagues (ADR-075): (slug, name, ordinal, entry fee).
-# Ordinal 1 is the house league. Production's rows were written by migration
-# 32cd68a3e8ea from its own literals, so a league added here reaches prod only
+# The Pay Sheet's leagues (ADR-075): (slug, name, ordinal, entry fee, blurb).
+# Ordinal 1 is the house league; the blurb says whose sheet it is on the join
+# page. Production's rows were written by migrations 32cd68a3e8ea and
+# 8f2b6d41c7e5 from their own literals, so a league added here reaches prod only
 # with a new migration; services/leagues.py::seed_leagues builds these rows
 # (penalty models.PENALTY_PER_INCIDENT) for a create_all database, the tests.
-# After the seed `flask golf league set` changes a league's name, fee or penalty.
+# After the seed The Tab changes a league's fee and blurb, and
+# `flask golf league set` its name, fee or penalty.
 LEAGUE_SEED = (
-    ('handicap', 'Handicap Pay Sheet', 1, 25),
-    ('pollyanna', 'Pollyanna Pay Sheet', 2, 25),
+    ('handicap', 'Handicap Pay Sheet', 1, 25, "Brad's pool."),
+    ('pollyanna', 'Pollyanna Pay Sheet', 2, 25, "Tom T's pool."),
 )
-
-# Who each sheet is for, one line each on the join page (placeholders Brad
-# replaces; keyed by slug like LEAGUE_SEED).
-LEAGUE_BLURBS = {
-    'handicap': 'The Thursday crowd that came over from the old site.',
-    'pollyanna': 'The group that moved over from Splash.',
-}
 
 # Tournaments to EXCLUDE from the league
 # (opposite-field events, playoffs finale, special events)

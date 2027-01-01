@@ -326,7 +326,8 @@ starts ~mid-Sep 2026 once CFB/Docket launch week settles.
       into a `coming_soon` room) → one imported member logs in with their old password. Before
       `flask records close golf 2026`: confirm Pollyanna holds no 2026 line (`flask golf league list
       --season 2026` prints `lines 2026 0` on its row; the Roster reads `SEASON_YEAR`, 2027 by then), since a league whose every line banked $0 would close with everyone
-      at place 1 and each wearing the trophy.
+      at place 1 and each wearing the trophy. No name map is needed: on the local copy of the import
+      the close linked all 19 finishers to accounts (2027-01-01).
 
 ## Phase U — UI elevation to the DESIGN.md bar  *(starts ~mid-Sep 2026; one session per cluster)*
 
@@ -412,19 +413,29 @@ Ordered by user impact.
 - [x] `TOURNAMENTS_2027` in `constants.py` (+ majors/team flags) and a 2027 cutoff (`SEASON_CUTOFFS`):
       31 events, Jan 21 to Aug 22, names and dates read from the SlashGolf feed on 2026-12-17. Purses for
       the five new or renamed events are estimates from the events they replaced.
-- [ ] **The Sentry (week 2) runs Wed Jan 27 to Sat Jan 30**, and the `golf-*` timers assume Thursday to
-      Sunday: Wednesday's round gets no live sync, and the Wednesday-evening thin-field alert comes after
-      play has started. Picks still lock on time: the deadline is the first tee time from Tuesday's field
-      sync, else a fixed hour on the event's own start date. Read Tuesday's field by hand that week.
-- [ ] Flip `games/registry.py` golf `status` `'coming_soon'` → `'open'` (+ `launch_label`). For
-      pre-launch local testing use `git update-index --skip-worktree games/registry.py` (never commit
-      the flip); tests use `set_status`.
+- [x] **The Sentry (week 2) runs Wed Jan 27 to Sat Jan 30** (2027-01-01, `golf-launch-prep`): the jobs find
+      an event by the league's wall clock, Wednesday has live reads, and a passed lock is never rewritten
+      (`tests/test_golf_week_clock.py`). Before this, production would never have settled it.
+- [x] Each league's fee and join-page line change on The Tab (`/golf/<league>/admin/payments`), platform
+      admin only. $25 each for now (Brad, 2027-01-01).
+- [x] Rehearsal (2027-01-01): the first three weeks of 2027 on a Postgres copy with a UTC session, every
+      `golf-*` firing read from `deploy/`, a fake feed and captured mail. The American Express with a
+      Monday finish, The Sentry, and a field that posts late all opened, locked, reminded and settled;
+      about 123 API calls a month.
+- [ ] **Open sign-ups, before the lounge seat.** `status='open'` with `is_featured=False` works (checked
+      2027-01-01): `/golf/join` opens and the lounge's second-bill strip offers "Join The Pay Sheet".
+      It is one line plus 15 tests that assume golf is closed: `test_docket_lounge_strip` (9),
+      `test_design_p4_s4_1_1` (2), and one each in `test_cfb_lounge`, `test_golf_sheet`, `test_join_flows`
+      and `test_admin_enrollments`.
+- [ ] **The lounge seat** (`is_featured=True`), planned with the lounge's winter: three live games until the
+      Docket's last game (Jan 10), then CFP and golf until CFP's last game (Jan 25), then golf alone.
 - [ ] Prod `.env`: `SLASHGOLF_API_KEY` (from `instance/env_config.sh`), `SYNC_MODE=free`,
       `SEASON_YEAR=2027` (set at Phase I). `flask golf seed-schedule` for 2027 on prod.
 - [ ] Enable + start the six `golf-*` timers (`systemd-analyze calendar` each); confirm the monthly
       call estimate stays ≤ 250 against the U6 meter.
-- [ ] Production verification pass (mirror `docs/production-launch-test-script.md`): seed → picks →
-      live sync → results → penalty → standings.
+- [ ] The first real week, read as it happens (the PGA Tour has no event before The American Express, so
+      there is no live trial): the field on Tue Jan 19 (most likely the 6 PM CT run, else Wed 8 AM), the lock
+      on Thu Jan 21, the noon read, and results on Sun Jan 24 or Mon Jan 25.
 
 ---
 

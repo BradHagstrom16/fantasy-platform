@@ -49,7 +49,7 @@
             {% for league in leagues %}
             <section class="golf-join-sheet" aria-labelledby="golf-join-{{ league.slug }}">
               <h2 class="golf-join-sheet-name" id="golf-join-{{ league.slug }}">{{ league.name }}</h2>
-              <p class="golf-join-sheet-who">{{ blurbs[league.slug] }}</p>
+              <p class="golf-join-sheet-who">{{ league.blurb }}</p>
               <p class="golf-join-sheet-fee"><strong>${{ league.entry_fee }}</strong> a seat for the season. ${{ league.penalty_per_incident }} to the pot for a missed cut at a major.</p>
               {% if league.id in joined %}
               <p class="golf-join-held"><strong>You're on this sheet.</strong> <a href="{{ url_for('golf.index', league=league.slug) }}">Your sheet</a></p>

@@ -69,7 +69,8 @@
                 <hr>
                 <p class="auth-link-row mb-0">
                     Not on the rolls yet?
-                    <a href="{{ url_for('auth.register') }}">
+                    {# register() checks `next` itself; `or None` keeps a bare link bare. #}
+                    <a href="{{ url_for('auth.register', next=request.values.get('next') or None) }}">
                         Join the Club
                     </a>
                 </p>

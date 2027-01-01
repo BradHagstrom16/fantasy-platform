@@ -1,5 +1,5 @@
 # Golf Pick 'Em live leaderboard sync — projected earnings + live major penalty
-# refresh for active tournaments. Fired twice a day Thu–Sun (noon + 4 PM CT)
+# refresh for active tournaments. Fired twice a day Wed–Sun (noon + 4 PM CT)
 # by golf-live.timer; the 8 PM read with the withdrawal check is
 # golf-live-wd.service. One leaderboard call per firing (free-tier budget).
 

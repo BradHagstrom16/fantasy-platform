@@ -39,7 +39,7 @@ class GolfLeague(db.Model):
     rows were written by migration 32cd68a3e8ea; ``services/leagues.py::
     seed_leagues`` builds the same rows from ``constants.LEAGUE_SEED`` for a
     ``create_all`` database (the tests). After that the row is the source of
-    truth, changed by ``flask golf league set``.
+    truth, changed from The Tab (fee, blurb) or by ``flask golf league set``.
     """
     __tablename__ = 'golf_league'
 
@@ -48,6 +48,8 @@ class GolfLeague(db.Model):
     name = db.Column(db.String(60), nullable=False)
     entry_fee = db.Column(db.Integer, nullable=False)
     penalty_per_incident = db.Column(db.Integer, nullable=False)
+    # Whose sheet it is, one line on the join page.
+    blurb = db.Column(db.String(120), nullable=False)
     # 1 = the house league (Handicap).
     ordinal = db.Column(db.Integer, unique=True, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))

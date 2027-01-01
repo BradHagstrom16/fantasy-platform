@@ -1165,8 +1165,7 @@ def test_join_page_offers_both_sheets_and_marks_the_joined_one(app, golf_leagues
     with _viewer(app, newcomer) as client:
         page = client.get('/golf/join').get_data(as_text=True)
         assert page.index('Handicap Pay Sheet') < page.index('Pollyanna Pay Sheet')
-        assert 'The Thursday crowd that came over from the old site.' in page
-        assert 'The group that moved over from Splash.' in page
+        assert page.index('Brad&#39;s pool.') < page.index('Tom T&#39;s pool.')
         assert 'Take a seat on the Handicap Pay Sheet' in page
         assert 'Take a seat on the Pollyanna Pay Sheet' in page
         assert '$25' in page and '$40' in page

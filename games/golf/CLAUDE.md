@@ -6,7 +6,7 @@ Renamed from Golf Pick 'Em 2026-10-06 (ADR-072); **`short_name='Golf'` is string
 
 - `GolfLeague` rows `handicap` (Handicap Pay Sheet, the house league) and `pollyanna` (Pollyanna Pay Sheet); `league_id` on enrollments, picks and usage (**the usage key is per league**).
 - The league is in the URL (`/golf/<league>/...`); `/golf/` is the door to the viewer's league; `/golf/schedule` and `/golf/join` are shared; an unknown slug is the club 404; a league endpoint built bare outside the room raises `BuildError`.
-- Fee and penalty live on the `golf_league` row (`flask golf league list|set`), not in env.
+- Fee, penalty and the join-page line (`blurb`) live on the `golf_league` row, not in env: the platform admin changes fee and blurb on The Tab (`/golf/<league>/admin/payments`, "The terms"; `tests/test_golf_league_terms.py`), name, fee and penalty by `flask golf league list|set`.
 - The commissioner is the league enrollment's `is_admin` (appointed from The Roster, league pages only); Settle the Book and the API meter are platform admin's. `/admin/enrollments` seats the house league; the record closes one board per league; `/admin/announce` offers `golf:<slug>` audiences.
 - **Payment:** golf's gate takes the league's line (`payment_nudge_for(line, is_platform_admin)`: that league's fee, hidden for that league's commissioner too), the card is the room's own `.golf-leaf.golf-settle`, and the Zelle memo names the league (ADR-075 D4; `tests/test_golf_payment_nudge.py`).
 - `tests/test_golf_leagues.py`.
@@ -24,6 +24,7 @@ Commands: `seed-schedule`, `force-schedule-sync`, `sync-run --mode {schedule,fie
 
 ## Invariants
 
-- **Time seam:** `games/golf/utils.get_current_time()` honors `GOLF_FAKE_NOW`, read by the room's pages and the tournament clock (lock passed, status from time); the sync, CLI and reminder clocks do not read it yet (`tests/test_golf_time_seam.py`).
+- **Time seam:** `games/golf/utils.get_current_time()` honors `GOLF_FAKE_NOW`, read by the room's pages, the tournament clock (lock passed, status from time) and every job: sync, CLI, reminders (`tests/test_golf_time_seam.py`).
+- **Tournament dates are naive league wall clock.** A query compares them with `league_wall_clock()`, never an aware "now": production's UTC session casts that by 5 to 6 hours, which hid events from the results runs. An event may start on a Wednesday (The Sentry 2027) or a Thursday, the two starts the field timer's evening-before alert covers; a season with any other start day needs another `golf-field` run and its budget (`tests/test_golf_sync.py` locks 2027's). A passed lock is never rewritten, and an unsettled event is retried for 10 days without silencing the next one's reminders (`tests/test_golf_week_clock.py`).
 - **Relationships:** plain many-to-one declared on the child, no `backref=` and no collections — query the child model directly (`tests/test_golf_model_relationships.py`).
 - `SEASON_YEAR` (bare env name) is golf's season; golf owns the unprefixed keys.
