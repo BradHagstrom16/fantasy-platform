@@ -5,9 +5,8 @@ registry seam ``flask records close golf YEAR`` calls: the season's enrollees
 ranked by the money on their line, in competition rank (ties share and gap),
 the champion(s) at place 1. A season is closed once it has a schedule and
 every event on it is banked (``results_finalized``); until then the seam
-raises ``SeasonNotClosed`` and names what is still open. The import created a
-real User for every 2026 member, so every row is linked and there is no link
-map.
+raises ``SeasonNotClosed`` and names what is still open. Pollyanna's 2026, the
+one board read from a file, is ``tests/test_golf_pollyanna_2026.py``.
 """
 from datetime import UTC, datetime, timedelta
 
@@ -17,6 +16,14 @@ from extensions import db
 from games.golf.models import GolfEnrollment, GolfTournament
 from models.records import SeasonNotClosed, finishes_for
 from models.user import User
+
+
+@pytest.fixture(autouse=True)
+def _live_boards_only(monkeypatch):
+    """These seasons are made up, and the testing season may be 2026, the year
+    Pollyanna's real board comes from a file."""
+    from games.golf.services import records as golf_records
+    monkeypatch.setattr(golf_records, 'ARCHIVED_BOARDS', {})
 
 
 def _user(username, display_name=None):

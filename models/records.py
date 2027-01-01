@@ -28,6 +28,7 @@ from sqlalchemy.orm import joinedload
 
 from extensions import db
 from models.user import User
+from utils.identifier import normalize_identifier
 
 _G_KEY = '_reigning_champion_ids'
 
@@ -64,7 +65,7 @@ class InvalidBoard(Exception):
     """A board the record will not hold: empty, places that are not a
     competition rank, a name or a member twice, a division under two names
     (or a league unnamed, or a single board named, or the two mixed in one
-    season), or (Survivor 2025) a link map
+    season), or (an archived season) a link map
     that names a stranger or a name the archive never had."""
 
 
@@ -172,6 +173,24 @@ def clear_reigning_champion_cache() -> None:
     whenever an app context was pushed before it (the test fixture, a CLI
     run), so each request starts from the record, not a cached set."""
     g.pop(_G_KEY, None)
+
+
+def link_accounts(links: dict[str, str], names: set[str], archive: str) -> dict[str, int]:
+    """Recorded name -> user id, from an archived season's hand-kept link map
+    (recorded name -> username). Refuses a name the archive never had (a
+    typo, a stray space) and a username nobody has: either would otherwise
+    link nobody without a word."""
+    strays = sorted(set(links) - names)
+    if strays:
+        raise InvalidBoard(f'The link map names {strays}, not in {archive}')
+    user_ids = {}
+    for name, username in links.items():
+        user = db.session.scalar(select(User).filter(
+            func.lower(User.username) == normalize_identifier(username)))
+        if user is None:
+            raise InvalidBoard(f'{name!r} links to {username!r}, which is not a member')
+        user_ids[name] = user.id
+    return user_ids
 
 
 def _boards(drafts: list[FinishDraft]) -> dict[str, list[FinishDraft]]:

@@ -1,0 +1,22 @@
+{
+  "season": {"year": 2026, "host": "Splash Sports", "entrants": 17},
+  "standings": [
+    {"place": 1, "name": "STATEVILLE", "winnings": 18412108, "to_par": -170, "fedex_points": 3956, "cuts_made": 23, "starts": 28, "back": 0},
+    {"place": 2, "name": "Gingerlad", "winnings": 16206348, "to_par": -160, "fedex_points": 3686, "cuts_made": 24, "starts": 28, "back": 2205760},
+    {"place": 3, "name": "OLD FLORIDA BALLS", "winnings": 15750524, "to_par": -222, "fedex_points": 3918, "cuts_made": 24, "starts": 28, "back": 2661584},
+    {"place": 4, "name": "HAPPYGILMORE2026", "winnings": 13617956, "to_par": -36, "fedex_points": 3634, "cuts_made": 20, "starts": 28, "back": 4794152},
+    {"place": 5, "name": "CurlyMoeLarry", "winnings": 13107344, "to_par": -141, "fedex_points": 3226, "cuts_made": 23, "starts": 28, "back": 5304764},
+    {"place": 6, "name": "BRIGHTS", "winnings": 11685453, "to_par": -79, "fedex_points": 3090, "cuts_made": 19, "starts": 27, "back": 6726655},
+    {"place": 7, "name": "All about the U", "winnings": 11328090, "to_par": -23, "fedex_points": 2621, "cuts_made": 20, "starts": 28, "back": 7084018},
+    {"place": 8, "name": "CUBSWIN", "winnings": 8602173, "to_par": -67, "fedex_points": 2077, "cuts_made": 21, "starts": 28, "back": 9809935},
+    {"place": 9, "name": "Devin", "winnings": 8039892, "to_par": -75, "fedex_points": 2373, "cuts_made": 17, "starts": 21, "back": 10372216},
+    {"place": 10, "name": "JFISH21", "winnings": 7971277, "to_par": -116, "fedex_points": 2129, "cuts_made": 24, "starts": 28, "back": 10440831},
+    {"place": 11, "name": "JAEGERA23", "winnings": 7659635, "to_par": -89, "fedex_points": 2108, "cuts_made": 22, "starts": 28, "back": 10752473},
+    {"place": 12, "name": "CJT44", "winnings": 7585684, "to_par": -73, "fedex_points": 1706, "cuts_made": 13, "starts": 17, "back": 10826424},
+    {"place": 13, "name": "GURT TURNEY", "winnings": 7524014, "to_par": -39, "fedex_points": 1898, "cuts_made": 20, "starts": 26, "back": 10888094},
+    {"place": 14, "name": "OLSTYMERZ", "winnings": 7122809, "to_par": -123, "fedex_points": 2001, "cuts_made": 24, "starts": 28, "back": 11289299},
+    {"place": 15, "name": "CTIERNEY312", "winnings": 7090700, "to_par": -112, "fedex_points": 1883, "cuts_made": 19, "starts": 23, "back": 11321408},
+    {"place": 16, "name": "SUN DAY HANGOVERS", "winnings": 6366720, "to_par": -117, "fedex_points": 1887, "cuts_made": 24, "starts": 28, "back": 12045388},
+    {"place": 17, "name": "JTPECO", "winnings": 5726315, "to_par": -43, "fedex_points": 1733, "cuts_made": 17, "starts": 24, "back": 12685793}
+  ]
+}

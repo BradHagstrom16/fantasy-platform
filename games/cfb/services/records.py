@@ -34,9 +34,7 @@ from games.cfb.models import CfbEnrollment, CfbWeek, CfbWeekOutcome
 from games.cfb.services.game_logic import get_official_standings
 from games.cfb.services.history import get_season_2025
 from games.cfb.services.season_state import season_concluded, week_mid_grading
-from models.records import FinishDraft, InvalidBoard, SeasonNotClosed
-from models.user import User
-from utils.identifier import normalize_identifier
+from models.records import FinishDraft, SeasonNotClosed, link_accounts
 
 ARCHIVE_YEAR = 2025
 LINKS_2025_PATH = Path(__file__).resolve().parent.parent / 'data' / 'season_2025_links.json'
@@ -114,18 +112,7 @@ def _live_season(season_year: int) -> list[FinishDraft]:
 def _archive_2025() -> list[FinishDraft]:
     standings = get_season_2025()['standings']
     links = json.loads(LINKS_2025_PATH.read_text(encoding='utf-8'))
-    # The map is hand-kept: a key that misses the archive (a typo, a stray
-    # space) would otherwise link nobody without a word.
-    strays = sorted(set(links) - {row['name'] for row in standings})
-    if strays:
-        raise InvalidBoard(f'The link map names {strays}, not in the 2025 archive')
-    user_ids = {}
-    for name, username in links.items():
-        user = db.session.scalar(select(User).filter(
-            func.lower(User.username) == normalize_identifier(username)))
-        if user is None:
-            raise InvalidBoard(f'{name!r} links to {username!r}, which is not a member')
-        user_ids[name] = user.id
+    user_ids = link_accounts(links, {row['name'] for row in standings}, 'the 2025 archive')
     survivors = [row for row in standings if row['outcome'] == 'champion']
     fallen = [row for row in standings if row['outcome'] != 'champion']
     places = _eliminated_places([row['out_week'] for row in fallen], len(survivors))
