@@ -40,16 +40,19 @@ def set_is_featured(monkeypatch, slug, is_featured):
 
 
 def pin_fall_bill(monkeypatch):
-    """Pin the fall-'26 registry: Survivor and the Docket co-headline, no CFP pool.
+    """Pin the fall-'26 registry: Survivor and the Docket co-headline, no CFP
+    pool, golf still coming soon.
 
     The two-headliner layout returns every fall, so its tests keep running on
     it. Survivor gave its seat to the CFP pool on 2026-12-17 (ADR-082); the
-    tests of that live lineup are in tests/test_cfp_lineup.py.
+    tests of that live lineup are in tests/test_cfp_lineup.py. Golf opened for
+    sign-ups on 2027-01-01 (tests/test_golf_signups.py).
     """
     from games import registry
     monkeypatch.setattr(
         registry, 'GAMES', [e for e in registry.GAMES if e.slug != 'cfp'])
     set_is_featured(monkeypatch, 'cfb', True)
+    set_status(monkeypatch, 'golf', 'coming_soon')
 
 
 def pin_wc_era(monkeypatch):

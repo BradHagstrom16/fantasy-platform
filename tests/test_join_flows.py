@@ -177,7 +177,8 @@ def test_golf_join_anonymous_redirects_to_login(client, golf_leagues):
     assert '/login' in resp.location
 
 
-def test_golf_join_coming_soon_rejects(app, client, golf_leagues):
+def test_golf_join_coming_soon_rejects(app, client, monkeypatch, golf_leagues):
+    _set_status(monkeypatch, 'golf', 'coming_soon')
     uid = _make_user(app, 'g1')
     _login(client, uid)
     resp = client.get('/golf/join', follow_redirects=False)

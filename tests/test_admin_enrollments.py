@@ -8,6 +8,7 @@ from extensions import db
 from games.cfb.models import CfbEnrollment
 from games.worldcup.models import WorldCupEnrollment
 from models.user import User
+from tests._registry_helpers import set_status
 
 
 def _make_user(app, username='u1', is_admin=False):
@@ -43,8 +44,9 @@ def test_admin_enrollments_renders_for_platform_admin(app, client):
     assert b'CFB Survivor Pool' in resp.data
 
 
-def test_admin_enrollments_dropdown_lists_only_open_games(app, client):
-    """coming_soon (golf) and completed (worldcup) games never appear."""
+def test_admin_enrollments_dropdown_lists_only_open_games(app, client, monkeypatch):
+    """coming_soon and completed (worldcup) games never appear."""
+    set_status(monkeypatch, 'golf', 'coming_soon')
     aid = _make_user(app, 'admin', is_admin=True)
     _login(client, aid)
     resp = client.get('/admin/enrollments')

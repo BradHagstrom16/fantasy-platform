@@ -514,7 +514,7 @@ def test_sheet_page_offers_a_seat_only_while_the_room_takes_them(app, client, se
     db.session.commit()
     _login(client, visitor)
 
-    # coming_soon (the registry's shipped status): no seat on offer.
+    set_status(monkeypatch, 'golf', 'coming_soon')
     assert 'Take a seat' not in client.get('/golf/handicap/').get_data(as_text=True)
 
     set_status(monkeypatch, 'golf', 'open')
