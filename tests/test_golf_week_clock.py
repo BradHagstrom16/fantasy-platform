@@ -177,6 +177,26 @@ def test_field_sync_never_reopens_a_passed_lock(app, at):
     assert api.calls == 0
 
 
+def test_field_sync_keeps_a_lock_that_passes_while_the_feed_answers(app, at):
+    """A read begun just before the first tee comes back after it."""
+    event = _event(SENTRY)
+    at('2027-01-27 10:59')
+
+    class _Slow(_API):
+        def get_leaderboard(self, tourn_id, year):
+            at('2027-01-27 11:01')
+            return super().get_leaderboard(tourn_id, year)
+
+    api = _Slow({'leaderboardRows': [
+        {'playerId': 'P1', 'firstName': 'A', 'lastName': 'B',
+         'teeTimeTimestamp': '2027-01-28T17:00:00Z'}]})
+    TournamentSync(api, sync_mode='free').sync_tournament_field(event)
+
+    db.session.refresh(event)
+    assert event.pick_deadline == SENTRY[3]
+    assert api.calls == 1
+
+
 # ── The thin-field alert: the evening before, whatever the weekday ───────────
 
 def _run_field_job(app, leaderboard):

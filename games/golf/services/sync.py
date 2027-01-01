@@ -500,6 +500,10 @@ class TournamentSync:
                 self._alert_missing_field(tournament.id)
             return 0, None
 
+        if tournament.is_deadline_passed():
+            logger.info("Picks locked for %s during the field read; nothing written", tournament.name)
+            return 0, None
+
         new_players_synced = 0
         existing_players = 0
         first_tee_time = None
