@@ -1,6 +1,7 @@
 """Platform-wide Jinja context processors."""
 import os
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 
 from flask import current_app
@@ -92,6 +93,11 @@ def register_context_processors(app):
     @app.context_processor
     def inject_asset_version():
         return {'asset_version': asset_version}
+
+    @app.context_processor
+    def inject_current_year():
+        # The footer's copyright line.
+        return {'current_year': datetime.now(UTC).year}
 
     @app.context_processor
     def inject_on_the_wire():

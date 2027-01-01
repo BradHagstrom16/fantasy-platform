@@ -31,6 +31,7 @@ Read-only by contract: this module must never import the writer services
 Datetimes handed to templates are naive UTC (the D6 column form); the Jinja
 ``ct`` filter is the render boundary, exactly as the room's templates do it.
 """
+from datetime import timedelta
 from typing import Any, Literal
 
 from sqlalchemy import func, select
@@ -88,6 +89,17 @@ def join_window_open() -> bool:
     return now_utc() < ENROLLMENT_DEADLINE_UTC
 
 
+# The final standings keep the lounge seat for one week after the season ends
+# (Tue Jan 12 2027, 6:00 AM CT); then the Docket moves to the second bill.
+SEAT_ENDS_UTC = weeks.boundary_utc(weeks.TOTAL_WEEKS + 1) + timedelta(weeks=1)
+
+
+def seat_open() -> bool:
+    """Whether the Docket still holds its lounge seat (the registry's
+    ``lounge_seated``)."""
+    return now_utc() < SEAT_ENDS_UTC
+
+
 # Roster-count display floor (design review 2026-08-18) — mirrored in the
 # CFB lounge service; a shared-value test locks the two floors together.
 ROSTER_COUNT_FLOOR = 6
@@ -101,6 +113,7 @@ def build_lounge_context(user: Any, state: DocketLoungeState | None) -> dict:
             'total_enrolled': total_enrolled,
             'roster_count': (total_enrolled
                              if total_enrolled >= ROSTER_COUNT_FLOOR else 0),
+            'season_over': docket_lounge_state() == 'post',
         }
 
     enrollment = get_enrollment(user.id)

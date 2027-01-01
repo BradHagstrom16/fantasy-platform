@@ -35,6 +35,12 @@ class User(UserMixin, db.Model):
     # only by POST /profile/lounge-order.
     lounge_order = db.Column(db.String(120), nullable=True)
 
+    # A record that holds a past season for a person who has not signed up
+    # (ADR-088): nobody can sign in to it, no member list shows it, and its
+    # name is free for anyone to take. `flask golf history` makes and links them.
+    is_history_only = db.Column(db.Boolean, nullable=False, default=False,
+                                server_default=db.false())
+
     # Platform role
     is_admin = db.Column(db.Boolean, default=False)
 
@@ -45,6 +51,11 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC),
                            onupdate=lambda: datetime.now(UTC))
+
+    @property
+    def is_active(self):
+        """Flask-Login's gate: ``login_user`` refuses an inactive account."""
+        return not self.is_history_only
 
     def get_id(self):
         """Identity stored in the session/remember cookie (overrides UserMixin).

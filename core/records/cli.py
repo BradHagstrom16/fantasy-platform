@@ -54,7 +54,8 @@ def close(game, year, force):
     and a season already on record unless --force. A game with more than
     one board a season (golf's leagues) closes every one of them at once,
     and --force rewrites them all. Survivor 2025 reads the frozen archive
-    plus games/cfb/data/season_2025_links.json. Both games'
+    plus games/cfb/data/season_2025_links.json, and golf 2026 reads
+    Pollyanna's from games/golf/data/ the same way. Both games'
     live reads are season-scoped (ADR-069), so a past season closes from
     its own rows.
     """

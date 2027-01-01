@@ -235,10 +235,10 @@ and gold; The Pay Sheet enters it only through content, copy and its accent sign
 through this room's paper, pen variables or `.golf-*` classes (`tests/test_lounge_accent_firewall.py`).
 Substrate contrast at the threshold is by design: purple outside, paper inside.
 
-Lounge integration is built (U7) and sits behind the flip: the registry entry carries
-`lounge_label` "The Pay Sheet", a `lounge_cadence` line and the golf lounge module, and nothing
-renders on `/` until Phase L sets `status='open'` and `is_featured=True` together; until then the
-registry shows the coming-soon tile. The seat stays open all season while the game is open: the
+Lounge integration (U7) is live since January 2027 (ADR-089): the registry entry carries
+`lounge_label` "The Pay Sheet", a `lounge_cadence` line and the golf lounge module. Golf is the
+third headliner until the two football seasons end, then the lounge's only one (from Feb 2 2027).
+The seat stays open all season while the game is open: the
 golf entry sets no `join_open`, so status alone decides and the lounge's ask retires only when the
 registry closes the game (Brad, 2026-10-06). One seat for two leagues (ADR-075): the panel is the
 viewer's lowest-ordinal line, with one line naming each other line they hold (§8.24); the join page
@@ -1099,8 +1099,9 @@ cool saturated blue on purple). Every action is the solid `.hl-cta` (ADR-052): "
 "Enter the Room", "Spend a Golfer", "Join the Pay Sheet".
 
 - **Pre** (`_panel_pre.html`): the decree seal band ("By Decree of the Commish No 004 · The Pay
-  Sheet '27"), "{Sony Open} opens the season. Picks lock {Thu Jan 15 · 9:00 AM CT}." or "The
-  schedule posts in January." with the ◇ "Opening Round" dateline under it (the lounge's own label,
+  Sheet '27"), "{Sony Open} opens the season. Picks lock {Thu Jan 15 · 9:00 AM CT}.", "{Sony
+  Open} opens the season {Thursday, Jan 15}." until the field sets the lock, or "The schedule posts
+  in January." with no schedule, with the ◇ "Opening Round" dateline under it (the lounge's own label,
   ADR-052; under the line since ADR-076; not this room's), one line of the thesis, and the seat or
   the door.
 - **Live** (`_panel_live.html`): for a member, their line as a figure with its word ("$1,240,000
@@ -1116,8 +1117,9 @@ cool saturated blue on purple). Every action is the solid `.hl-cta` (ADR-052): "
   "banked" as each tagline.
 - **The conversion card** (`_conv_card.html`): the club's third corner on the logged-out bill: the
   ◇ seal, the floor-gated seat count, the ⛳ mark, the name, the genre line "Golf One & Done across
-  the PGA Tour season", three tape lines, the first lock, and the ask; closed, "The sheet is closed.
-  Late seats are granted by the Commish."
+  the PGA Tour season", three tape lines, the next event never yet played (its lock, else "First up" or
+  "Next up" and its day), and the ask; closed, "The sheet is closed. Late seats are granted by the
+  Commish." The seal reads "Opening Round", "In Season" or "Season Final" with the season's state.
 
 `services/lounge.py` is the registry-bound pair: `golf_lounge_state()` reads the season's schedule
 (no events: pre; every event banked: post; a lock passed: live) and `build_lounge_context` builds

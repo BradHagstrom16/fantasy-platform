@@ -14,7 +14,13 @@ from games.cfp.models import CfpGame
 from games.cfp.services.draft import has_unsaved_draft
 from games.cfp.services.enrollment import get_enrollment
 from games.cfp.services.record import pts, record_text
-from games.cfp.services.rounds import JOIN_CLOSES_AT, ROUNDS, SEASON_YEAR, current_round
+from games.cfp.services.rounds import (
+    JOIN_CLOSES_AT,
+    LOUNGE_SEAT_ENDS_AT,
+    ROUNDS,
+    SEASON_YEAR,
+    current_round,
+)
 from games.cfp.services.sheet import has_sheet, sheet_rows, side_label
 from games.cfp.services.standings import (
     RESULT_WORDS,
@@ -47,6 +53,12 @@ def cfp_lounge_state() -> CfpLoungeState:
     return 'live'
 
 
+def seat_open() -> bool:
+    """Whether the pool still holds its lounge seat (the registry's
+    ``lounge_seated``)."""
+    return now_naive() < LOUNGE_SEAT_ENDS_AT
+
+
 def build_lounge_context(user: Any, state: CfpLoungeState | None) -> dict:
     """Per-state panel data. state=None is the logged-out surface."""
     total = member_count()
@@ -55,6 +67,7 @@ def build_lounge_context(user: Any, state: CfpLoungeState | None) -> dict:
             'total_enrolled': total,
             'roster_count': total if total >= ROSTER_COUNT_FLOOR else 0,
             'join_closes_at': JOIN_CLOSES_AT,
+            'season_over': cfp_lounge_state() == 'post',
         }
     enrollment = get_enrollment(user.id)
     rnd = current_round()

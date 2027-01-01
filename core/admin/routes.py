@@ -39,7 +39,8 @@ def admin_required(f):
 @admin_bp.route('/')
 @admin_required
 def dashboard():
-    total_users = User.query.count()
+    total_users = db.session.scalar(
+        select(func.count()).select_from(User).where(User.is_history_only.is_(False)))
 
     # The Pay Sheet is one game of two leagues (ADR-075): one row per league,
     # each counting its own seats this season, each opening its own Back Office.
@@ -128,7 +129,9 @@ def dashboard():
 @admin_bp.route('/users')
 @admin_required
 def users():
-    all_users = User.query.order_by(User.created_at.desc()).all()
+    all_users = db.session.scalars(
+        select(User).where(User.is_history_only.is_(False))
+        .order_by(User.created_at.desc())).all()
     return render_template('admin/users.html', users=all_users)
 
 

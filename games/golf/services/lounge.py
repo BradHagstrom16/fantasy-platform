@@ -75,14 +75,32 @@ def _money(amount) -> str:
 
 
 def _first_event(tournaments) -> dict:
-    """The season's opening event and its lock, for the pre panel and the
-    conversion card ("The schedule posts in January" when none is seeded)."""
+    """The season's opening event for the pre panel: its lock once the field
+    sets one, its day until then, nothing when no schedule is seeded."""
     first = tournaments[0] if tournaments else None
     return {
         'first_event': first.name if first else None,
+        'first_day': _day(first) if first else None,
         'first_lock': (format_lock(first.pick_deadline)
                        if first is not None and first.pick_deadline else None),
     }
+
+
+def _next_event(tournaments) -> dict:
+    """The next pick, for the conversion card: the seat stays open all
+    season, so the card never sells an event already played."""
+    coming = next_tournament(tournaments)
+    return {
+        'scheduled': bool(tournaments),
+        'next_event': coming.name if coming else None,
+        'next_day': _day(coming) if coming else None,
+        'next_lock': (format_lock(coming.pick_deadline)
+                      if coming is not None and coming.pick_deadline else None),
+    }
+
+
+def _day(tournament) -> str:
+    return f'{tournament.start_date:%A, %b %-d}'
 
 
 def build_lounge_context(user: Any, state: GolfLoungeState | None) -> dict:
@@ -111,7 +129,8 @@ def build_lounge_context(user: Any, state: GolfLoungeState | None) -> dict:
             'league': league.slug,
             'total_enrolled': total_enrolled,
             'roster_count': total_enrolled if total_enrolled >= ROSTER_COUNT_FLOOR else 0,
-            **_first_event(tournaments),
+            'season_state': golf_lounge_state(),
+            **_next_event(tournaments),
         }
 
     is_enrolled = enrollment is not None

@@ -52,6 +52,7 @@ from games.golf.models import (
     GolfTournamentResult,
 )
 from games.golf.services.leagues import league_by_slug
+from models.records import finishes_for
 from models.user import User
 from utils.identifier import normalize_identifier
 
@@ -748,6 +749,11 @@ def run_import(path, season=2026, *, league='handicap', dry_run=False, links=Non
                           season=season, league=_league_label(league_row), before=_platform_counts(), plan=MatchPlan(), dry_run=dry_run)
     report.plan = match_users(snapshot.users, links=links, renames=renames)
     report.plan.blocking = snapshot.problems() + report.plan.blocking
+    if finishes_for('golf', season, division=league_row.slug):
+        # Its members may since have been parked or linked (ADR-088), so a
+        # second import would create them again beside their own history.
+        report.plan.blocking.append(
+            f'golf {season} ({league_row.slug}) is already on the record; the import is closed')
     if report.plan.blocking:
         db.session.rollback()
         report.outcome = 'blocked'

@@ -324,10 +324,10 @@ def _login(client, username):
 
 def test_every_seated_panel_carries_its_door_slug(app, client):
     _login(client, 'doorlounge')
-    with patch.dict(os.environ, DUAL_PRE):
+    with patch.dict(os.environ, {**DUAL_PRE, 'CFP_FAKE_NOW': DUAL_PRE['DOCKET_FAKE_NOW']}):
         text = client.get('/').get_data(as_text=True)
     links = re.findall(r'<a class="hl-panel-link" href="(/[a-z]+/)" data-door-slug="([a-z]+)">', text)
-    assert links == [('/cfp/', 'cfp'), ('/docket/', 'docket')]
+    assert links == [('/cfp/', 'cfp'), ('/docket/', 'docket'), ('/golf/', 'golf')]
 
 
 def test_the_cfp_landings_open_on_a_masthead_with_its_h1():

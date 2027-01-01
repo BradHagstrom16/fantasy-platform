@@ -4960,6 +4960,14 @@ body.game-golf {
   .home-shell .hl-duo--paired > *:nth-child(3) { order: 3; }
 }
 
+/* One game on the logged-out bill (ADR-089): the card keeps the width it has
+   in a pair, centered under the club's face, so its tape lines never stretch
+   across the page. */
+.home-shell .hl-duo--solo {
+  grid-template-columns: minmax(0, 32rem);
+  justify-content: center;
+}
+
 /* A summons phrase that stays whole at a wrap: a place with its dot, a lock
    with its "CT." (the Pay Sheet's live card). */
 .home-shell .hl-nowrap { white-space: nowrap; }

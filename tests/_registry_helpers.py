@@ -46,11 +46,14 @@ def pin_fall_bill(monkeypatch):
     The two-headliner layout returns every fall, so its tests keep running on
     it. Survivor gave its seat to the CFP pool on 2026-12-17 (ADR-082); the
     tests of that live lineup are in tests/test_cfp_lineup.py. Golf opened for
-    sign-ups on 2027-01-01 (tests/test_golf_signups.py).
+    sign-ups on 2027-01-01 (tests/test_golf_signups.py). The Docket's seat ends
+    with its season (ADR-089, tests/test_lounge_seats.py); here it never does,
+    so these tests do not age out with the real clock.
     """
     from games import registry
     monkeypatch.setattr(
-        registry, 'GAMES', [e for e in registry.GAMES if e.slug != 'cfp'])
+        registry, 'GAMES',
+        [replace(e, lounge_seated=None) for e in registry.GAMES if e.slug != 'cfp'])
     set_is_featured(monkeypatch, 'cfb', True)
     set_status(monkeypatch, 'golf', 'coming_soon')
 

@@ -1,5 +1,6 @@
 """Platform admin: add a user to a game's current-season enrollment."""
 from flask import flash, redirect, render_template, request, url_for
+from sqlalchemy import select
 
 from core.admin import admin_bp
 from core.admin.routes import admin_required
@@ -13,7 +14,9 @@ from models.user import User
 def enrollments():
     """List users + open games; on POST, call the selected game's admin_enroll."""
     open_entries = [e for e in registry.GAMES if e.status == 'open']
-    users = User.query.order_by(User.username).all()
+    users = db.session.scalars(
+        select(User).where(User.is_history_only.is_(False))
+        .order_by(User.username)).all()
 
     if request.method == 'POST':
         user_id = request.form.get('user_id', type=int)
@@ -34,7 +37,7 @@ def enrollments():
             return redirect(url_for('admin.enrollments'))
 
         user = db.session.get(User, user_id)
-        if user is None:
+        if user is None or user.is_history_only:
             flash('User not found.', 'error')
             return redirect(url_for('admin.enrollments'))
 

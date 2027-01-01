@@ -39,4 +39,4 @@ Blueprint `core/push/` (`/app`, `/sw.js` rendered from `sw.js.j2`, `/manifest.we
 - The reigning champion is the linked place-1 rows of each game's latest closed season; cached on `g`, cleared before every request and by the writer; a model test needs the `app` fixture.
 - `core/records/` and `models/records.py` import nothing under `games.` but `games.registry` (`tests/test_records_cli.py`).
 - **`/records` ("The Record") is the public page over it** (`core/records/routes.py`, the Tribune's light register, `.records-*` classes only; archive links through `SEASON_ARCHIVES`; `tests/test_records_page.py`, `tests/test_navbar_club_links.py`).
-- Survivor 2025 links archive names to accounts through `games/cfb/data/season_2025_links.json` (name -> username), never inside the frozen `season_2025.json`.
+- Survivor 2025 links archive names to accounts through `games/cfb/data/season_2025_links.json` (name -> username), never inside the frozen `season_2025.json`. Pollyanna's golf 2026 has the same pair in `games/golf/data/`; both read the map through `models.records.link_accounts`.

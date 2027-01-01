@@ -15,7 +15,7 @@
 } %}
 {% set _g = _greets[state] %}
 {% set _member = headliners | selectattr('enrollment') | list | length > 0 %}
-{% set _joinable = headliners | selectattr('join_open') | list | length > 0 %}
+{% set _joinable = headliners | selectattr('join_open') | list | length %}
 <div class="hl-stage">
 
   <div class="greet">
@@ -38,10 +38,10 @@
       <span class="v">{{ current_user.get_display_name() }}</span>
     </p>
     <h1 class="greet-title">
-      Choose Your
-      <span class="home-metal-text">Games</span>
+      {{ 'Take Your' if _joinable == 1 else 'Choose Your' }}
+      <span class="home-metal-text">{{ 'Seat' if _joinable == 1 else 'Games' }}</span>
     </h1>
-    <p class="greet-sub">{% if headliners|length == 3 %}Three games on the card. Play one, or play them all.{% else %}Two games on the card. Play one, or play both.{% endif %}</p>
+    <p class="greet-sub">{% include 'main/_bill_line.html' %}</p>
     {% endif %}
   </div>
 

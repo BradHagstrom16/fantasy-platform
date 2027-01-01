@@ -6,7 +6,7 @@
 {% set g = h.ctx %}
 <div class="join hl-conv join--golf">
   <div class="join-head">
-    <div class="seal">◇ Opening Round &middot; The Pay Sheet &rsquo;{{ '%02d'|format(g.season_year % 100) }}</div>
+    <div class="seal">◇ {{ {'pre': 'Opening Round', 'live': 'In Season', 'post': 'Season Final'}[g.season_state] }} &middot; The Pay Sheet &rsquo;{{ '%02d'|format(g.season_year % 100) }}</div>
     {# Floor-gated display count — see the CFB card's twin comment. #}
     {% if g.roster_count > 0 %}
     <div class="count">
@@ -23,7 +23,13 @@
     <li>His prize money is your score</li>
     <li>Spend each golfer once</li>
   </ul>
-  <div class="hl-conv-meta">{% if g.first_lock %}{{ g.first_event }} locks <span class="hl-nowrap">{{ g.first_lock }}</span>{% else %}The schedule posts in January{% endif %}</div>
+  {% if g.next_lock %}
+  <div class="hl-conv-meta">{{ g.next_event }} locks <span class="hl-nowrap">{{ g.next_lock }}</span></div>
+  {% elif g.next_event %}
+  <div class="hl-conv-meta">{{ 'First up' if g.season_state == 'pre' else 'Next up' }}: {{ g.next_event }}, <span class="hl-nowrap">{{ g.next_day }}</span></div>
+  {% elif not g.scheduled %}
+  <div class="hl-conv-meta">The schedule posts in January</div>
+  {% endif %}
   {% if h.join_open %}
   <a class="hl-cta" href="{{ url_for('auth.register', next=url_for(h.entry.blueprint_join)) }}">
     Join the Pay Sheet
