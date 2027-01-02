@@ -7887,7 +7887,25 @@ textarea.golf-input { width: 100%; resize: vertical; }
   color: var(--game-primary);
   overflow-wrap: anywhere;
 }
-.golf-join-sheets { margin-top: 1.75rem; }
+/* The choice: which sheet to sign, said before the buttons (one to a member). */
+.golf-join-choice { margin-top: 2.5rem; }
+.golf-join-choice-rule {
+  font-family: 'Teko', sans-serif;
+  font-weight: 600;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  color: var(--text-primary);
+  margin: 0 0 .35rem;
+}
+.golf-join-choice-how {
+  margin: 0;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  max-width: 62ch;
+}
+.golf-join-sheets { margin-top: 1.25rem; }
 .golf-join-sheet { padding: 1rem 0 1.5rem; border-top: 2px solid var(--text-primary); }
 .golf-join-sheet:last-child { padding-bottom: 0; }
 .golf-join-sheet-name {

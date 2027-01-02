@@ -373,8 +373,8 @@ def test_pre_panel_names_both_sheets(app, golf_leagues):
     visitor.set_password('pw')
     db.session.add(visitor)
     db.session.commit()
-    line = ('Two sheets this year: the Handicap Pay Sheet and the Pollyanna Pay Sheet. '
-            'Sign either one.')
+    line = ('Two separate pools this year: the Handicap Pay Sheet and the Pollyanna Pay Sheet. '
+            'Sign only the one you were invited to.')
     html = _render(app, '_panel_pre', build_lounge_context(visitor, 'pre'), join_open=True)
     assert line in html and html.count('class="hl-cta"') == 1
     golf_leagues['pollyanna'].name = 'Pollyanna Sheet'   # a rename follows the row

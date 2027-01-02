@@ -676,9 +676,10 @@ def test_pick_route_needs_a_line_in_that_league(app, golf_leagues, monkeypatch):
     with _viewer(app, han) as client:
         assert client.get(f'/golf/handicap/pick/{event_id}').status_code == 200
         away = client.get(f'/golf/pollyanna/pick/{event_id}', follow_redirects=True)
-        assert 'Join the Pollyanna Pay Sheet to pick there.' in away.get_data(as_text=True)
-        assert _lands(client.post(f'/golf/pollyanna/pick/{event_id}', data=filing), '/golf/join')
-        assert _lands(client.get('/golf/pollyanna/my-picks'), '/golf/join')
+        # Sent to their own sheet, never to the join page for a second one.
+        assert 'Your line is on the Handicap Pay Sheet, so you pick there.' in _flat(away)
+        assert _lands(client.post(f'/golf/pollyanna/pick/{event_id}', data=filing), '/golf/handicap/')
+        assert _lands(client.get('/golf/pollyanna/my-picks'), '/golf/handicap/')
         assert GolfPick.query.count() == 0
 
     # A member of both files the same golfer on each sheet.
@@ -691,11 +692,27 @@ def test_pick_route_needs_a_line_in_that_league(app, golf_leagues, monkeypatch):
             [handicap.id, pollyanna.id])
 
 
-def test_join_seats_the_chosen_league_and_allows_the_second(app, client, golf_leagues, monkeypatch):
+def test_platform_admin_with_no_line_is_sent_to_sign_before_the_game_opens(
+        app, golf_leagues, monkeypatch):
+    """``enrollment_required`` lets platform admin through while the game is
+    coming soon: with no line anywhere there is no own sheet to send them to."""
+    from tests._registry_helpers import set_status
+
+    set_status(monkeypatch, 'golf', 'coming_soon')
+    brad = _member('brad_no_line', app=app)
+    db.session.get(User, brad).is_admin = True
+    db.session.commit()
+    with _viewer(app, brad) as client:
+        assert _lands(client.get('/golf/pollyanna/my-picks'), '/golf/join')
+
+
+def test_join_signs_one_sheet_and_refuses_a_member_the_second(app, client, golf_leagues, monkeypatch):
+    """One sheet to a member (Brad, 2027-01-01): the refusal is the server's,
+    not only the page's."""
     from tests._registry_helpers import set_status
 
     set_status(monkeypatch, 'golf', 'open')
-    handicap_id, pollyanna_id = golf_leagues['handicap'].id, golf_leagues['pollyanna'].id
+    pollyanna_id = golf_leagues['pollyanna'].id
     joiner = _user('joiner_two')
     with client.session_transaction() as sess:
         sess['_user_id'] = joiner.auth_id
@@ -710,18 +727,65 @@ def test_join_seats_the_chosen_league_and_allows_the_second(app, client, golf_le
     assert GolfEnrollment.query.count() == 0
 
     assert _lands(client.post('/golf/join', data={'league': 'pollyanna'}), '/golf/pollyanna/')
+    again = client.post('/golf/join', data={'league': 'pollyanna'}, follow_redirects=True)
+    assert 'already on that sheet' in again.get_data(as_text=True)
+
+    assert client.get('/golf/join').get_data(as_text=True).count('name="league"') == 0
+    second = client.post('/golf/join', data={'league': 'handicap'})
+    assert _lands(second, '/golf/pollyanna/')   # back to the sheet they hold
+    page = _flat(client.get('/golf/pollyanna/'))
+    assert 're on the Pollyanna Pay Sheet, and each member signs one sheet.' in page
+    assert 'ask the Commish to move you before your first pick' in page
     assert [(e.league_id, e.season_year) for e in GolfEnrollment.query.all()] == [
         (pollyanna_id, app.config['SEASON_YEAR'])]
 
-    again = client.post('/golf/join', data={'league': 'pollyanna'}, follow_redirects=True)
-    assert 'already on that sheet' in again.get_data(as_text=True)
-    assert GolfEnrollment.query.count() == 1
 
-    page = client.get('/golf/join').get_data(as_text=True)
-    assert page.count('name="league"') == 1   # only the Handicap seat is still open
-    assert _lands(client.post('/golf/join', data={'league': 'handicap'}), '/golf/handicap/')
-    assert sorted(e.league_id for e in GolfEnrollment.query.filter_by(user_id=joiner.id)) == sorted(
-        [handicap_id, pollyanna_id])
+def test_a_league_commissioner_signs_one_sheet_like_any_member(app, golf_leagues, monkeypatch):
+    from tests._registry_helpers import set_status
+
+    set_status(monkeypatch, 'golf', 'open')
+    tom = _member('tom_pen', golf_leagues['pollyanna'], app=app)
+    GolfEnrollment.query.filter_by(user_id=tom).one().is_admin = True
+    db.session.commit()
+    with _viewer(app, tom) as client:
+        assert _lands(client.post('/golf/join', data={'league': 'handicap'}), '/golf/pollyanna/')
+        assert 'subnav-pill--switch' not in client.get('/golf/pollyanna/').get_data(as_text=True)
+    assert GolfEnrollment.query.filter_by(user_id=tom).count() == 1
+
+
+def test_platform_admin_on_one_sheet_may_sign_the_other(app, golf_leagues, monkeypatch):
+    """The Commish plays both: the other sheet asks for the name, the join page
+    takes it, and the switch between the two follows."""
+    from tests._registry_helpers import set_status
+
+    set_status(monkeypatch, 'golf', 'open')
+    brad = _member('brad_one_line', golf_leagues['handicap'], app=app)
+    db.session.get(User, brad).is_admin = True
+    db.session.commit()
+
+    with _viewer(app, brad) as client:
+        other = client.get('/golf/pollyanna/').get_data(as_text=True)
+        assert 'You have no line on this sheet yet.' in other and 'href="/golf/join"' in other
+
+        page = _flat(client.get('/golf/join'))
+        assert 'you can sign both' in page and 'Every other member signs one.' in page
+        assert page.count('name="league"') == 1
+        assert _lands(client.post('/golf/join', data={'league': 'pollyanna'}), '/golf/pollyanna/')
+        assert client.get('/golf/join').get_data(as_text=True).count('re on this sheet') == 2
+        assert 'subnav-pill--switch' in client.get('/golf/pollyanna/').get_data(as_text=True)
+    assert GolfEnrollment.query.filter_by(user_id=brad).count() == 2
+
+
+def test_a_member_on_the_other_leagues_sheet_is_pointed_home_not_asked_to_sign(
+        app, golf_leagues, monkeypatch):
+    from tests._registry_helpers import set_status
+
+    set_status(monkeypatch, 'golf', 'open')
+    han = _member('han_visiting', golf_leagues['handicap'], app=app)
+    with _viewer(app, han) as client:
+        body = _flat(client.get('/golf/pollyanna/'))
+        assert 'Your line is on the Handicap Pay Sheet. <a href="/golf/handicap/">Go to your sheet</a>.' in body
+        assert 'You have no line on this sheet yet' not in body and '/golf/join' not in body
 
 
 def test_admin_pages_scope_to_the_league_and_settle_the_book_is_platform_only(app, golf_leagues):
@@ -1149,10 +1213,11 @@ def test_record_room_lists_only_this_leagues_seasons(app, golf_leagues):
 
 # --- Task B2: the join page with two sheets ----------------------------------
 
-def test_join_page_offers_both_sheets_and_marks_the_joined_one(app, golf_leagues, monkeypatch):
+def test_join_page_says_sign_one_and_offers_a_member_no_second_sheet(app, golf_leagues, monkeypatch):
     """One rules card, then a block per sheet in ordinal order: its name, its
-    own fee, who it is for, and one seat button; a sheet the member already
-    holds says so and links its standings instead."""
+    own fee, who it is for, and one button. The choice opens with the rule (sign
+    one, the one you were invited to); once signed, the page shows only that
+    sheet, its link and how a wrong one is fixed."""
     from tests._registry_helpers import set_status
 
     set_status(monkeypatch, 'golf', 'open')
@@ -1170,17 +1235,20 @@ def test_join_page_offers_both_sheets_and_marks_the_joined_one(app, golf_leagues
         assert 'Sign the Pollyanna Pay Sheet' in page
         assert '$25' in page and '$40' in page
         assert page.count('name="league"') == 2
+        # The bar names no league while the member is choosing one.
+        assert 'subnav-label-sub' not in page
+        # The rule stands above both buttons, before anyone can press one.
+        assert (page.index('>Sign one sheet</h2>') < page.index('Sign the one you were invited to.')
+                < page.index('name="league"'))
         assert "You're on this sheet" not in page and '&#39;re on this sheet' not in page
         copy = page.split('page-hero', 1)[1].split('<footer', 1)[0]
         assert '—' not in copy and '&mdash;' not in copy
 
     with _viewer(app, han) as client:
         page = client.get('/golf/join').get_data(as_text=True)
-        held = page.split('Handicap Pay Sheet', 1)[1].split('Pollyanna Pay Sheet', 1)[0]
-        assert 're on this sheet' in held and 'href="/golf/handicap/"' in held
-        assert 'Sign the Handicap Pay Sheet' not in page
-        assert 'Sign the Pollyanna Pay Sheet' in page
-        assert page.count('name="league"') == 1
+        assert 're on this sheet' in page and 'href="/golf/handicap/"' in page
+        assert 'Pollyanna Pay Sheet' not in page and 'name="league"' not in page
+        assert 'ask the Commish to move you before your first pick' in ' '.join(page.split())
 
 
 # --- Task B3: the other sheet on the pick page --------------------------------

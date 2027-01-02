@@ -224,7 +224,8 @@
                aria-label="The Pay Sheet home">
                 <span class="subnav-label-glyph" aria-hidden="true">⛳</span>
                 <span class="subnav-label-text">The Pay Sheet</span>
-                {% if golf_league %}<span class="subnav-label-sub">{{ golf_league.name }} · {{ season_year }}</span>{% endif %}
+                {# The join page is every league's: the bar names none while the member is choosing. #}
+                {% if golf_league and request.endpoint != 'golf.join' %}<span class="subnav-label-sub">{{ golf_league.name }} · {{ season_year }}</span>{% endif %}
             </a>
             {% if golf_league %}
             <div class="subnav-scroll">

@@ -220,12 +220,17 @@ def golf_platform_admin_required(f):
 
 def golf_league_member_required(f):
     """A line in the page's league: a member of one league cannot pick on the
-    other's sheet. Stacked under ``enrollment_required('golf')``."""
+    other's sheet, and is sent to their own, never to sign a second one.
+    Stacked under ``enrollment_required('golf')``, which lets a platform admin
+    with no line at all through before the game opens: the join page's case."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if _viewer_line() is None:
-            flash(f'Join the {g.golf_league.name} to pick there.', 'info')
-            return redirect(url_for('golf.join'))
+            if not _viewer_lines():
+                return redirect(url_for('golf.join'))
+            own = _viewer_lines()[0].league
+            flash(f'Your line is on the {own.name}, so you pick there.', 'info')
+            return redirect(url_for('golf.index', league=own.slug))
         return f(*args, **kwargs)
     return decorated_function
 
@@ -335,6 +340,12 @@ def _selected_season():
     return int(raw)
 
 
+def _may_sign_another():
+    """Whether the signed-in viewer may sign a sheet they are not on yet: one
+    sheet to a member, and the platform admin plays both (ADR-075)."""
+    return current_user.is_admin or not _viewer_lines()
+
+
 def _room_names(enrollments):
     """{user_id: display name} for a season's enrollees: the room, named once."""
     return {e.user_id: e.user.get_display_name() for e in enrollments}
@@ -388,17 +399,20 @@ def index():
                        tournament_id=next_tournament.id)
         )
 
-    # A signed-in visitor with no line on this league's sheet is asked to
-    # sign it while the room takes names.
+    # A signed-in visitor with no line on any sheet is asked to sign while the
+    # room takes names; a member of the other league is pointed to their own.
     # (Imported here like games/common.py does: the registry imports every game.)
     from games.registry import get_entry
     entry = get_entry('golf')
     can_join = (
         current_user.is_authenticated
         and sheet.mine is None
+        and _may_sign_another()
         and entry.status == 'open'
         and (entry.join_open is None or entry.join_open())
     )
+    own_league = (_viewer_lines()[0].league
+                  if sheet.mine is None and _viewer_lines() else None)
 
     banked_boards = [t for t in tournaments if t.results_finalized]
 
@@ -442,6 +456,7 @@ def index():
         champions=champions,
         champion_line=champion_line,
         can_join=can_join,
+        own_league=own_league,
         entry_total=entry_total,
         total_penalty_pot=total_penalty_pot,
     )
@@ -451,10 +466,12 @@ def index():
 @login_required
 @game_must_be_open('golf')
 def join():
-    """The Pay Sheet's one join page: every league, the member chooses one.
+    """The Pay Sheet's one join page: every league, the member signs one.
 
-    A member may hold a line in each league; the page marks the ones they
-    hold, and a member on every sheet still sees it.
+    One sheet to a member (Brad, 2027-01-01): once they hold a line the page
+    shows that sheet alone and a POST for the other is refused. Only the
+    platform admin signs both. A wrong sheet is fixed from The Roster
+    (``admin_move_line``).
     """
     season_year = current_app.config['SEASON_YEAR']
     all_leagues = leagues()
@@ -466,6 +483,11 @@ def join():
             abort(400)
         if league.id in joined:
             flash('You are already on that sheet.', 'info')
+        elif not _may_sign_another():
+            league = _viewer_lines()[0].league
+            flash(f"You're on the {league.name}, and each member signs one sheet. "
+                  'If it is the wrong one, ask the Commish to move you before your first pick.',
+                  'error')
         else:
             db.session.add(GolfEnrollment(
                 user_id=current_user.id, league_id=league.id, season_year=season_year,
@@ -484,7 +506,9 @@ def join():
                 flash(f"Signed. You're on the {league.name}.", 'success')
         return redirect(url_for('golf.index', league=league.slug))
 
-    return render_template('golf/join.html', leagues=all_leagues, joined=joined)
+    return render_template(
+        'golf/join.html', joined=joined,
+        leagues=[lg for lg in all_leagues if _may_sign_another() or lg.id in joined])
 
 
 @golf_bp.route('/leaderboard')
