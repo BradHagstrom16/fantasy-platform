@@ -475,6 +475,12 @@ def join():
     """
     season_year = current_app.config['SEASON_YEAR']
     all_leagues = leagues()
+    if request.method == 'POST':
+        # One sheet to a member holds across two quick taps, one per league:
+        # the unique key is per league, so the member's row is locked until the
+        # commit, and the lines the resolver already read are read again under it.
+        db.session.execute(select(User.id).where(User.id == current_user.id).with_for_update())
+        g.pop('golf_lines', None)
     joined = {line.league_id for line in _viewer_lines()}
 
     if request.method == 'POST':

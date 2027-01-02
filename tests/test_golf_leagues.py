@@ -740,6 +740,52 @@ def test_join_signs_one_sheet_and_refuses_a_member_the_second(app, client, golf_
         (pollyanna_id, app.config['SEASON_YEAR'])]
 
 
+@pytest.mark.postgres
+def test_two_taps_at_once_still_sign_one_sheet(app, golf_leagues, monkeypatch):
+    """The unique key is per league, so it lets a line on each sheet through:
+    the second POST waits on the member's row, then reads the first one's line."""
+    from threading import Thread
+    from time import monotonic, sleep
+
+    from tests._registry_helpers import set_status
+
+    set_status(monkeypatch, 'golf', 'open')
+    handicap_id, season = golf_leagues['handicap'].id, app.config['SEASON_YEAR']
+    joiner = _member('two_taps', app=app)
+    db.session.remove()   # hold nothing the thread waits on
+
+    first = db.engine.connect()
+    held = first.begin()
+    first.execute(db.select(User.id).where(User.id == joiner).with_for_update())
+    first.execute(db.insert(GolfEnrollment.__table__).values(
+        user_id=joiner, league_id=handicap_id, season_year=season))
+
+    outcome = {}
+
+    def second():
+        with _viewer(app, joiner) as client:
+            outcome['landed'] = client.post(
+                '/golf/join', data={'league': 'pollyanna'}).headers['Location']
+            db.session.remove()
+
+    tap = Thread(target=second)
+    tap.start()
+    blocked = db.text("SELECT count(*) FROM pg_stat_activity WHERE datname = "
+                      "current_database() AND wait_event_type = 'Lock'")
+    with db.engine.connect().execution_options(isolation_level='AUTOCOMMIT') as watch:
+        deadline = monotonic() + 10
+        while not watch.scalar(blocked) and monotonic() < deadline:
+            sleep(0.02)
+        waited = watch.scalar(blocked)
+    held.commit()
+    first.close()
+    tap.join(timeout=10)
+
+    assert waited and not tap.is_alive()
+    assert outcome['landed'].endswith('/golf/handicap/')
+    assert [line.league_id for line in GolfEnrollment.query.filter_by(user_id=joiner)] == [handicap_id]
+
+
 def test_a_league_commissioner_signs_one_sheet_like_any_member(app, golf_leagues, monkeypatch):
     from tests._registry_helpers import set_status
 
