@@ -5,10 +5,9 @@ Admin-editable editorial copy for platform surfaces. Currently the
 home-page "From the Commish" note, which previously lived as hardcoded
 prose in `core/main/templates/main/_commish_note.html`.
 
-The note is keyed by home-page state (`pre` / `live` / `post`) so the
-Commish can speak to the tournament moment. A *missing* row falls back to
-``COMMISH_NOTE_DEFAULTS`` (the original hardcoded prose), so the home page
-renders identical copy until an admin edits it. A *stored* row is
+The note is keyed by home-page state (`pre` / `live` / `post`, plus `golf` for
+golf on its own) so the Commish can speak to the moment. A *missing* row falls
+back to ``COMMISH_NOTE_DEFAULTS`` until an admin edits it. A *stored* row is
 authoritative — including a blank one, which an admin saves to intentionally
 suppress that state's note.
 """
@@ -21,27 +20,43 @@ from extensions import db
 # Valid home-page states that carry a Commish note (the logged-out 'out'
 # state has no narrative band). The post body may contain a ``{champion}``
 # placeholder, substituted at render time with the champion's display name.
-COMMISH_NOTE_STATES = ('pre', 'live', 'post')
+#
+# 'golf' is a game's own note (a registry slug): it takes the live note's place
+# while golf is the only game on the viewer's page, so the change from football
+# to golf on Feb 2 2027 needs nobody at a keyboard
+# (core/main/home_context.commish_note_key, ADR-090).
+COMMISH_NOTE_STATES = ('pre', 'live', 'golf', 'post')
 
+# Written for January to August 2027. The live note has to stay true from
+# New Year's to Feb 1, past the Docket's last week and golf's first lock.
 COMMISH_NOTE_DEFAULTS = {
     'pre': (
-        "Welcome to the Club, I hope you enjoy the site. Pass along any "
-        "feedback that you have. World Cup tribute window is open until June "
-        "11th. Pick your nine nations wisely, take your seat, and watch the "
-        "action unfold. Fortune favors the bold."
+        "The ink is dry and the sheet is blank. Every line reads zero, so for "
+        "now you are tied for first. Enjoy it.\n\n"
+        "The field posts the week of the first event, and picks lock at the "
+        "first tee time. Have a golfer and a backup ready. No pick is no check."
     ),
     'live': (
-        "The tournament runs and the ledger updates daily. Picks are sealed. "
-        "Goals fall where they fall. The Commish will not entertain appeals, "
-        "sympathies, or revisions to the roster. Watch your nations, watch the "
-        "Club, and keep the trash talk inside the room."
+        "Football is nearly out of road. The Docket closes its book in January "
+        "and the playoff pool settles on the 25th. If you are behind, patience "
+        "is no longer a strategy.\n\n"
+        "The Pay Sheet is open for ink. Golf starts January 21: one golfer a "
+        "week, and his check is deposited on your line. You can sign late, but "
+        "nobody backdates the money."
+    ),
+    'golf': (
+        "Football has gone home and the Club has moved to the golf course. One "
+        "golfer a week. Spend him before the first tee time, watch him all "
+        "weekend, and deposit whatever he earns.\n\n"
+        "You get each name once. Burn a great one on a small purse and the "
+        "sheet will still remember in August. The Commish does not reissue "
+        "checks."
     ),
     'post': (
-        "The 2026 ledger is closed. {champion} lifted the trophy and the Club "
-        "records it as such. Whatever your finish, the rivalry held, the picks "
-        "paid out where they paid out, and the receipts are now part of the "
-        "Club's history.\n\n"
-        "Rest the legs. The Commish will be in touch when the next ledger opens."
+        "{champion} finished first. It is on the record, and the record does "
+        "not take appeals.\n\n"
+        "Settle your tab, shake a hand, and start working on how close you "
+        "were. The Commish will write when the next one opens."
     ),
 }
 
@@ -51,7 +66,7 @@ class CommishNote(db.Model):
     __tablename__ = 'commish_notes'
 
     id = db.Column(db.Integer, primary_key=True)
-    # 'pre' | 'live' | 'post' — one row per home-page state.
+    # One row per key in COMMISH_NOTE_STATES.
     state = db.Column(db.String(16), unique=True, nullable=False, index=True)
     # Plain text; blank lines separate paragraphs at render time.
     body = db.Column(db.Text, nullable=False, default='')

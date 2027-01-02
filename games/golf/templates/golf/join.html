@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Take a Seat · The Pay Sheet{% endblock %}
+{% block title %}Sign the Sheet · The Pay Sheet{% endblock %}
 
 {% block content %}
 <div class="page-hero">
   <div class="hero-glow"></div>
   <div class="container">
-    <h1>Take a Seat</h1>
-    <p class="lead">Golf One &amp; Done. Pick a golfer, bank their earnings, spend them once.</p>
+    <h1>Sign the Sheet</h1>
+    <p class="lead">Golf One &amp; Done. Pick a golfer, deposit his check, spend him once.</p>
     <p class="lead mb-0">The {{ season_year }} PGA Tour season: two sheets, one rule set.</p>
   </div>
 </div>
@@ -37,26 +37,28 @@
             </div>
           </dl>
 
-          {# One name per member (ADR-057): the page states it, never collects it. #}
+          {# One name per member (ADR-057): the page states it, never collects it.
+             It reads as the signature the button puts on the sheet. #}
           <p class="golf-join-name" id="join-current-name">
-            You stand as <strong>{{ current_user.get_display_name() }}</strong>.
+            You sign as
+            <strong class="golf-join-ink">{{ current_user.get_display_name() }}</strong>
             <a href="{{ url_for('auth.profile') }}">Change your name</a> on your profile.
           </p>
 
-          {# The sheets, in ordinal order: who each is for, its own fee, one seat button.
+          {# The sheets, in ordinal order: who each is for, its own fee, one button to sign it.
              A sheet the member already holds says so and opens its standings instead (ADR-075). #}
           <div class="golf-join-sheets">
             {% for league in leagues %}
             <section class="golf-join-sheet" aria-labelledby="golf-join-{{ league.slug }}">
               <h2 class="golf-join-sheet-name" id="golf-join-{{ league.slug }}">{{ league.name }}</h2>
               <p class="golf-join-sheet-who">{{ league.blurb }}</p>
-              <p class="golf-join-sheet-fee"><strong>${{ league.entry_fee }}</strong> a seat for the season. ${{ league.penalty_per_incident }} to the pot for a missed cut at a major.</p>
+              <p class="golf-join-sheet-fee"><strong>${{ league.entry_fee }}</strong> for the season. ${{ league.penalty_per_incident }} to the pot for a missed cut at a major.</p>
               {% if league.id in joined %}
-              <p class="golf-join-held"><strong>You're on this sheet.</strong> <a href="{{ url_for('golf.index', league=league.slug) }}">Your sheet</a></p>
+              <p class="golf-join-held"><strong>Signed. You're on this sheet.</strong> <a href="{{ url_for('golf.index', league=league.slug) }}">Your sheet</a></p>
               {% else %}
               <form method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <button type="submit" name="league" value="{{ league.slug }}" class="btn btn-game btn-lg w-100">Take a seat on the {{ league.name }}</button>
+                <button type="submit" name="league" value="{{ league.slug }}" class="btn btn-game btn-lg w-100">Sign the {{ league.name }}</button>
               </form>
               {% endif %}
             </section>

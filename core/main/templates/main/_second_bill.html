@@ -20,12 +20,16 @@
    Substrate: the club's own purple and gold. A game enters the lounge through
    content and copy, never its room's palette (DESIGN.md §1.6; docket §3). #}
 {% for entry, enrollment in second_bill %}
-<section class="second-bill" aria-labelledby="second-bill-{{ entry.slug }}">
+<section class="second-bill{% if enrollment %} second-bill--member{% endif %}" aria-labelledby="second-bill-{{ entry.slug }}">
   <div class="second-bill-head">
     <span class="second-bill-mark" aria-hidden="true">{{ entry.emoji }}</span>
     <h2 class="second-bill-title" id="second-bill-{{ entry.slug }}">{{ entry.display_name }}</h2>
   </div>
+  {# The pitch is for someone who could still join. A member's strip is one
+     row: the name, where the season stands, the way in (ADR-090). #}
+  {% if not enrollment %}
   <p class="second-bill-sub">{{ entry.description }}</p>
+  {% endif %}
   {% if entry.strip_cadence %}
   <p class="second-bill-cadence">{{ entry.strip_cadence }}</p>
   {% endif %}

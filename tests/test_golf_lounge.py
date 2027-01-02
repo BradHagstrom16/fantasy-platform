@@ -150,7 +150,7 @@ def test_the_card_never_sells_an_event_already_played(app, client, monkeypatch, 
 
     def card():
         text = client.get('/').get_data(as_text=True)
-        return ' '.join(text[text.index('join--golf'):text.index('Join the Pay Sheet')].split())
+        return ' '.join(text[text.index('join--golf'):text.index('Sign the Sheet')].split())
 
     monkeypatch.setenv('GOLF_FAKE_NOW', TUESDAY_BEFORE)
     assert 'In Season &middot; The Pay Sheet' in card()
@@ -374,7 +374,7 @@ def test_pre_panel_names_both_sheets(app, golf_leagues):
     db.session.add(visitor)
     db.session.commit()
     line = ('Two sheets this year: the Handicap Pay Sheet and the Pollyanna Pay Sheet. '
-            'Take a seat on either.')
+            'Sign either one.')
     html = _render(app, '_panel_pre', build_lounge_context(visitor, 'pre'), join_open=True)
     assert line in html and html.count('class="hl-cta"') == 1
     golf_leagues['pollyanna'].name = 'Pollyanna Sheet'   # a rename follows the row

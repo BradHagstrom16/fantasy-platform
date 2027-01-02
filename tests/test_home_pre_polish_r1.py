@@ -28,7 +28,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from extensions import db
-from models.content import COMMISH_NOTE_DEFAULTS
 from models.user import User
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -244,50 +243,6 @@ def test_fixture_ladder_kickoff_uses_ct_filter_not_utc_strftime():
         'Fixture ladder no longer pipes kickoff through the `ct` filter. '
         'The platform display TZ is America/Chicago — see utils/time.py.'
     )
-
-
-# ---------------------------------------------------------------------------
-# P0 #5 — Commish note pre-state copy is user-supplied verbatim
-# ---------------------------------------------------------------------------
-
-def test_commish_note_pre_state_copy_verbatim():
-    """The pre-state default is still the first-person voice
-    (`I hope you enjoy the site`) supplied by the platform owner, distinct
-    from the elevated Commish tone in the live + post defaults.
-
-    The copy moved from a `_commish_note.html` Jinja branch to the
-    admin-editable `COMMISH_NOTE_DEFAULTS['pre']` fallback (models/content.py);
-    the verbatim anchor is locked there now.
-
-    S6.1.5 — "favours" → "favors" per the user's explicit US-spelling
-    request. The rest of the verbatim copy stays locked; only this token
-    crossed the Atlantic."""
-    pre = re.sub(r'\s+', ' ', COMMISH_NOTE_DEFAULTS['pre'])
-    expected_phrases = [
-        'Welcome to the Club, I hope you enjoy the site.',
-        'Pass along any feedback that you have.',
-        'World Cup tribute window is open until June 11th.',
-        'Pick your nine nations wisely, take your seat, and watch the action unfold.',
-        'Fortune favors the bold.',
-    ]
-    for phrase in expected_phrases:
-        assert phrase in pre, (
-            f'Pre-state Commish default is missing: {phrase!r}. The verbatim '
-            f'copy is owner-supplied; do not paraphrase or "polish".'
-        )
-    # Hard lock on the US spelling — the prior UK form was retired in
-    # S6.1.5 per explicit user request.
-    assert 'favours' not in COMMISH_NOTE_DEFAULTS['pre'], (
-        '"favours" is back. The S6.1.5 critique pass Americanized the '
-        'pre-state Commish copy to "favors" per user request.'
-    )
-
-
-def test_commish_note_post_branch_unchanged_by_pre_state_edit():
-    """Sanity check: the live + post defaults retain the elevated Commish
-    voice. The polish pass only touched the pre-state copy."""
-    assert "The 2026 ledger is closed." in COMMISH_NOTE_DEFAULTS['post']
-    assert "Picks are sealed." in COMMISH_NOTE_DEFAULTS['live']
 
 
 # ---------------------------------------------------------------------------
@@ -538,8 +493,8 @@ _FROZEN_PRE_DEADLINE_NOW = '2026-05-15T12:00:00+00:00'
 })
 def test_unenrolled_pre_state_home_renders_correct_cta_and_copy(app, client, monkeypatch):
     """Integrated render: log in a fresh user with no enrollment, hit `/`,
-    and verify (a) the dossier shows the Join CTA, (b) the Commish copy
-    reads the user-supplied text, (c) the countdown card does NOT carry
+    and verify (a) the dossier shows the Join CTA, (b) the Commish's note
+    renders, (c) the countdown card does NOT carry
     the deleted "Review & Edit My Roster" button copy.
 
     Wall-clock independence: the test patches `WC_FAKE_NOW` to a fixed
@@ -564,10 +519,8 @@ def test_unenrolled_pre_state_home_renders_correct_cta_and_copy(app, client, mon
         'Unenrolled pre-state home is missing the decree Join CTA label.'
     )
 
-    # Commish copy is the user-supplied verbatim (US-spelling per S6.1.5).
-    assert 'Fortune favors the bold.' in body, (
-        'Pre-state Commish note is not rendering the user-supplied copy.'
-    )
+    # The pre-state note renders (its copy is tests/test_admin_commish_note.py's).
+    assert 'class="commish-note-byline"' in body
 
     # The deleted countdown CTA copy must not appear *inside the countdown
     # card itself*. The ballot card (which carries the same phrase for

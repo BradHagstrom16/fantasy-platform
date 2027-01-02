@@ -4,6 +4,7 @@ Covers the `CommishNote` model helpers (default fallback + paragraph
 rendering + champion substitution) and the platform-admin edit route
 (auth gate, pre-fill, save/upsert, blank-suppresses).
 """
+import re
 from urllib.parse import urlparse
 
 from flask import url_for
@@ -105,8 +106,26 @@ def test_default_post_substitutes_champion_without_a_row(app):
     must substitute it too, not leak the literal placeholder."""
     with app.app_context():
         paras = commish_note_paragraphs('post', _Champ('Argentina'))
-        assert any('Argentina lifted the trophy' in p for p in paras)
+        assert any('Argentina finished first' in p for p in paras)
         assert all('{champion}' not in p for p in paras)
+
+
+def test_golfs_own_note_runs_only_while_golf_is_alone_in_season():
+    from types import SimpleNamespace as NS
+
+    from core.main.home_context import commish_note_key
+    golf, docket = (NS(entry=NS(slug=slug)) for slug in ('golf', 'docket'))
+    assert commish_note_key('live', [golf]) == 'golf'
+    assert commish_note_key('live', [golf, docket]) == 'live'
+    assert commish_note_key('live', [docket]) == 'live'      # no note of its own
+    assert commish_note_key('pre', [golf]) == 'pre'
+    assert commish_note_key('post', [golf]) == 'post'
+
+
+def test_defaults_are_this_seasons_and_in_the_house_style():
+    for state, body in COMMISH_NOTE_DEFAULTS.items():
+        assert not re.search(r'World Cup|nations|trophy|Goals', body), state
+        assert '\u2014' not in body and '--' not in body, state
 
 
 # ---------------------------------------------------------------------------
@@ -142,7 +161,9 @@ def test_admin_get_prefills_textareas_with_defaults(app, client):
     assert 'name="body_live"' in body
     assert 'name="body_post"' in body
     # Pre-filled with the current default prose when no row exists yet.
-    assert 'Goals fall where they fall' in body  # from the live default
+    assert 'Football is nearly out of road.' in body     # from the live default
+    assert 'name="body_golf"' in body and 'In season, golf on its own' in body
+    assert 'World Cup' not in body and 'Tournament' not in body
 
 
 def test_admin_post_saves_and_persists(app, client):

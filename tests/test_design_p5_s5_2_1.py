@@ -133,55 +133,20 @@ def test_pi2_byline_renders_once_outside_any_branch():
     )
 
 
-def test_pi2_pre_state_keeps_tribute_window_copy(app):
-    """Pre-state default copy anchors on the welcome line + tribute window.
-    Locks against a future pass that "tidies" the pre default and loses both
-    anchors."""
-    out = _render_note('pre')
-    assert 'tribute window' in out.lower()
-    assert 'Welcome to the Club' in out
-
-
-def test_pi2_live_state_speaks_tournament_in_motion(app):
-    """Live-state body never leaks the pre-state tribute-window copy."""
-    out = _render_note('live')
-    # Case-insensitive: the pre copy uses lowercase "tribute window", so a
-    # capital-T check would miss the actual leak.
-    assert 'tribute window' not in out.lower(), (
-        'Live state must not leak pre-state tribute-window copy.'
-    )
-    # Loose anchor so the prose can be tuned without breaking the test.
-    assert 'tournament' in out.lower() or 'Picks are sealed' in out
-
-
-def test_pi2_post_state_speaks_retrospectively(app):
-    """Post-state body says "ledger is closed" and never anticipates."""
-    out = _render_note('post')
-    # Case-insensitive (pre copy is lowercase "tribute window").
-    assert 'tribute window' not in out.lower(), (
-        'Post state must not leak pre-state tribute-window copy.'
-    )
-    assert 'ledger is closed' in out, (
-        'Post-state Tribune voice should mark the ledger as closed.'
-    )
-
-
 def test_pi2_post_state_interpolates_champion_when_available(app):
     """When ``champion_team`` is supplied, the post body names them."""
     class StubTeam:
         display_name = 'United States'
 
     out = _render_note('post', StubTeam())
-    assert 'United States' in out
-    assert 'lifted the trophy' in out
+    assert 'United States finished first' in out
 
 
 def test_pi2_post_state_falls_back_when_champion_missing(app):
     """If ``champion_team`` is None the post body still reads cleanly and the
     ``{champion}`` placeholder is substituted, never leaked."""
     out = _render_note('post', None)
-    assert 'United States' not in out  # no stale leftover from prior render
-    assert 'lifted' in out  # fallback prose still acknowledges the result
+    assert 'The champion finished first' in out
     assert '{champion}' not in out  # placeholder substituted, not printed raw
 
 

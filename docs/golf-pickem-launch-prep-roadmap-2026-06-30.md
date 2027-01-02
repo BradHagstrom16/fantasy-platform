@@ -430,11 +430,13 @@ Ordered by user impact.
       Jan 19, golf alone from Tue Feb 2, each on its date with no deploy (`tests/test_lounge_seats.py`).
 - [x] **The 13 players with no account** (same branch, ADR-088): their season becomes a history-only record and
       `flask golf history link` gives it to the account they sign up with (`tests/test_golf_history.py`).
-- [ ] Run `flask golf history park` for the 13 on prod after that deploy, before the invites.
+- [x] The 13 parked on prod, and Pollyanna's 2026 board on the record beside Handicap's (36 finishers), both
+      2027-01-01 after that deploy.
 - [x] Prod `.env` (`SLASHGOLF_API_KEY`, `SYNC_MODE=free`, `SEASON_YEAR=2027`), the 2026 import, golf 2026 on
       the record, and the 2027 schedule seeded and linked to the feed (31 of 31), all 2027-01-01.
-- [ ] Enable + start the six `golf-*` timers (`systemd-analyze calendar` each); confirm the monthly
-      call estimate stays ≤ 250 against the U6 meter.
+- [x] The six `golf-*` timers enabled on prod (2027-01-01), each job run once by hand first and each with its
+      healthchecks.io check.
+- [ ] Confirm the monthly call count stays ≤ 250 on the U6 meter once events are being read.
 - [ ] The first real week, read as it happens (the PGA Tour has no event before The American Express, so
       there is no live trial): the field on Tue Jan 19 (most likely the 6 PM CT run, else Wed 8 AM), the lock
       on Thu Jan 21, the noon read, and results on Sun Jan 24 or Mon Jan 25.

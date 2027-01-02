@@ -302,6 +302,9 @@
 .ccc-footer {
   margin-top: 4rem;
 }
+/* The lounge is dark to its own bottom edge, so the footer meets it; the gap
+   showed the light page ground as a cream band between the two. */
+main:has(> .home-shell) + .ccc-footer { margin-top: 0; }
 .ccc-footer-voice {
   background: var(--purple-800);
   color: var(--gold-light);
@@ -3264,6 +3267,23 @@ body.game-golf {
 .home-shell .second-bill .cta-outline {
   margin-top: 0.9rem;
 }
+/* A member's strip carries no pitch, so from md it is one row: the name, where
+   the season stands, the way in. Stacked strips sit close, as one list. */
+.home-shell .second-bill--member + .second-bill--member { margin-top: -0.75rem; }
+@media (min-width: 768px) {
+  .home-shell .second-bill--member {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding-block: 0.75rem;
+  }
+  .home-shell .second-bill--member .second-bill-head { flex: none; }
+  .home-shell .second-bill--member .second-bill-cadence { margin: 0; }
+  .home-shell .second-bill--member .cta-outline {
+    flex: none;
+    margin: 0 0 0 auto;
+  }
+}
 
 /* --- The Summons + CFB-era live vocabulary (C1 §3.1/§3.2/§5/§7) ---
    One card identity across the four beats: OPEN/HELD wear the
@@ -4976,7 +4996,7 @@ body.game-golf {
    points figure, so the figure sets smaller and the name column may shrink
    and break a long name rather than run under the money. */
 .home-shell .hl-panel--golf .roll-meta { min-width: 0; }
-/* The money keeps a real gap from the name and the You chip in a trio column. */
+/* The money keeps a real gap from the name and the You chip. */
 .home-shell .hl-panel--golf .roll-row { column-gap: .75rem; }
 .home-shell .hl-panel--golf .roll-pts {
   margin-left: .25rem;
@@ -4990,32 +5010,41 @@ body.game-golf {
   .home-shell .hl-panel--golf .roll-pts { grid-column: 2; justify-self: start; }
 }
 
-/* Three headliners (U7, The Pay Sheet): three equal columns from 1100px,
-   two gold hairlines at the gaps and no seal (the seal is the pair's
-   centre; a trio has none). Below 1100px the base single column: three
-   panels stacked, no seams, no seal. Not two-and-one: a full-width third
-   panel would bill that game as the undercard, and the lounge bills every
-   headliner as an equal (root DESIGN.md §1.6). */
-@media (min-width: 1100px) {
-  .home-shell .hl-duo--trio {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 2rem;
-    align-items: stretch;
+/* The wide card (ADR-090): a headliner with a row to itself, because it is the
+   only game on the bill or the third one. Two rows of the bill keep the grid's
+   own gap. From md the inside is the pair's shape again, so nothing stretches
+   across 1100px: the viewer's line left, the standings right. A panel with no
+   standings keeps its words left and its one action right
+   (.summons--split, opted into by the panel). */
+.home-shell .hl-duo + .hl-duo { margin-top: 1.5rem; }
+@media (min-width: 768px) {
+  .home-shell .hl-duo--wide > .hl-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2.25rem;
+    align-items: start;
   }
-  .home-shell .hl-duo--trio::before,
-  .home-shell .hl-duo--trio::after {
-    content: '';
-    position: absolute;
-    top: 8px;
-    bottom: 8px;
-    width: 1px;
-    background: linear-gradient(180deg, transparent,
-        rgba(201, 162, 39, .5) 18%, rgba(201, 162, 39, .5) 82%, transparent);
+  .home-shell .hl-duo--wide > .hl-panel > * { grid-column: 1 / -1; }
+  .home-shell .hl-duo--wide > .hl-panel:has(> .hl-standings) > .summons { grid-column: 1; }
+  .home-shell .hl-duo--wide > .hl-panel > .hl-standings { grid-column: 2; }
+  /* A grid's margins do not collapse the way the stacked panel's do, so the
+     wide card closes the gaps its blocks would otherwise add up. */
+  .home-shell .hl-duo--wide > .hl-panel > .decree { margin-block: 0; }
+  .home-shell .hl-duo--wide > .hl-panel > .summons { margin-block: 0; padding-block: 1.1rem .4rem; }
+  .home-shell .hl-duo--wide > .hl-panel > .hl-standings { margin-top: 1.1rem; }
+  .home-shell .hl-duo--wide > .hl-panel > .hl-standings > .sec-head { padding-top: 0; }
+  .home-shell .hl-duo--wide .summons--split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 2.25rem;
   }
-  /* The seams sit in the gaps: a third of the width less a third of the
-     gaps, plus half a gap, from each edge. */
-  .home-shell .hl-duo--trio::before { left: calc((100% - 4rem) / 3 + 1rem); }
-  .home-shell .hl-duo--trio::after { right: calc((100% - 4rem) / 3 + 1rem); }
+  .home-shell .hl-duo--wide .summons--split > * { grid-column: 1; }
+  .home-shell .hl-duo--wide .summons--split > .hl-cta {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: center;
+    margin-top: 0;
+  }
 }
 
 /* Headliner panel: Ceremonial ground carrying the game's wash. */
@@ -5674,17 +5703,12 @@ html:active-view-transition-type(door-out)::view-transition-new(root) {
   font-variant-numeric: tabular-nums;
   color: var(--lounge-warm-white);
 }
-/* On a phone, and in a three-headliner column (~335px from 1100px), the points
-   take the line under the name: the Pay Sheet's answer (above) to the same
-   squeeze. Beside a 36px rank the figure left a name ~110px and broke
-   "Sandy Rivers" in two. */
+/* On a phone the points take the line under the name: the Pay Sheet's answer
+   (above) to the same squeeze. Beside a 36px rank the figure left a name
+   ~110px and broke "Sandy Rivers" in two. */
 @media (max-width: 575px) {
   .home-shell .hl-panel--docket .roll-row { grid-template-columns: 36px 1fr; row-gap: .15rem; }
   .home-shell .hl-panel--docket .roll-pts { grid-column: 2; justify-self: start; }
-}
-@media (min-width: 1100px) {
-  .home-shell .hl-duo--trio .hl-panel--docket .roll-row { grid-template-columns: 36px 1fr; row-gap: .15rem; }
-  .home-shell .hl-duo--trio .hl-panel--docket .roll-pts { grid-column: 2; justify-self: start; }
 }
 .home-shell .roll-record .w { color: var(--live-green); }
 /* At .95rem the record is body-size text: --live-red reads ~4:1 on the
@@ -7846,7 +7870,23 @@ textarea.golf-input { width: 100%; resize: vertical; }
   font-size: 1rem;
   color: var(--text-secondary);
 }
-.golf-join-name strong { color: var(--text-primary); font-weight: 500; }
+/* The signature: the member's name in the pen, on a signing line. Blue is
+   personal (games/golf/DESIGN.md §6.3). */
+.golf-join-ink {
+  display: block;
+  width: fit-content;
+  min-width: min(100%, 18rem);
+  max-width: 100%;
+  margin: .35rem 0 .6rem;
+  padding: 0 1.5rem .1rem .25rem;
+  border-bottom: 1px solid var(--text-primary);
+  font-size: 1.9rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--game-primary);
+  overflow-wrap: anywhere;
+}
 .golf-join-sheets { margin-top: 1.75rem; }
 .golf-join-sheet { padding: 1rem 0 1.5rem; border-top: 2px solid var(--text-primary); }
 .golf-join-sheet:last-child { padding-bottom: 0; }

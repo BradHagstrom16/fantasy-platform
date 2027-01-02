@@ -38,8 +38,8 @@
       <span class="v">{{ current_user.get_display_name() }}</span>
     </p>
     <h1 class="greet-title">
-      {{ 'Take Your' if _joinable == 1 else 'Choose Your' }}
-      <span class="home-metal-text">{{ 'Seat' if _joinable == 1 else 'Games' }}</span>
+      {{ 'Sign Your' if _joinable == 1 else 'Choose Your' }}
+      <span class="home-metal-text">{{ 'Name' if _joinable == 1 else 'Games' }}</span>
     </h1>
     <p class="greet-sub">{% include 'main/_bill_line.html' %}</p>
     {% endif %}
@@ -47,18 +47,21 @@
 
   {% if current_user.is_authenticated %}{% include 'main/_lounge_wire.html' %}{% endif %}
 
-  {# Two headliners pair at the seam with the seal; three take the trio grid
-     (two seams, no seal); one stands full width. #}
-  <div class="hl-duo{% if headliners|length == 2 %} hl-duo--paired{% elif headliners|length == 3 %} hl-duo--trio{% endif %}">
-    {% if headliners|length == 2 %}
-      {% set _wk = headliners[0].ctx.get('week_number') %}
-      {% set _same_week = _wk and headliners[1].ctx.get('week_number') == _wk %}
+  {# The bill, row by row (home_context.bill_rows, ADR-090): two headliners
+     pair at the seam with the seal, one stands alone at full width, and
+     three are a pair and a wide card, never three columns. #}
+  {% for row in bill %}
+  <div class="hl-duo {{ 'hl-duo--paired' if row|length == 2 else 'hl-duo--wide' }}">
+    {% if row|length == 2 %}
+      {% set _wk = row[0].ctx.get('week_number') %}
+      {% set _same_week = _wk and row[1].ctx.get('week_number') == _wk %}
       <div class="hl-seal" aria-hidden="true"><span class="hl-seal-core">{% if _same_week %}Wk {{ _wk }}{% else %}CCC{% endif %}</span></div>
     {% endif %}
-    {% for h in headliners %}
+    {% for h in row %}
       {% include h.tree ~ '/_panel_' ~ h.state ~ '.html' %}
     {% endfor %}
   </div>
+  {% endfor %}
 
   {# The season ledger — the club's archive record, full width (C1 §3.5) #}
   {% include 'main/_lounge_ledger.html' %}
@@ -66,8 +69,10 @@
   {# Second bill — open games that are not headliners (empty today) #}
   {% include 'main/_second_bill.html' %}
 
-  {# Compact game tiles #}
+  {# Compact game tiles, unless the only tile would repeat the only panel #}
+  {% if headliners|length > 1 or archived_tiles or coming_soon_games %}
   {% include 'main/_game_tiles_compact.html' %}
+  {% endif %}
 
   {# Commissioner presence — full-width Newsreader band, then the latest
      letter on the record (The Tribune, core/tribune) #}

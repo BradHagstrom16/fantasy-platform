@@ -2,7 +2,7 @@
 Fantasy Sports Platform - Admin Commish Note
 ==============================================
 Platform-level admin: edit the home-page "From the Commish" note per
-home-page state (pre / live / post). Replaces hand-editing
+home-page state (pre / live / golf alone / post). Replaces hand-editing
 `_commish_note.html` + redeploying. Body is plain text; blank lines start
 new paragraphs (rendered by models.content.commish_note_paragraphs).
 """
@@ -25,9 +25,19 @@ logger = logging.getLogger(__name__)
 MAX_BODY = 4_000
 
 _STATE_LABELS = {
-    'pre': 'Pre-Tournament',
-    'live': 'Live Tournament',
-    'post': 'Post-Tournament',
+    'pre': 'Before the season',
+    'live': 'In season',
+    'golf': 'In season, golf on its own',
+    'post': 'Season over',
+}
+
+# Who reads each note, under its box.
+_STATE_HINTS = {
+    'pre': 'For a member whose games have not started yet.',
+    'live': 'For a member with any game in play.',
+    'golf': 'Takes over from “In season” for a member whose page shows only golf. '
+            'From February 2 that is everyone.',
+    'post': 'For a member whose games are all decided.',
 }
 
 
@@ -61,7 +71,7 @@ def commish_note():
             return render_template(
                 'admin/commish_note.html',
                 states=COMMISH_NOTE_STATES, state_labels=_STATE_LABELS,
-                bodies=bodies,
+                state_hints=_STATE_HINTS, bodies=bodies,
             )
 
         for state in COMMISH_NOTE_STATES:
@@ -79,5 +89,5 @@ def commish_note():
     return render_template(
         'admin/commish_note.html',
         states=COMMISH_NOTE_STATES, state_labels=_STATE_LABELS,
-        bodies=_current_bodies(),
+        state_hints=_STATE_HINTS, bodies=_current_bodies(),
     )

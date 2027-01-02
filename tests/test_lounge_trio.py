@@ -4,8 +4,9 @@ CFB Survivor and The Docket.
 Golf ships `coming_soon` and unfeatured, so these tests seat it through the
 registry helpers (status open + featured) and pin every clock: CFB and the
 Docket at DUAL_PRE (empty tables, both pre), golf's tables empty (pre) or
-seeded (live, post). The shell takes the trio grid (two seams, no seal),
-the bill's copy counts three, and the golf panel carries the fourth decree.
+seeded (live, post). The bill is a pair and a wide card, never three columns
+(ADR-090), its copy counts three, and the golf panel carries the fourth
+decree.
 """
 import os
 import re
@@ -54,12 +55,44 @@ def _enroll(user, season, total=0, *, league_id):
     db.session.commit()
 
 
-def test_logged_out_bill_takes_the_trio_grid(app, client, monkeypatch, golf_leagues):
+def _rows(text):
+    """The bill's rows in page order: 'paired', 'wide' or 'solo'."""
+    return re.findall(r'class="hl-duo hl-duo--(\w+)"', text)
+
+
+def _h(slug, state='live', join_open=False, member=False):
+    from types import SimpleNamespace
+    return SimpleNamespace(entry=SimpleNamespace(slug=slug), state=state, join_open=join_open,
+                           enrollment=object() if member else None)
+
+
+@pytest.mark.parametrize('bill, rows', [
+    ([], []),
+    ([_h('a')], [['a']]),
+    ([_h('a'), _h('b', 'pre')], [['a', 'b']]),
+    # The one still to start stands alone, under the pair or over it.
+    ([_h('a'), _h('b'), _h('c', 'pre')], [['a', 'b'], ['c']]),
+    ([_h('c', 'pre', True), _h('a'), _h('b')], [['c'], ['a', 'b']]),
+    ([_h('a'), _h('c', 'pre'), _h('b')], [['a', 'b'], ['c']]),
+    ([_h('a', 'pre'), _h('b', 'pre'), _h('c', 'pre')], [['a', 'b'], ['c']]),
+    # A viewer who plays none of them: the one game they can join, even while
+    # another waits to start. Logged out there are no states at all.
+    ([_h('c', 'pre', True), _h('a', 'pre'), _h('b')], [['c'], ['a', 'b']]),
+    ([_h('a', member=True), _h('c', 'live', True), _h('b', 'pre')], [['a', 'c'], ['b']]),
+    ([_h('c', None, True), _h('a', None), _h('b', None)], [['c'], ['a', 'b']]),
+    ([_h('a', None, True), _h('b', None, True), _h('c', None)], [['a', 'b'], ['c']]),
+    ([_h('a'), _h('b'), _h('c')], [['a', 'b'], ['c']]),
+])
+def test_bill_rows(bill, rows):
+    from core.main.home_context import bill_rows
+    assert [[h.entry.slug for h in row] for row in bill_rows(bill)] == rows
+
+
+def test_logged_out_bill_is_a_pair_and_a_card(app, client, monkeypatch, golf_leagues):
     _seat_golf(monkeypatch)
     with patch.dict(os.environ, TRIO_PRE):
         text = client.get('/').get_data(as_text=True)
-    assert 'hl-duo hl-duo--trio' in text
-    assert 'hl-duo--paired' not in text and 'hl-seal' not in text
+    assert _rows(text) == ['paired', 'solo'] and text.count('class="hl-seal"') == 1
     assert text.count('class="join hl-conv') == 3
     assert 'join--cfb' in text and 'join--docket' in text and 'join--golf' in text
     assert 'Three games on the card. Play one, or play them all.' in text
@@ -68,7 +101,7 @@ def test_logged_out_bill_takes_the_trio_grid(app, client, monkeypatch, golf_leag
     golf_card = text[text.index('join--golf'):text.index('hl-signin')]
     assert 'Golf One &amp; Done' in golf_card
     assert 'The schedule posts in January' in golf_card
-    assert 'Join the Pay Sheet' in golf_card and 'class="hl-cta"' in golf_card
+    assert 'Sign the Sheet' in golf_card and 'class="hl-cta"' in golf_card
     # The coming-soon rail no longer bills golf.
     assert 'out-coming-strip-title">The Pay Sheet' not in text
 
@@ -78,7 +111,7 @@ def test_two_headliners_still_pair_when_golf_is_unseated(app, client):
         text = client.get('/').get_data(as_text=True)
     assert 'hl-duo hl-duo--paired' in text and 'hl-seal' in text
     assert 'Two games on the card. Play one, or play both.' in text
-    assert 'hl-duo--trio' not in text
+    assert _rows(text) == ['paired']
 
 
 def test_authed_joined_nothing_sees_three_panels_and_the_fourth_decree(app, client, monkeypatch, golf_leagues):
@@ -86,7 +119,7 @@ def test_authed_joined_nothing_sees_three_panels_and_the_fourth_decree(app, clie
     _login(client, _user('neither'))
     with patch.dict(os.environ, TRIO_PRE):
         text = client.get('/').get_data(as_text=True)
-    assert 'hl-duo hl-duo--trio' in text and 'hl-seal' not in text
+    assert _rows(text) == ['paired', 'wide'] and text.count('class="hl-seal"') == 1
     assert 'Three games on the card. Play one, or play them all.' in text
     heads = re.findall(r'<header class="hl-panel-head">(.*?)</header>', text, re.S)
     assert len(heads) == 3
@@ -96,7 +129,7 @@ def test_authed_joined_nothing_sees_three_panels_and_the_fourth_decree(app, clie
     assert 'By Decree of the Commish' in golf_panel and 'No 004' in golf_panel
     assert 'The Pay Sheet &rsquo;26' in golf_panel
     assert 'No 004' not in text[:text.index('hl-panel--golf')]
-    assert 'Take a Seat' in golf_panel and 'Enter the Room' not in golf_panel
+    assert 'Sign the Sheet' in golf_panel and 'Enter the Room' not in golf_panel
     assert 'One golfer a week' in golf_panel
 
 

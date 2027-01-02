@@ -1,7 +1,7 @@
 {# The Pay Sheet conversion card: the club's third corner on the logged-out
    bill. The room's voice, the literal lock when the schedule has one.
    Zero .golf-* classes: identity here is copy plus the lounge accent hooks
-   (join--golf). The seat stays open all season while the game is open
+   (join--golf). The sheet takes names all season while the game is open
    (Brad, 2026-10-06); the ask retires only when the registry closes it. #}
 {% set g = h.ctx %}
 <div class="join hl-conv join--golf">
@@ -10,7 +10,7 @@
     {# Floor-gated display count — see the CFB card's twin comment. #}
     {% if g.roster_count > 0 %}
     <div class="count">
-      <span class="v">{{ g.roster_count }}</span> seat{{ '' if g.roster_count == 1 else 's' }} at the table
+      <span class="v">{{ g.roster_count }}</span> name{{ '' if g.roster_count == 1 else 's' }} on the sheet
     </div>
     {% endif %}
   </div>
@@ -32,10 +32,10 @@
   {% endif %}
   {% if h.join_open %}
   <a class="hl-cta" href="{{ url_for('auth.register', next=url_for(h.entry.blueprint_join)) }}">
-    Join the Pay Sheet
+    Sign the Sheet
     <i class="bi bi-arrow-right" aria-hidden="true"></i>
   </a>
   {% else %}
-  <div class="hl-conv-closed">The sheet is closed. Late seats are granted by the Commish.</div>
+  <div class="hl-conv-closed">The sheet is closed. Only the Commish adds a late name.</div>
   {% endif %}
 </div>

@@ -388,8 +388,8 @@ def index():
                        tournament_id=next_tournament.id)
         )
 
-    # A signed-in visitor with no line on this league's sheet is offered a
-    # seat while the room takes them.
+    # A signed-in visitor with no line on this league's sheet is asked to
+    # sign it while the room takes names.
     # (Imported here like games/common.py does: the registry imports every game.)
     from games.registry import get_entry
     entry = get_entry('golf')
@@ -481,7 +481,7 @@ def join():
                     raise
                 flash('You are already on that sheet.', 'info')
             else:
-                flash(f'Welcome to the {league.name}!', 'success')
+                flash(f"Signed. You're on the {league.name}.", 'success')
         return redirect(url_for('golf.index', league=league.slug))
 
     return render_template('golf/join.html', leagues=all_leagues, joined=joined)
@@ -1116,7 +1116,7 @@ def admin_league_terms():
     else:
         league.entry_fee, league.blurb = fee, blurb
         db.session.commit()
-        flash(f'{league.name}: ${fee} a seat, and the join page says "{blurb}"', 'success')
+        flash(f'{league.name}: ${fee} a line, and the join page says "{blurb}"', 'success')
     return redirect(url_for('golf.admin_payments'))
 
 

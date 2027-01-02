@@ -506,7 +506,7 @@ def test_sheet_page_made_pick_offers_change(app, client, season, monkeypatch, go
     assert 'golf-btn' not in body
 
 
-def test_sheet_page_offers_a_seat_only_while_the_room_takes_them(app, client, season, monkeypatch, golf_leagues):
+def test_sheet_page_asks_for_a_name_only_while_the_room_takes_them(app, client, season, monkeypatch, golf_leagues):
     _member(season, 'seated', display_name='SeatedLine', league_id=golf_leagues['handicap'].id)
     visitor = User(username='visitor', email='visitor@test.com', display_name='Visitor')
     visitor.set_password('pw')
@@ -515,11 +515,11 @@ def test_sheet_page_offers_a_seat_only_while_the_room_takes_them(app, client, se
     _login(client, visitor)
 
     set_status(monkeypatch, 'golf', 'coming_soon')
-    assert 'Take a seat' not in client.get('/golf/handicap/').get_data(as_text=True)
+    assert 'Sign the sheet' not in client.get('/golf/handicap/').get_data(as_text=True)
 
     set_status(monkeypatch, 'golf', 'open')
     body = client.get('/golf/handicap/').get_data(as_text=True)
-    assert 'Take a seat' in body and '/golf/join' in body
+    assert 'Sign the sheet' in body and '/golf/join' in body
     assert 'Your line' not in body
 
 
