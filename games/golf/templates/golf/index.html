@@ -80,6 +80,8 @@
         {% endif %}
         {% elif can_join %}
         <p class="golf-line golf-line--lead">You have no line on this sheet yet. <a href="{{ url_for('golf.join') }}">Sign the sheet</a>.</p>
+        {% elif own_league %}
+        <p class="golf-line golf-line--lead">Your line is on the {{ own_league.name }}. <a href="{{ url_for('golf.index', league=own_league.slug) }}">Go to your sheet</a>.</p>
         {% endif %}
 
         <div class="golf-sheet-head">

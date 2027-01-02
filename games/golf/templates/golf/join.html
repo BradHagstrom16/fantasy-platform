@@ -7,7 +7,7 @@
   <div class="container">
     <h1>Sign the Sheet</h1>
     <p class="lead">Golf One &amp; Done. Pick a golfer, deposit his check, spend him once.</p>
-    <p class="lead mb-0">The {{ season_year }} PGA Tour season: two sheets, one rule set.</p>
+    <p class="lead mb-0">The {{ season_year }} PGA Tour season: two sheets, and each member signs one.</p>
   </div>
 </div>
 
@@ -45,12 +45,28 @@
             <a href="{{ url_for('auth.profile') }}">Change your name</a> on your profile.
           </p>
 
+          {# One sheet to a member (ADR-075): the rule stands above the buttons. Signed, the
+             member sees their own sheet alone and how a wrong one is fixed (The Roster's move
+             stops at the first pick). Only the platform admin is offered both. #}
+          <div class="golf-join-choice">
+            {% if current_user.is_admin %}
+            <h2 class="golf-join-choice-rule">Sign your sheets</h2>
+            <p class="golf-join-choice-how">You run the club, so you can sign both. Every other member signs one.</p>
+            {% elif joined %}
+            <h2 class="golf-join-choice-rule">Your sheet is signed</h2>
+            <p class="golf-join-choice-how">Each member signs one. If this is the wrong one, ask the Commish to move you before your first pick.</p>
+            {% else %}
+            <h2 class="golf-join-choice-rule">Sign one sheet</h2>
+            <p class="golf-join-choice-how">Each sheet is a separate pool with its own members and its own pot. Sign the one you were invited to. Not sure which? Ask the Commish first.</p>
+            {% endif %}
+          </div>
+
           {# The sheets, in ordinal order: who each is for, its own fee, one button to sign it.
              A sheet the member already holds says so and opens its standings instead (ADR-075). #}
           <div class="golf-join-sheets">
             {% for league in leagues %}
             <section class="golf-join-sheet" aria-labelledby="golf-join-{{ league.slug }}">
-              <h2 class="golf-join-sheet-name" id="golf-join-{{ league.slug }}">{{ league.name }}</h2>
+              <h3 class="golf-join-sheet-name" id="golf-join-{{ league.slug }}">{{ league.name }}</h3>
               <p class="golf-join-sheet-who">{{ league.blurb }}</p>
               <p class="golf-join-sheet-fee"><strong>${{ league.entry_fee }}</strong> for the season. ${{ league.penalty_per_incident }} to the pot for a missed cut at a major.</p>
               {% if league.id in joined %}

@@ -616,11 +616,16 @@ Platform shape (`page-hero` in the pen family, the rules as a four-term `<dl>`
 display name under `#join-current-name`); collects no name. **The act is signing (ADR-090):** the
 heading is "Sign the Sheet", and the name reads "You sign as" over the name itself as a signature
 (`.golf-join-ink`: Newsreader italic in the pen on an ink rule; blue is personal). The words of the
-room are sign, line, check and deposit; nothing in golf is a seat. **Two sheets (ADR-075):** one
-page lists every league in ordinal order, each with its blurb (the league row's `blurb`, changed on
-The Tab) and its own `.btn-game` "Sign the {league name}" (`name="league"`); a league the member
-already holds reads "Signed. You're on this sheet." with a link to that sheet instead of the button,
-and a member on every sheet still sees the page. The POST signs one league and lands on its sheet.
+room are sign, line, check and deposit; nothing in golf is a seat. **Two sheets, one to a member
+(ADR-075, amended 2027-01-01):** the choice opens with its rule as the `<h2>` (`.golf-join-choice`:
+"Sign one sheet", then "Sign the one you were invited to. Not sure which? Ask the Commish first."),
+above every button; the sub-nav names no league here. Then every league in ordinal order, each an
+`<h3>` with its blurb (the league row's `blurb`, changed on The Tab) and its own `.btn-game` "Sign
+the {league name}" (`name="league"`). Once signed, the page is "Your sheet is signed": that sheet
+alone ("Signed. You're on this sheet." and its link) and how a wrong one is fixed, the Commish's move
+before the first pick (§8.20). The POST signs one league and lands on its sheet; a second is refused
+and lands on the sheet they hold, as does a pick tried on the other league. Only the platform admin
+may sign both, and the page says so to them.
 
 ### 7.13 Empty states
 Reward participation, in `.golf-empty` (§7.21): "Nobody has a line yet. The first member to sign
@@ -1138,8 +1143,8 @@ member of more than one league reads, under their own line, one `.field-impact` 
 line (`_other_lines.html`: "On the Pollyanna Pay Sheet: $500,000 banked · 2 of 12." with the gold
 `.route-link` "That sheet ›" into it), the only place the lounge names a second league; the pre
 panel names both sheets once to a viewer who has signed neither while the sheet takes names ("Two
-sheets this year: the Handicap Pay Sheet and the Pollyanna Pay Sheet. Sign either one.", the names
-read from the league rows) and keeps its one ask. With
+separate pools this year: the Handicap Pay Sheet and the Pollyanna Pay Sheet. Sign only the one you
+were invited to.", the names read from the league rows) and keeps its one ask. With
 three headliners the bill is a pair and a wide card (ADR-090, root `DESIGN.md` §5): the Pay Sheet
 has the wide card until its first lock, then shares the seam or stands alone as the seats end. The
 pre panel and the visitor's live panel opt into `.summons--split`, so on the wide card the words sit

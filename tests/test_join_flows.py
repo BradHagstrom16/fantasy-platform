@@ -217,13 +217,13 @@ def test_golf_join_page_marks_held_sheet_and_duplicate_post_writes_nothing(app, 
     with app.app_context():
         db.session.add(GolfEnrollment(user_id=uid, league_id=golf_leagues['handicap'].id, season_year=2026))
         db.session.commit()
-    # The join page lists every sheet (ADR-075): a member on one sees it,
-    # the held sheet marked joined and not offered again.
+    # One sheet to a member (ADR-075, amended 2027-01-01): the page still
+    # renders, the held sheet marked signed and neither one offered.
     resp = client.get('/golf/join', follow_redirects=False)
     assert resp.status_code == 200
     page = resp.get_data(as_text=True)
     assert 're on this sheet' in page and 'href="/golf/handicap/"' in page
-    assert 'value="handicap"' not in page and 'value="pollyanna"' in page
+    assert 'value="handicap"' not in page and 'value="pollyanna"' not in page
     # Joining the held sheet again is refused with a flash and sent to it.
     resp = client.post('/golf/join', data={'csrf_token': 'x', 'league': 'handicap'},
                        follow_redirects=False)

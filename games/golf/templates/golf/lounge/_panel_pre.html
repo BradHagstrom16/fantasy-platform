@@ -24,9 +24,9 @@
     {% endif %}
     <div class="summons-dateline summons-dateline--info">◇ Opening Round</div>
     <p class="summons-sub">One golfer a week, with a backup. His prize money is yours. Spend him once; the sheet is the season&rsquo;s money.</p>
-    {# Two leagues (ADR-075): the season's two sheets, named from their rows once to a viewer who has signed neither; the join page is where they choose. "Two" and "either" are the copy's: a third league rewrites the line. #}
+    {# Two leagues (ADR-075): the season's two sheets, named from their rows once to a viewer who has signed neither; the join page is where they choose. One sheet to a member. "Two" is the copy's: a third league rewrites the line. #}
     {% if not g.is_enrolled and h.join_open %}
-    <p class="summons-sub">Two sheets this year: the {{ g.sheet_names|join(' and the ') }}. Sign either one.</p>
+    <p class="summons-sub">Two separate pools this year: the {{ g.sheet_names|join(' and the ') }}. Sign only the one you were invited to.</p>
     {% endif %}
     {% if g.is_enrolled %}
     <a class="hl-cta" href="{{ url_for(h.entry.blueprint_index) }}">Enter the Room</a>
